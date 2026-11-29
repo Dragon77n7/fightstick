@@ -1,0 +1,51 @@
+// Starts the server and plays a short 2v2 online match with 2 humans + bots + 1 spectator: node tools/online-test.mjs
+import { spawn } from "node:child_process";
+const PORT = 8899;
+const srv = spawn(process.execPath, ["server/server.js"], { env: { ...process.env, PORT: String(PORT) }, stdio: ["ignore", "pipe", "inherit"] });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await new Promise((r) => srv.stdout.once("data", r));
+const fail = (m) => { console.error("FAIL:", m); srv.kill(); process.exit(1); };
+function client(name) {
+  const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
+  const c = { ws, name, msgs: [], ticks: 0, last: null, lobby: null, start: null, bytes: 0 };
+  ws.addEventListener("message", (e) => { c.bytes += e.data.length; const m = JSON.parse(e.data); if (m.t === "tick") { c.ticks += 1; c.last = m; } else c.msgs.push(m); if (m.t === "lobby") c.lobby = m; if (m.t === "start") c.start = m; if (m.t === "welcome") c.welcome = m; });
+  c.send = (m) => ws.send(JSON.stringify(m));
+  c.open = new Promise((r) => ws.addEventListener("open", r));
+  return c;
+}
+const A = client("Ala"); await A.open; A.send({ t: "hello", name: "Ala", create: true });
+await sleep(200);
+if (!A.welcome) fail("no welcome");
+const code = A.welcome.code;
+const rooms = await (await fetch(`http://localhost:${PORT}/api/rooms`)).json();
+if (!rooms.find((r) => r.code === code)) fail("room not listed");
+const B = client("Bartek"); await B.open; B.send({ t: "hello", name: "Bartek", room: code });
+await sleep(200);
+A.send({ t: "preset", mode: "2v2" }); await sleep(100);
+const bSlot = B.lobby.slots.find((s) => s.client === B.welcome.id);
+console.log("B slot", bSlot?.i, "slots", A.lobby.slots.map((s) => `${s.kind}:${s.team}`).join(" "));
+A.send({ t: "cfg", slot: 0, classId: "gojo" });
+B.send({ t: "cfg", slot: bSlot.i, classId: "hakari" });
+A.send({ t: "cfg", slot: 3, level: "hard" });
+await sleep(100);
+A.send({ t: "start" }); await sleep(300);
+if (!A.start || !B.start) fail("no start");
+console.log("me A", A.start.me, "me B", B.start.me);
+const C = client("Widz"); await C.open; C.send({ t: "hello", name: "Widz", room: code });
+await sleep(4000);
+for (let k = 0; k < 40; k += 1) { A.send({ t: "in", moveX: 1, moveZ: 0, punch: k % 2 === 0, slash: k % 5 === 0, aimX: 1, aimY: 0, aimZ: 0 }); await sleep(50); }
+const s = A.last.s;
+console.log("phase", s.phase, "round", s.round, "players", s.players.map((p) => `${p.name}/${p.classId}/t${p.team}/hp${Math.round(p.health)}${p.bot ? "/bot" : ""}`).join(" | "));
+console.log("ticks A", A.ticks, "C (spectator)", C.ticks, "C start.me", C.start?.me, `bytes/tick ~${Math.round(A.bytes / A.ticks)}`);
+if (C.ticks < 10) fail("spectator gets no ticks");
+B.ws.close(); await sleep(400);
+const s2 = A.last.s;
+const bp = s2.players[A.start.me === 0 ? 1 : B.start.me];
+console.log("after B left:", s2.players.map((p) => `${p.name}${p.bot ? "(bot " + p.bot + ")" : ""}`).join(", "));
+if (!s2.players[B.start.me].bot) fail("left player not replaced by bot");
+A.send({ t: "toLobby" }); await sleep(300);
+if (!A.msgs.some((m) => m.t === "end")) fail("no end");
+const html = await fetch(`http://localhost:${PORT}/`, { headers: { "accept-encoding": "gzip" } });
+console.log("GET / ->", html.status, html.headers.get("content-encoding"), Math.round((await html.text()).length / 1024) + " KB");
+console.log("OK");
+srv.kill(); process.exit(0);

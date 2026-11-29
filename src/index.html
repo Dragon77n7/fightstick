@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#070a12">
+  <meta name="description" content="Stick Clash — szybka bijatyka 3D na arenie: 1v1, 2v2, 2v1, każdy na każdego, boty i gra online.">
+  <title>Stick Clash 3D</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070a12'/%3E%3Ccircle cx='32' cy='16' r='7' fill='%2328e3d2'/%3E%3Cpath d='M32 23v20M32 30l-12 8M32 30l14-10M32 43l-9 14M32 43l10 14' stroke='%23ff4d85' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+  :root { --bg:#070a12; --panel:#0e1526ee; --line:#22314f; --text:#eef3ff; --muted:#8c9bb8; --a:#28e3d2; --b:#ff4d85; --gold:#ffc23d; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, "Segoe UI", sans-serif; overflow:hidden; user-select:none; }
+  button, input, select { font:inherit; color:inherit; }
+  button { cursor:pointer; border:1px solid var(--line); background:#16213a; border-radius:10px; padding:9px 14px; font-weight:700; transition:background .12s, transform .08s; }
+  button:hover:not(:disabled) { background:#1f2e50; }
+  button:active:not(:disabled) { transform:scale(.97); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:linear-gradient(135deg,#1fc9b9,#1b8ec9); border-color:#5ff3e5; color:#03141a; }
+  button.primary:hover:not(:disabled) { background:linear-gradient(135deg,#3fe0d0,#2aa6e0); }
+  input, select { background:#0a1020; border:1px solid var(--line); border-radius:9px; padding:9px 12px; outline:none; }
+  input:focus { border-color:var(--a); }
+  kbd { display:inline-block; min-width:20px; padding:1px 6px; border:1px solid #3a4a6c; border-bottom-width:3px; border-radius:6px; background:#0b1222; font:800 11px system-ui; text-align:center; color:#dfe8ff; }
+  .hidden { display:none !important; }
+  .muted { color:var(--muted); }
+  #app { position:fixed; inset:0; }
+  #arena { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+
+  /* ---------- menus ---------- */
+  #ui { position:absolute; inset:0; z-index:10; display:grid; place-items:center; padding:16px; background:radial-gradient(ellipse at center, #070a1240, #070a12c0 75%); overflow:auto; }
+  .panel { width:min(560px,100%); background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px; box-shadow:0 20px 60px #000a; backdrop-filter:blur(6px); }
+  .panel.wide { width:min(1100px,100%); }
+  h1 { margin:0; font:900 clamp(34px,7vw,62px)/1 system-ui; letter-spacing:.02em; }
+  h1 span { color:var(--b); }
+  h2 { margin:0 0 12px; font:900 22px system-ui; letter-spacing:.04em; }
+  .tag { margin:6px 0 18px; color:var(--muted); font-weight:600; }
+  .menu-btns { display:grid; gap:10px; margin-top:14px; }
+  .menu-btns button { padding:13px; font-size:16px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .row > * { flex:1 1 auto; }
+  label.f { display:grid; gap:6px; font-weight:700; color:#cdd8f0; margin-bottom:12px; }
+  .back { margin-top:16px; }
+  #room-list { display:grid; gap:6px; margin-top:10px; max-height:220px; overflow:auto; }
+  .room-item { text-align:left; font-weight:600; }
+  .howto { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px 18px; font-size:14px; }
+  .howto h3 { margin:6px 0 4px; font-size:14px; color:var(--a); letter-spacing:.06em; }
+  .howto p { margin:3px 0; color:#cbd6ee; }
+
+  /* room */
+  .room-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .room-code { font:900 26px monospace; letter-spacing:.15em; color:var(--gold); }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 12px; }
+  .presets button { padding:7px 11px; font-size:13px; }
+  #slots { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
+  .slot { border:1px solid var(--line); border-left:5px solid var(--c); border-radius:14px; padding:11px; background:#0a1122; display:grid; gap:8px; align-content:start; min-height:170px; }
+  .slot.empty { border-left-color:#2a3550; opacity:.85; }
+  .slot-top { display:flex; align-items:center; gap:8px; }
+  .slot-n { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--c); color:#061015; font-weight:900; font-size:13px; flex:none; }
+  .slot.empty .slot-n { background:#2a3550; color:#9fb0d0; }
+  .slot-name { font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .you { color:var(--gold); font-size:12px; }
+  .class-row { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+  .cls { padding:6px 2px; font-size:10.5px; letter-spacing:.03em; }
+  .cls.on { background:var(--c); color:#061015; border-color:#fff8; }
+  .team-row, .level-row { display:flex; gap:4px; align-items:center; font-size:12px; color:var(--muted); }
+  .team-row span, .level-row span { width:62px; flex:none; }
+  .team { width:30px; padding:4px 0; border-color:var(--c); color:var(--c); background:#0a1020; }
+  .team.on { background:var(--c); color:#061015; }
+  .lvl { padding:4px 8px; font-size:12px; }
+  .lvl.on { background:#2c3c64; border-color:#8fb0ff; }
+  .slot-act { display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; }
+  .slot-act button { padding:6px 10px; font-size:13px; }
+  .room-foot { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-top:14px; }
+  #spectators { font-size:13px; color:var(--muted); }
+  #room-mode { font-weight:800; color:var(--a); }
+
+  /* ---------- HUD ---------- */
+  #hud { position:absolute; inset:0; pointer-events:none; z-index:5; }
+  #top { position:absolute; top:8px; left:50%; transform:translateX(-50%); display:grid; justify-items:center; gap:3px; }
+  #scores { display:flex; align-items:center; gap:8px; }
+  .score { display:flex; align-items:center; gap:7px; padding:4px 12px 4px 5px; background:#0a1020d8; border:1px solid var(--c); border-radius:20px; font-weight:800; font-size:13px; max-width:180px; }
+  .score b { width:24px; height:24px; border-radius:50%; background:var(--c); color:#061015; display:grid; place-items:center; flex:none; }
+  .score span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .vs { font-style:normal; color:var(--muted); font-size:11px; font-weight:800; }
+  #round-info { font:800 11px system-ui; letter-spacing:.08em; color:#c3cfea; text-shadow:0 1px 3px #000; }
+  #cards { position:absolute; top:8px; left:8px; display:grid; gap:5px; width:190px; }
+  .card { background:#0a1020c8; border-left:4px solid var(--c); border-radius:8px; padding:4px 8px 5px; }
+  .card.me { box-shadow:0 0 0 1px var(--c); }
+  .card.dead { opacity:.4; }
+  .card-n { font:800 12px system-ui; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card-n small { color:var(--muted); font-size:10px; }
+  .bar { height:6px; background:#000a; border-radius:3px; overflow:hidden; margin-top:3px; }
+  .bar i { display:block; height:100%; background:var(--c); transition:width .15s; }
+  .bar.awak { height:3px; }
+  .bar.awak i { background:linear-gradient(90deg,#ffe36b,#ff7a3d); }
+  #feed { position:absolute; top:8px; right:8px; display:grid; gap:4px; justify-items:end; }
+  .kf { background:#0a1020d0; padding:4px 10px; border-radius:8px; font-size:13px; animation:kf .25s ease-out; }
+  @keyframes kf { from { transform:translateX(30px); opacity:0; } }
+  #ping { position:absolute; right:10px; bottom:20px; font:600 10px monospace; color:#7d8aa5; }
+  #mybar { position:absolute; left:50%; bottom:74px; transform:translateX(-50%); width:min(440px,70vw); }
+  #mybar .big { height:14px; border-radius:7px; background:#000b; border:1px solid #ffffff22; overflow:hidden; position:relative; }
+  #my-hp { display:block; height:100%; background:linear-gradient(90deg,#2ce58a,#a8ff5a); transition:width .12s; }
+  #my-hp-t { position:absolute; inset:0; display:grid; place-items:center; font:900 10px system-ui; text-shadow:0 1px 2px #000; }
+  #mybar .aw { height:6px; margin-top:4px; border-radius:3px; background:#000b; overflow:hidden; }
+  #my-awak { display:block; height:100%; background:linear-gradient(90deg,#ffe36b,#ff7a3d); transition:width .2s; }
+  #my-awak-t { font:800 10px system-ui; color:#ffd98a; text-align:center; letter-spacing:.08em; margin-top:2px; text-shadow:0 1px 2px #000; }
+  #mybar.awake #my-awak { background:linear-gradient(90deg,#fff,#ffe36b,#ff3d6e); animation:glow 0.6s infinite alternate; }
+  @keyframes glow { to { filter:brightness(1.6); } }
+  #abilities { position:absolute; left:50%; bottom:8px; transform:translateX(-50%); display:flex; gap:5px; }
+  .ab { position:relative; width:62px; height:56px; background:#0a1020d8; border:1px solid #2a3858; border-radius:10px; overflow:hidden; display:grid; justify-items:center; align-content:center; gap:3px; }
+  .ab.ready { border-color:#56e7d9; }
+  .ab.blocked { opacity:.4; }
+  .ab.down { transform:scale(.94); border-color:#fff; }
+  .ab kbd { font-size:10px; }
+  .ab-n { font:800 9px system-ui; text-align:center; line-height:1.05; padding:0 2px; color:#dbe5fb; }
+  .ab-cd { position:absolute; left:0; right:0; bottom:0; background:#000a; height:0; }
+  .ab-t { position:absolute; inset:0; display:grid; place-items:center; font:900 18px system-ui; text-shadow:0 1px 4px #000; }
+  #announce { position:absolute; left:50%; top:32%; transform:translate(-50%,-50%); font:900 clamp(26px,5vw,56px) system-ui; letter-spacing:.04em; text-shadow:0 4px 0 #000, 0 0 30px #000; white-space:nowrap; animation:pop .35s ease-out; z-index:6; }
+  #announce.fight { color:#ffe36b; }
+  #announce.bf { color:#ff1d3d; text-shadow:0 0 6px #000, 0 0 30px #ff0022; }
+  #announce.gold { color:#ffd24d; }
+  #announce.red { color:#ff5a6a; }
+  #announce.green { color:#6dff9c; }
+  @keyframes pop { from { transform:translate(-50%,-50%) scale(1.6); opacity:0; } }
+  #combo { position:absolute; right:12%; top:42%; font:900 34px system-ui; font-style:italic; color:#ffe36b; text-shadow:0 3px 0 #000; transform:rotate(-6deg); }
+  #spec { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); background:#0a1020e0; border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:14px; white-space:nowrap; }
+  #rctbox { position:absolute; left:50%; top:62%; transform:translateX(-50%); width:min(360px,80vw); background:#0a1020e8; border:1px solid #6dff9c88; border-radius:12px; padding:10px 14px; text-align:center; font:800 13px system-ui; }
+  #rct-track { position:relative; height:18px; margin-top:8px; background:#1a2238; border-radius:9px; overflow:hidden; }
+  #rct-zone { position:absolute; top:0; bottom:0; background:#2ce58a88; }
+  #rct-perfect { position:absolute; top:0; bottom:0; background:#cfffdf; }
+  #rct-needle { position:absolute; top:-2px; bottom:-2px; width:4px; margin-left:-2px; background:#fff; box-shadow:0 0 8px #fff; }
+  #toast { position:absolute; left:50%; top:76px; transform:translateX(-50%); background:#0a1020f0; border:1px solid var(--line); border-radius:10px; padding:8px 14px; z-index:30; font-weight:700; font-size:14px; max-width:90vw; text-align:center; }
+  .overlay { position:absolute; inset:0; z-index:20; display:grid; place-items:center; background:#05070dcc; padding:16px; }
+  #results-table { width:100%; border-collapse:collapse; margin:12px 0; font-size:13px; }
+  #results-table th, #results-table td { padding:6px 8px; text-align:left; border-bottom:1px solid #22314f; }
+  #results-table th { color:var(--muted); font-size:11px; letter-spacing:.06em; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--c); margin-right:6px; }
+  #results-title { font:900 40px system-ui; margin:0; }
+
+  /* ---------- touch ---------- */
+  #touch { position:absolute; inset:0; z-index:6; pointer-events:none; }
+  #stick { position:absolute; left:4vw; bottom:6vh; width:130px; height:130px; border-radius:50%; background:#ffffff10; border:2px solid #ffffff30; pointer-events:auto; touch-action:none; }
+  #stick-knob { position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px; border-radius:50%; background:#ffffff40; }
+  #tbtns { position:absolute; right:3vw; bottom:4vh; display:grid; grid-template-columns:repeat(4,58px); gap:7px; pointer-events:auto; }
+  #tbtns button { height:52px; padding:0; border-radius:14px; background:#0a1020b0; border:1px solid #ffffff40; font:900 11px system-ui; touch-action:none; }
+  #tbtns button.big { grid-column:span 2; background:#ff4d8555; }
+  #tbtns button.down { background:#ffffff40; }
+  #tbtns button.cool { opacity:.45; }
+  #tpause { position:absolute; right:10px; top:52px; pointer-events:auto; padding:6px 10px; }
+  @media (max-width:760px) {
+    #cards { width:140px; } .card-n small { display:none; }
+    #mybar { bottom:auto; top:64px; width:46vw; left:auto; right:8px; transform:none; }
+    #feed { top:auto; bottom:44vh; }
+    .panel { padding:16px; }
+  }
+  @media (any-pointer: coarse) { #mybar { top:auto; right:auto; bottom:10px; left:50%; transform:translateX(-50%); width:30vw; } #feed { top:auto; bottom:46vh; right:auto; left:8px; } #announce { top:28%; } #spec { bottom:auto; top:64px; } }
+  </style>
+</head>
+<body>
+<div id="app">
+  <canvas id="arena"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="cards"></div>
+    <div id="top"><div id="scores"></div><div id="round-info"></div></div>
+    <div id="feed"></div>
+    <div id="combo" class="hidden"></div>
+    <div id="mybar">
+      <div class="big"><i id="my-hp"></i><span id="my-hp-t"></span></div>
+      <div class="aw"><i id="my-awak"></i></div><div id="my-awak-t"></div>
+    </div>
+    <div id="abilities"></div>
+    <div id="rctbox" class="hidden">RCT — wciśnij <kbd>H</kbd> ponownie, gdy wskazówka jest w zielonym polu (jasny środek = perfekcyjnie)
+      <div id="rct-track"><i id="rct-zone"></i><i id="rct-perfect"></i><i id="rct-needle"></i></div>
+    </div>
+    <div id="spec" class="hidden"></div>
+    <div id="ping"></div>
+  </div>
+  <div id="announce" class="hidden"></div>
+
+  <div id="touch" class="hidden">
+    <button id="tpause">II</button>
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div id="tbtns">
+      <button data-key="slash">E</button><button data-key="fire">Q</button><button data-key="purple">R</button><button data-key="extra">X</button>
+      <button data-key="domain">DOMENA</button><button data-key="simple">SIMPLE</button><button data-key="rct">RCT</button><button data-key="target">CEL</button>
+      <button data-key="heavy">CIĘŻKI</button><button data-key="dash">UNIK</button><button data-key="punch" class="big">CIOS</button>
+      <button data-key="jump" style="grid-column:span 4">SKOK</button>
+    </div>
+  </div>
+
+  <div id="ui">
+    <section id="menu" class="panel">
+      <h1>STICK <span>CLASH</span> 3D</h1>
+      <p class="tag">Arena 3D · 1v1 · 2v2 · 2v1 · każdy na każdego · boty · online</p>
+      <label class="f">Twój nick <input id="name" maxlength="16" autocomplete="nickname"></label>
+      <div class="menu-btns">
+        <button id="btn-offline" class="primary">⚔ Graj offline (z botami)</button>
+        <button id="btn-online">🌐 Graj online</button>
+        <div class="row"><button id="btn-howto">❔ Jak grać</button><button id="btn-settings">⚙ Ustawienia</button></div>
+      </div>
+    </section>
+
+    <section id="online" class="panel hidden">
+      <h2>GRA ONLINE</h2>
+      <label class="f">Adres serwera <input id="server" type="url" autocomplete="url"></label>
+      <div class="row"><button id="btn-create" class="primary">Stwórz pokój</button></div>
+      <div class="row" style="margin-top:10px"><input id="join-code" placeholder="KOD POKOJU" maxlength="6" style="text-transform:uppercase"><button id="btn-join">Dołącz</button></div>
+      <div class="row" style="margin-top:14px;justify-content:space-between"><b>Otwarte pokoje</b><button id="btn-refresh" style="flex:0">↻</button></div>
+      <div id="room-list"></div>
+      <p id="net-status" class="muted"></p>
+      <button class="back" data-back>← Wróć</button>
+    </section>
+
+    <section id="room" class="panel wide hidden">
+      <div class="room-head">
+        <div><h2 style="margin:0">POKÓJ <span id="room-code" class="room-code"></span></h2><div id="room-host-note" class="muted" style="font-size:13px"></div></div>
+        <div class="row" id="room-share" style="flex:0 0 auto"><button id="btn-copy">🔗 Kopiuj link zaproszenia</button></div>
+      </div>
+      <div class="presets">
+        <button data-preset="1v1">1 na 1</button><button data-preset="2v2">2 na 2</button><button data-preset="2v1">2 na 1</button>
+        <button data-preset="1v1v1">1v1v1 (3 FFA)</button><button data-preset="ffa4">1v1v1v1 (4 FFA)</button>
+        <button id="btn-allbots">👁 Oglądaj boty (FFA)</button><button id="btn-allbots-teams">👁 Oglądaj boty 2v2</button>
+        <label class="row" style="flex:0 0 auto;gap:6px;font-size:13px">Rundy do wygranej <select id="rounds"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      </div>
+      <div id="slots"></div>
+      <div class="room-foot">
+        <div><div id="room-mode"></div><div id="spectators"></div></div>
+        <div class="row" style="flex:0 0 auto"><button id="btn-room-leave">Wyjdź</button><button id="btn-start" class="primary">▶ START WALKI</button></div>
+      </div>
+    </section>
+
+    <section id="howto" class="panel wide hidden">
+      <h2>JAK GRAĆ</h2>
+      <div class="howto">
+        <div><h3>RUCH</h3><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ruch względem kamery</p><p><kbd>SPACJA</kbd> skok (w powietrzu drugi skok)</p><p><kbd>SHIFT</kbd> unik — chwilowa nietykalność</p><p><kbd>SHIFT</kbd>+<kbd>SPACJA</kbd> unik w górę</p></div>
+        <div><h3>WALKA WRĘCZ</h3><p><kbd>LPM</kbd> (przytrzymaj) — combo 3 ciosów, trzeci odrzuca</p><p><kbd>PPM</kbd> / <kbd>C</kbd> ciężki cios — podrzuca; w powietrzu: uderzenie w ziemię</p><p><b style="color:#ff2a3d">BLACK FLASH</b>: wciśnij ciężki cios tuż po trafieniu zwykłym (×2,5 obrażeń)</p></div>
+        <div><h3>TECHNIKI</h3><p><kbd>E</kbd> <kbd>Q</kbd> <kbd>R</kbd> <kbd>X</kbd> — 4 techniki postaci</p><p><kbd>F</kbd> Domain Expansion (dwie naraz = starcie domen)</p><p><kbd>G</kbd> Simple Domain — chroni przed domeną</p><p>Po domenie przychodzi <b>wypalenie</b> — techniki zablokowane</p></div>
+        <div><h3>LECZENIE (RCT)</h3><p><kbd>H</kbd> start, potem <kbd>H</kbd> jeszcze raz, gdy wskazówka jest w zielonym polu.</p><p>Jasny środek = perfekcyjne leczenie (+65 HP). Leczy też wypalenie.</p></div>
+        <div><h3>PRZEMIANA</h3><p>Używanie technik i walka ładują pasek przemiany. Wygląd postaci zmienia się na 33% i 66%, a na 100% wchodzi <b>PRZEBUDZENIE</b> (12 s: więcej obrażeń, szybkość, szybsze odnawianie).</p></div>
+        <div><h3>KAMERA I CEL</h3><p><kbd>TAB</kbd> następny cel · <kbd>Z</kbd> namierzanie wł./wył.</p><p>Kliknij arenę, aby sterować kamerą myszą · <kbd>ESC</kbd> pauza · <kbd>M</kbd> dźwięk</p><p>Obserwator: <kbd>TAB</kbd> zmiana wojownika, <kbd>V</kbd> widok areny</p></div>
+        <div><h3>POSTACIE</h3><p><b>SUKUNA</b> — Dismantle, Fuga, Cleave, Sieć cięć</p><p><b>GOJO</b> — Blue, Red, Hollow Purple, Teleport; Nieskończoność osłabia ciosy</p><p><b>YUTA</b> — Kopia, Rika, Promień miłości, Przeklęta mowa (ogłusza)</p><p><b>HAKARI</b> — Drzwi, Kule, Cursed Strike, Grad ciosów; jackpot z domeny</p></div>
+      </div>
+      <button class="back" data-back>← Wróć</button>
+    </section>
+
+    <section id="settings" class="panel hidden">
+      <h2>USTAWIENIA</h2>
+      <label class="f">Czułość myszy <input id="set-sens" type="range" min="0.3" max="2.5" step="0.05"></label>
+      <label class="f">Głośność <input id="set-vol" type="range" min="0" max="1" step="0.05"></label>
+      <label class="row" style="font-weight:700;gap:8px;flex-wrap:nowrap"><input id="set-lock" type="checkbox" style="flex:0"> Automatyczne namierzanie wroga (zalecane)</label>
+      <button class="back" data-back>← Wróć</button>
+    </section>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel" style="width:min(380px,100%)">
+      <h2>PAUZA</h2>
+      <div class="menu-btns">
+        <button id="pause-resume" class="primary">Wróć do walki</button>
+        <button id="pause-end">Zakończ mecz (wróć do pokoju)</button>
+        <button id="pause-quit">Wyjdź do menu</button>
+      </div>
+      <p class="muted" style="font-size:13px;margin-bottom:0"><kbd>TAB</kbd> cel · <kbd>Z</kbd> namierzanie · <kbd>H</kbd>+<kbd>H</kbd> leczenie · <kbd>M</kbd> dźwięk</p>
+    </div>
+  </div>
+  <div id="results" class="overlay hidden">
+    <div class="panel wide" style="width:min(760px,100%)">
+      <h2 id="results-title"></h2>
+      <div id="results-sub"></div>
+      <table id="results-table"></table>
+      <div class="row">
+        <button id="results-rematch" class="primary">↻ Rewanż</button>
+        <button id="results-lobby">Do pokoju</button>
+        <span id="results-wait" class="muted">Czekamy na decyzję gospodarza…</span>
+        <button id="results-quit">Wyjdź do menu</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="hidden"></div>
+</div>
+<!--SCRIPTS-->
+</body>
+</html>

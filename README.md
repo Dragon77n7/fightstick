@@ -1,0 +1,57 @@
+# Stick Clash 3D
+
+Bijatyka na okrągłej arenie 3D. Do 4 wojowników w dowolnych drużynach: 1 na 1, 2 na 2, 2 na 1, każdy na każdego (3 lub 4 osoby).
+Wolne miejsca zajmują boty (łatwy / średni / trudny). Można też tylko oglądać walkę botów jako obserwator.
+
+## Granie
+
+| Co | Jak |
+|---|---|
+| Offline z botami | dwuklik `graj-offline.bat` (albo otwórz `dist/index.html`) — internet niepotrzebny |
+| Online na swoim komputerze / w sieci domowej | `serwer-online.bat`, inni wchodzą na `http://TWOJE-IP:8080` |
+| Online w internecie | wrzuć projekt na hosting (niżej) i wyślij znajomym link z przycisku „Kopiuj link zaproszenia” |
+
+Sterowanie: WASD ruch, SPACJA skok, SHIFT unik, LPM combo, PPM/C ciężki cios (w powietrzu: uderzenie w ziemię),
+E/Q/R/X techniki, F domena, G simple domain, H dwa razy = leczenie (RCT), TAB następny cel, Z namierzanie, ESC pauza.
+Na telefonie są przyciski dotykowe i joystick.
+
+## Publikacja (hosting)
+
+Serwer nie ma żadnych zależności — wystarczy Node 18+.
+
+**Render.com (darmowy plan):**
+1. Wrzuć folder do repozytorium na GitHubie.
+2. Na render.com: *New → Blueprint* → wybierz repozytorium (plik `render.yaml` ustawia wszystko sam).
+   Albo *New → Web Service*: Build `npm run build`, Start `npm start`.
+3. Gotowe: gra działa pod adresem `https://<nazwa>.onrender.com`, pokoje online od razu.
+
+**Netlify (albo inny hosting tylko-stron: GitHub Pages, Vercel static):** te serwisy NIE uruchamiają serwera gry,
+więc na samym Netlify działa tylko tryb offline. Żeby online działało ze strony na Netlify:
+1. Postaw serwer na Render.com jak wyżej (to ten sam projekt) i sprawdź, że `https://<nazwa>.onrender.com/health` pokazuje `ok`.
+2. Na Netlify: *Site configuration → Environment variables* → dodaj `SC_SERVER` = `https://<nazwa>.onrender.com`.
+3. *Deploys → Trigger deploy*. Strona z Netlify będzie łączyć się z serwerem na Render.
+(Najprościej jednak grać od razu pod adresem z Render — tam jest i strona, i serwer.)
+
+**Docker / VPS:** `docker build -t stick-clash . && docker run -p 8080:8080 stick-clash`
+(albo bez Dockera: `npm run build && npm start`, port w zmiennej `PORT`).
+
+Uwaga: darmowy Render usypia serwer po ~15 min bez ruchu — pierwsze wejście trwa wtedy kilkadziesiąt sekund.
+
+## Struktura
+
+| Plik | Rola |
+|---|---|
+| `src/sim.js` | zasady gry, ruchy, przemiana, RCT, boty — cała liczbowa konfiguracja w obiekcie `T` |
+| `src/room.js` | pokój: 4 sloty, drużyny, boty, obserwatorzy (ten sam kod offline i na serwerze) |
+| `src/render.js` | grafika 3D (Three.js), kamera, efekty |
+| `src/client.js` | menu, lobby, HUD, sterowanie, dźwięk, sieć |
+| `src/index.html` | wygląd stron (HTML + CSS) |
+| `server/server.js` | serwer online (HTTP + WebSocket, gra liczona na serwerze) |
+| `tools/build.mjs` | skleja wszystko w jeden plik `dist/index.html` |
+| `tools/balance.mjs` | balans: `node tools/balance.mjs 40 normal 1v1` (tryby: 1v1, 2v2, 2v1, ffa3, ffa4) |
+| `tools/online-test.mjs` | test serwera: 2 graczy + boty + obserwator |
+| `tools/browser-test.mjs` | test w przeglądarce (Edge headless) ze zrzutami ekranu |
+
+Po każdej zmianie w `src/` uruchom `node tools/build.mjs`.
+
+Three.js: licencja MIT (`vendor/THREE-LICENSE`). Postacie są inspirowane anime — przed publikacją komercyjną warto zmienić nazwy postaci i technik na własne.

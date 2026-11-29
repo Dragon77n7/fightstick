@@ -1,0 +1,9 @@
+# Render.com blueprint: New + > Blueprint > wskaż repozytorium. Darmowy plan wystarczy na kilka pokoi.
+services:
+  - type: web
+    name: stick-clash
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /health

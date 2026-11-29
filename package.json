@@ -1,0 +1,14 @@
+{
+  "name": "stick-clash-3d",
+  "version": "1.0.0",
+  "description": "Stick Clash 3D — bijatyka na arenie 3D: 1v1, 2v2, 2v1, każdy na każdego, boty (3 poziomy), obserwatorzy i gra online.",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node server/server.js",
+    "test": "node tools/balance.mjs 6 normal 1v1 && node tools/balance.mjs 6 normal ffa4 && node tools/online-test.mjs",
+    "balance": "node tools/balance.mjs 40 normal 1v1"
+  }
+}
