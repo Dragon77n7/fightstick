@@ -8,7 +8,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "start": "node server/server.js",
-    "test": "node tools/balance.mjs 6 normal 1v1 && node tools/balance.mjs 6 normal ffa4 && node tools/online-test.mjs",
+    "test": "node tools/domain-test.mjs && node tools/balance.mjs 3 normal 1v1 && node tools/balance.mjs 6 normal ffa4 && node tools/online-test.mjs",
     "balance": "node tools/balance.mjs 40 normal 1v1"
   }
 }

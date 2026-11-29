@@ -15,6 +15,31 @@ Sterowanie: WASD ruch, SPACJA skok, SHIFT unik, LPM combo, PPM/C ciężki cios (
 E/Q/R/X techniki, F domena, G simple domain, H dwa razy = leczenie (RCT), TAB następny cel, Z namierzanie, ESC pauza.
 Na telefonie są przyciski dotykowe i joystick.
 
+## Postacie (8)
+
+| Postać | E | Q | R | X | Domena (F) |
+|---|---|---|---|---|---|
+| Sukuna | Dismantle | Fuga | Cleave | Sieć cięć | Malevolent Shrine |
+| Gojo | Blue | Red | Hollow Purple | Teleport | Unlimited Void |
+| Yuta | Kopia | Rika | Promień miłości | Przeklęta mowa | Mutual Love |
+| Hakari | Drzwi | Kule | Cursed Strike | Grad ciosów | Idle Death Gamble |
+| **Itadori** | Divergent Fist (drugie uderzenie z opóźnieniem) | Manji Kick | Skupienie (następny ciężki = Black Flash) | Dismantle | Domena Itadoriego (ciosy w duszę) |
+| **Megumi** | Pies cienia | Nue | Max Elephant (spada z góry) | Nurkowanie w cień + podcięcie | Chimera Shadow Garden |
+| **Jogo** | Żarzące owady | Wulkan pod wrogiem | Maximum: Meteor | Ognisty wybuch wokół | Coffin of the Iron Mountain |
+| **Mahito** | Dotyk duszy (spowalnia + rani) | Przemienieni ludzie | Ostrze z ręki | Izomer | Self-Embodiment of Perfection |
+
+Itadori łatwiej robi Black Flash i zadaje Mahito więcej obrażeń (uderza w duszę); Mahito sam się regeneruje, gdy nikt go nie bije.
+
+## Domeny wielu graczy
+
+- Gdy ktoś rzuca domenę, **każdy** może dołączyć (F) — nie tylko jeden przeciwnik.
+- **Ta sama drużyna rzuca razem → POŁĄCZONA DOMENA**: obie domeny działają naraz (arena dzieli się na części), trochę krócej.
+- **3 lub 4 drużyny naraz → WIELKIE STARCIE DOMEN**: dłuższe starcie, przestrzeń jest niestabilna i co sekundę rani wszystkich w starciu.
+  Kto pokona 2+ domeny, dostaje „DOMINACJĘ” (dłuższa domena).
+- **Drużyna kontra drużyna**: wynik strony = suma siły domen i obrażeń jej graczy, więc dwie osoby razem mają przewagę.
+- Do trwającego starcia można jeszcze wskoczyć (wydłuża je), a do aktywnej domeny sojusznika można dołożyć swoją.
+- Remis w starciu = wszyscy uczestnicy mają wypalenie. Przegrani też.
+
 ## Publikacja (hosting)
 
 Serwer nie ma żadnych zależności — wystarczy Node 18+.
@@ -50,6 +75,8 @@ Uwaga: darmowy Render usypia serwer po ~15 min bez ruchu — pierwsze wejście t
 | `tools/build.mjs` | skleja wszystko w jeden plik `dist/index.html` |
 | `tools/balance.mjs` | balans: `node tools/balance.mjs 40 normal 1v1` (tryby: 1v1, 2v2, 2v1, ffa3, ffa4) |
 | `tools/online-test.mjs` | test serwera: 2 graczy + boty + obserwator |
+| `tools/domain-test.mjs` | testy domen: starcie 4 domen, połączona domena, 2 na 1, dołączanie do starcia |
+| `tools/browser-test-domains.mjs` | zrzuty ekranu nowych postaci i domen w przeglądarce |
 | `tools/browser-test.mjs` | test w przeglądarce (Edge headless) ze zrzutami ekranu |
 
 Po każdej zmianie w `src/` uruchom `node tools/build.mjs`.

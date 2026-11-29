@@ -92,7 +92,7 @@
           if (sl.kind === "human") sl.team = teams.filter((t) => t !== null).slice(-1)[0];
         } else {
           sl.team = teams[i];
-          if (sl.kind === "empty") { sl.kind = "bot"; sl.name = botName(); sl.classId = CLASS_IDS[Math.floor(rand() * 4)]; }
+          if (sl.kind === "empty") { sl.kind = "bot"; sl.name = botName(); sl.classId = CLASS_IDS[Math.floor(rand() * CLASS_IDS.length)]; }
         }
       });
       lobbyDirty = true;

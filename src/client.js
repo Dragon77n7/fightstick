@@ -7,18 +7,26 @@
   const canvas = $("#arena");
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_NAME = ["Turkusowi", "Różowi", "Złoci", "Zieloni"];
-  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI" };
+  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO" };
   const CLASS_DESC = {
     duelist: "Cięcia na dystans, ognista strzała, chwyt Cleave",
     gojo: "Blue przyciąga, Red odpycha, Purple niszczy, teleport",
     yuta: "Kopiuje techniki, przyzywa Rikę, Przeklęta Mowa",
     hakari: "Hazard: drzwi, kule, jackpot = nieśmiertelna regeneracja",
+    itadori: "Wręcz: Divergent Fist, Black Flash łatwiej (R = pewny), kopnięcie, Dismantle",
+    megumi: "Shikigami: pies, Nue, Max Elephant z góry, nurkowanie w cieniu",
+    jogo: "Ogień: owady, wulkan pod wrogiem, Meteor z nieba, wybuch wokół siebie",
+    mahito: "Dusza: dotyk spowalnia i rani, przemienieni ludzie, ostrze; sam się leczy",
   };
   const KIT = {
     duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Sieć cięć", F: "Malevolent Shrine" },
     gojo: { E: "Blue", Q: "Red", R: "Hollow Purple", X: "Teleport", F: "Unlimited Void" },
     yuta: { E: "Kopia", Q: "Rika", R: "Promień miłości", X: "Przeklęta mowa", F: "Mutual Love" },
     hakari: { E: "Drzwi", Q: "Kule", R: "Cursed Strike", X: "Grad ciosów", F: "Idle Death Gamble" },
+    itadori: { E: "Divergent Fist", Q: "Manji Kick", R: "Skupienie", X: "Dismantle", F: "Domena Itadoriego" },
+    megumi: { E: "Pies", Q: "Nue", R: "Max Elephant", X: "Cień", F: "Chimera Shadow Garden" },
+    jogo: { E: "Owady", Q: "Wulkan", R: "Meteor", X: "Wybuch", F: "Coffin of the Iron Mountain" },
+    mahito: { E: "Dotyk duszy", Q: "Przemienieni", R: "Ostrze", X: "Izomer", F: "Self-Embodiment" },
   };
   const LEVEL_NAME = { easy: "Łatwy", normal: "Średni", hard: "Trudny" };
   const touch = matchMedia("(any-pointer: coarse)").matches;
@@ -515,6 +523,16 @@
     }).join(`<i class="vs">vs</i>`);
     const left = Math.max(0, s.roundTime - s.roundClock);
     setT($("#round-info"), `RUNDA ${s.round} · do ${s.roundsToWin} wygranych · ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`);
+    // domain clash: score of every side (refinement + damage dealt during the clash)
+    const dm = s.domain;
+    $("#clash").classList.toggle("hidden", !(dm && dm.type === "clash" && dm.sides));
+    if (dm && dm.type === "clash" && dm.sides) {
+      const html = `<i>STARCIE ${Math.max(0, dm.time).toFixed(1)}s</i>` + dm.sides.map((sd) => {
+        const sc = sd.players.reduce((a, x) => a + (dm.damage[x] || 0), 0);
+        return `<b style="--c:${TEAM_HEX[sd.team]}">${sd.players.map((x) => esc(s.players[x]?.name || "")).join(" + ")} · ${Math.round(sc)}</b>`;
+      }).join("");
+      if ($("#clash").innerHTML !== html) $("#clash").innerHTML = html;
+    }
     // fighter cards
     $("#cards").innerHTML = s.players.map((p, i) => `<div class="card ${p.dead ? "dead" : ""} ${i === me ? "me" : ""}" style="--c:${TEAM_HEX[p.team]}"><div class="card-n">${p.bot ? "🤖" : "🎮"} ${esc(p.name)} <small>${CLASS_NAME[p.classId]}</small></div><div class="bar"><i style="width:${Math.max(0, p.health / p.maxHealth * 100)}%"></i></div><div class="bar awak"><i style="width:${p.awakTime > 0 ? p.awakTime / T.awak.time * 100 : p.awak}%"></i></div></div>`).join("");
     const mp = s.players[me];
@@ -592,8 +610,25 @@
       case "fireLaunch": case "purpleLaunch": case "explode": Sound.play("boom"); break;
       case "blueCast": case "redCast": case "copyStart": case "rikaSummon": case "speech": case "doorOpen": Sound.play("magic"); break;
       case "domainStart": Sound.play("domain"); break;
-      case "clashStart": announce("STARCIE DOMEN!", "big", 1500); break;
-      case "clashWin": announce(`${s.players[e.player]?.name || ""} WYGRYWA STARCIE`, "", 1500); break;
+      case "clashStart": announce(e.sides > 2 ? `WIELKIE STARCIE ${e.sides} DOMEN!` : e.n > 2 ? `STARCIE DRUŻYN (${e.n} DOMENY)!` : "STARCIE DOMEN!", "big", 1700); break;
+      case "clashJoin": announce(`${s.players[e.player]?.name || ""} WCHODZI DO STARCIA!`, "big", 1400); Sound.play("domain"); break;
+      case "domainFusion": announce("POŁĄCZONA DOMENA!", "big", 1700); killFeed(`⛩ ${(e.players || []).map((i) => pname(s, i)).join(" + ")} łączą domeny`); break;
+      case "domainChaos": Sound.play("boom"); break;
+      case "clashWin": {
+        const ps = (e.players || [e.player]).map((i) => s.players[i]?.name || "");
+        announce(`${ps.join(" + ")} ${ps.length > 1 ? "WYGRYWAJĄ" : "WYGRYWA"} STARCIE${e.beaten >= 2 ? " · DOMINACJA!" : ""}`, "", 1700);
+        break;
+      }
+      case "clashTie": announce("REMIS W STARCIU — WSZYSCY WYPALENI", "", 1500); break;
+      case "focus": if (mine) toast("Skupienie: następny ciężki cios (PPM) = Black Flash"); break;
+      case "soulMark": if (e.target === me) toast("Mahito dotknął twojej duszy — jesteś spowolniony!", 1800); break;
+      case "meteorLaunch": case "volcanoHit": case "elephantHit": case "meteorImpact": Sound.play("boom"); break;
+      case "nova": case "transfigure": Sound.play("boom"); break;
+      case "dogSummon": case "huskSummon": case "nueLaunch": case "emberLaunch": case "shadowDive": case "isomerLaunch": Sound.play("magic"); break;
+      case "divergent": case "touch": case "blade": if (mine || e.player === focus) Sound.play("punch"); break;
+      case "divergentImpact": Sound.play("hit", true); break;
+      case "manjiKick": case "shadowEmerge": if (mine) Sound.play("whoosh"); break;
+      case "meteorCharge": Sound.play("charge"); break;
       case "jackpot": Sound.play("jackpot"); if (mine) announce("JACKPOT!", "gold", 1500); break;
       case "awaken": Sound.play("awaken"); if (mine) announce("PRZEBUDZENIE!", "gold", 1500); else killFeed(`✦ ${pname(s, e.player)} przebudza się`); break;
       case "ko":

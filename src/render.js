@@ -14,7 +14,11 @@
   const ARENA_R = 6.0;
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_COL = TEAM_HEX.map((h) => new THREE.Color(h));
-  const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE" };
+  const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE",
+    itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION" };
+  // owners of the active domain (several when teammates fused their domains)
+  const domOwners = (d) => (d && d.type === "active" ? (d.owners || [d.owner]) : []);
+  const voidOn = (state, p) => p.simpleTime <= 0 && domOwners(state?.domain).some((o) => state.players[o] && state.players[o].team !== p.team && state.players[o].classId === "gojo");
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const touchMode = matchMedia("(any-pointer: coarse)").matches;
@@ -221,6 +225,14 @@
     it.m.position.set(x, y, z);
     it.m.material.color.set(color);
   }
+  // telegraphed ground area (volcano, Max Elephant, meteor): stays for its delay and pulses
+  const warns = pool(10, () => { const m = new THREE.Mesh(ringGeo, additive(0xffffff, 0.8)); m.rotation.x = -Math.PI / 2; return m; });
+  function spawnWarn(x, z, r, color, dur) {
+    const it = warns.get();
+    it.dur = dur; it.r = r;
+    it.m.position.set(x, 0.04, z); it.m.scale.setScalar(r);
+    it.m.material.color.set(color);
+  }
   const pillars = pool(4, () => new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), additive(0xffffff, 0.5)));
   function spawnPillar(x, z, color, dur = 0.9) {
     const it = pillars.get();
@@ -228,6 +240,13 @@
     it.m.material.color.set(color);
   }
   function updatePools(dt) {
+    for (const it of warns.items) if (it.on) {
+      it.age += dt;
+      const t = it.age / it.dur;
+      if (t >= 1) { it.on = false; it.m.visible = false; continue; }
+      it.m.scale.setScalar(it.r * (0.35 + 0.65 * t));
+      it.m.material.opacity = 0.4 + 0.5 * Math.abs(Math.sin(it.age * 18));
+    }
     for (const it of rings.items) if (it.on) {
       it.age += dt;
       const t = it.age / it.dur;
@@ -306,7 +325,7 @@
     labelsEl.appendChild(el);
     return { el, s: el.querySelector(".s"), n: el.querySelector(".n"), hp: el.querySelector(".hp i"), hpBox: el.querySelector(".hp"), b: el.querySelector(".b"), bi: el.querySelector(".b i") };
   }
-  const banners = [0, 1].map(() => {
+  const banners = [0, 1, 2, 3].map(() => {
     const el = document.createElement("div"); el.className = "ban3d"; el.style.display = "none";
     el.innerHTML = `DOMAIN EXPANSION<em></em><small></small>`;
     labelsEl.appendChild(el);
@@ -347,6 +366,10 @@
     gojo: { hair: 0xf5f8ff, shirt: 0x101421, eye: 0x7fd7ff },
     yuta: { hair: 0x171922, shirt: 0xe6e9f1, eye: 0x0a0f18 },
     hakari: { hair: 0xa8d8b4, shirt: 0x63385f, eye: 0x0a0f18 },
+    itadori: { hair: 0xe39a9a, shirt: 0x1b2440, eye: 0x3a1a10 },
+    megumi: { hair: 0x0d0f16, shirt: 0x141a2c, eye: 0x1c3a4a },
+    jogo: { hair: 0x4a3c36, shirt: 0xe9dcc0, eye: 0xfff2d0 },
+    mahito: { hair: 0x6f8fb5, shirt: 0x39404f, eye: 0x7fd0c8 },
   };
   // per-class colours of the awakening ("przemiana") form
   const AWAKE = {
@@ -354,6 +377,10 @@
     gojo: { aura: 0x7fd7ff, glow: 0xb7f0ff },
     yuta: { aura: 0xc89cff, glow: 0xe3c8ff },
     hakari: { aura: 0x70ff99, glow: 0xffe36b },
+    itadori: { aura: 0xff5030, glow: 0xff8060 },
+    megumi: { aura: 0x3a4cff, glow: 0x9fb0ff },
+    jogo: { aura: 0xff7a1a, glow: 0xffc060 },
+    mahito: { aura: 0x8fe6ff, glow: 0xd0f4ff },
   };
   class Fighter {
     constructor(index) {
@@ -532,10 +559,11 @@
       const eyeGlowOn = gojoEyes || (cls === "duelist" && stage >= 1) || (cls === "yuta" && stage === 3);
       this.eyeGlow.visible = eyeGlowOn && this.ko === 0;
       if (this.eyeGlow.visible) { this.eyeGlow.position.copy(this.eye.position); this.eyeGlow.scale.setScalar(0.35 + Math.sin(time * 0.01) * 0.04); this.eyeGlow.material.color.set(look.glow); }
-      const marks = cls === "duelist" && stage >= 1;
-      this.markMat.color.set(stage === 3 ? 0x2a0006 : 0x0a0a0f);
+      // marks: Sukuna's tattoos, Itadori's awakened marks, Mahito's stitches (always)
+      const marks = (cls === "duelist" && stage >= 1) || (cls === "itadori" && stage >= 2) || cls === "mahito";
+      this.markMat.color.set(cls === "mahito" ? 0x23262f : cls === "itadori" ? (stage === 3 ? 0x3a0600 : 0x140606) : stage === 3 ? 0x2a0006 : 0x0a0a0f);
       this.marks.forEach((m, k) => {
-        m.visible = marks && (k < 2 || stage >= 2);
+        m.visible = marks && (k < 2 || stage >= 2 || cls === "mahito");
         if (!m.visible) return;
         if (k < 2) m.position.copy(J(0.14 + lean, hy - 0.02 - k * 0.045, 0.1)); else m.position.copy(J(0.05, 0.75 - crouch, 0.0));
         m.scale.set(k < 2 ? 0.07 : 0.2, 0.012, k < 2 ? 0.02 : 0.32);
@@ -545,8 +573,14 @@
       this.blindfold.rotation.set(0, -yaw, a);
       this.hair.position.copy(J(lean, hy + 0.08, 0));
       this.hair.rotation.set(0, -yaw, a);
-      const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : 1;
-      this.hair.scale.set(1, hairUp, 1);
+      const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : cls === "megumi" ? 1.25 : cls === "jogo" ? 0.7 : cls === "mahito" ? 1.1 : 1;
+      this.hair.scale.set(cls === "jogo" ? 1.15 : 1, hairUp, cls === "jogo" ? 1.15 : 1);
+      // Jogo's volcano head: smokes, glows with lava when awakened
+      if (cls === "jogo") {
+        this.hairMat.emissive.set(stage >= 1 ? 0xff5a10 : 0x4a3c36);
+        this.hairMat.emissiveIntensity = [0.12, 0.35, 0.6, 0.9][stage];
+        if (!paused && this.ko === 0 && Math.random() < 0.25 + stage * 0.15) spawnP(X0 + rnd(-0.05, 0.05), Y0 + 1.32, Z0 + rnd(-0.05, 0.05), rnd(-0.15, 0.15), rnd(0.6, 1.2), rnd(-0.15, 0.15), 0.9, stage >= 2 && Math.random() < 0.5 ? 0xff7a1a : 0x3a3434, 0, 0.97);
+      } else if (this.hairMat.emissiveIntensity !== 0.12) { this.hairMat.emissive.copy(this.hairMat.color); this.hairMat.emissiveIntensity = 0.12; }
       const shirtSkin = cls === "hakari" && stage >= 2;
       this.shirtMat.color.set(shirtSkin ? 0x3d6a4f : (CLASS_LOOK[cls] || CLASS_LOOK.duelist).shirt);
       this.limbMat.emissiveIntensity = p.burnout ? 0.12 : stage === 3 ? 0.8 : 0.45;
@@ -563,7 +597,7 @@
       this.elbow.position.copy(elbow); this.elbow.scale.setScalar(0.04);
       this.fist.position.copy(fistP); this.fist.scale.setScalar(windup || p.slamming ? 0.095 : 0.075);
       const cursed = p.cursedTime > 0 || (cls === "hakari" && stage >= 2);
-      const bf = p.bfTime > 0;
+      const bf = p.bfTime > 0 || p.focusTime > 0;
       const fistC = bf ? 0xff1030 : cursed ? 0x70ff99 : windup || p.slamming ? look.glow : TEAM_COL[this.team % 4];
       this.fistMat.color.set(fistC);
       this.fistGlow.material.color.set(bf ? 0xff0022 : cursed ? 0x37ff77 : fistC);
@@ -591,7 +625,7 @@
       this.backElbow.position.copy(be); this.backElbow.scale.setScalar(0.04);
       this.backHand.position.copy(bh); this.backHand.scale.setScalar(backPunch > 0 ? 0.07 : 0.055);
       // Sukuna stage 3: second pair of arms
-      const four = cls === "duelist" && stage === 3 && this.ko === 0;
+      const four = (cls === "duelist" || cls === "mahito") && stage === 3 && this.ko === 0;
       this.xArms.forEach((arm, k) => {
         arm.u.visible = arm.l.visible = arm.h.visible = four;
         if (!four) return;
@@ -610,8 +644,13 @@
         seg(arm.u, s0, e0, 0.075); seg(arm.l, e0, h0, 0.065);
         arm.h.position.copy(h0); arm.h.scale.set(0.06, 0.16, 0.06); arm.h.quaternion.copy(this.qYaw).multiply(tq.setFromAxisAngle(ZAX, -Math.PI / 2));
       });
-      this.halo.visible = cls === "hakari" && stage === 3 && this.ko === 0;
-      if (this.halo.visible) { this.halo.position.copy(J(0, 1.45, 0)); this.halo.rotation.set(Math.PI / 2, 0, time * 0.003); }
+      // Hakari's halo / Megumi's Mahoraga wheel
+      this.halo.visible = (cls === "hakari" || cls === "megumi") && stage === 3 && this.ko === 0;
+      if (this.halo.visible) {
+        this.halo.material.color.set(cls === "megumi" ? 0xf6efd8 : 0xffe36b);
+        this.halo.position.copy(J(0, cls === "megumi" ? 1.55 : 1.45, 0)); this.halo.scale.setScalar(cls === "megumi" ? 1.25 : 1);
+        this.halo.rotation.set(Math.PI / 2, 0, time * (cls === "megumi" ? 0.0012 : 0.003));
+      }
       this.glow.position.copy(J(0, 0.7, 0));
       const gs = p.dashTime > 0 ? 2.6 : 1.6;
       this.glow.scale.set(gs, gs * 1.3, 1);
@@ -640,6 +679,14 @@
       this.jackAura.visible = p.jackpotTime > 0;
       if (this.jackAura.visible) { const j = 0.58 + Math.sin(time * 0.01) * 0.03; this.jackAura.position.copy(auraC); this.jackAura.scale.set(j, 0.88, j); }
       this.rushAura.visible = p.rushTime > 0;
+      this.rushAura.material.color.set(cls === "itadori" ? 0xff6040 : 0x70ff99);
+      if (p.soulTime > 0 && !paused && Math.random() < 0.5) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0.2, 1.3), Z0 + rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(0.2, 0.8), rnd(-0.3, 0.3), 0.5, Math.random() < 0.5 ? 0x8fe6ff : 0x5a6f88);
+      if (p.focusTime > 0 && !paused && Math.random() < 0.4) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0.3, 1.2), Z0 + rnd(-0.3, 0.3), 0, rnd(0.5, 1.5), 0, 0.4, Math.random() < 0.5 ? 0xff1030 : 0x220008);
+      // Megumi dives into his shadow: only a dark puddle is visible
+      if (p.shadowTime > 0) {
+        this.group.visible = false;
+        if (!paused && Math.random() < 0.8) spawnP(X0 + rnd(-0.35, 0.35), 0.05, Z0 + rnd(-0.35, 0.35), 0, rnd(0.2, 0.6), 0, 0.5, Math.random() < 0.6 ? 0x05050c : 0x3a4cff, 0, 0.95);
+      }
       if (this.rushAura.visible) { this.rushAura.position.copy(auraC); this.rushAura.scale.set(0.55, 0.82, 0.55); }
       this.infinityFlash = Math.max(0, (this.infinityFlash || 0) - dt * 2.5);
       const infBase = cls === "gojo" && stage === 3 ? 0.35 : 0;
@@ -665,12 +712,13 @@
       const purple = p.purpleCharge > 0, fireC = p.fireCharge > 0;
       this.chargeOrb.visible = this.aimLine.visible = purple || fireC || windup > 0;
       if (purple || fireC) {
-        const prog = 1 - (purple ? p.purpleCharge / 1.3 : p.fireCharge / 2.3);
+        const meteorC = purple && cls === "jogo";
+        const prog = 1 - (purple ? p.purpleCharge / (meteorC ? 1.2 : 1.3) : p.fireCharge / 2.3);
         const cx = X0 + ax * 0.72, cy = Y0 + 0.78 + ay * 0.72, cz = Z0 + az * 0.72;
         this.chargeOrb.position.set(cx, cy, cz);
         this.chargeOrb.scale.setScalar(0.1 + prog * 0.18 + Math.sin(time * 0.02) * 0.02);
-        this.chargeOrb.material.color.set(purple ? 0x8d3cff : 0xff7d19);
-        this.chargeGlow.material.color.set(purple ? 0xac55ff : 0xff6500);
+        this.chargeOrb.material.color.set(meteorC ? 0xff4a10 : purple ? 0x8d3cff : 0xff7d19);
+        this.chargeGlow.material.color.set(meteorC ? 0xff7a1a : purple ? 0xac55ff : 0xff6500);
         this.aimLine.position.set(cx, cy, cz);
         this.aimLine.quaternion.setFromUnitVectors(XAX, tv.set(ax, ay, az).normalize());
         this.aimLine.scale.set(3, 1, 1);
@@ -722,11 +770,15 @@
       lab.hpBox.style.display = state ? "" : "none";
       lab.hp.style.width = `${Math.max(0, p.health) / (p.maxHealth || 1) * 100}%`;
       let status = "", color = "#c8a9ff", bar = -1, barColor = "#ff903a";
-      const voidStun = domain?.type === "active" && state.players[domain.owner] && state.players[domain.owner].team !== p.team && state.players[domain.owner].classId === "gojo" && p.simpleTime <= 0;
+      const voidStun = voidOn(state, p);
       if (p.dead) status = "";
       else if (casting) { status = "DOMAIN EXPANSION"; color = "#ffb0ac"; }
       else if (p.grabbedBy != null || p.stunTime > 0 || voidStun) status = "OGŁUSZONY";
+      else if (purple && cls === "jogo") { status = "MAXIMUM: METEOR"; color = "#ffb070"; bar = 1 - p.purpleCharge / 1.2; barColor = "#ff7a1a"; }
       else if (purple) { status = "HOLLOW PURPLE"; color = "#d9b8ff"; bar = 1 - p.purpleCharge / 1.3; barColor = "#bd7bff"; }
+      else if (p.shadowTime > 0) { status = "W CIENIU"; color = "#9fb0ff"; }
+      else if (p.focusTime > 0) { status = `SKUPIENIE ${p.focusTime.toFixed(1)}s`; color = "#ff6a6a"; }
+      else if (p.soulTime > 0) { status = "PRZEMIANA DUSZY"; color = "#8fe6ff"; }
       else if (fireC) { status = "FIRE ARROW"; color = "#ffbd6a"; bar = 1 - p.fireCharge / 2.3; }
       else if (p.rct) { status = "RCT"; color = "#7dffb0"; }
       else if (p.loveStage === "gather" || p.loveStage === "charge") { status = "PROMIEŃ MIŁOŚCI"; color = "#e3b8ff"; }
@@ -775,11 +827,62 @@
     const bar = document.createElement("div"); bar.className = "rika3d"; bar.innerHTML = `<i style="background:${color}"></i>`; labelsEl.appendChild(bar);
     return { g, arms, bar, bi: bar.firstChild };
   }
+  // Megumi's shadow dog and Mahito's transfigured humans
+  function makeBeast(kind, color) {
+    const g = new THREE.Group();
+    const add = (geo, mat, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); g.add(m); return m; };
+    const body = new THREE.Group(); g.add(body);
+    const legs = [];
+    if (kind === "dog") {
+      const black = new THREE.MeshLambertMaterial({ color: 0x0a0b12, emissive: 0x0a1030 });
+      const white = new THREE.MeshLambertMaterial({ color: 0xe8eaf2, emissive: 0x202430 });
+      body.add(add(sphGeo, black, 0.34, 0.22, 0.2, 0, 0.42, 0));
+      body.add(add(sphGeo, black, 0.17, 0.16, 0.15, 0.32, 0.6, 0));
+      body.add(add(coneGeo, black, 0.07, 0.24, 0.06, 0.26, 0.82, 0.08));
+      body.add(add(coneGeo, black, 0.07, 0.24, 0.06, 0.26, 0.82, -0.08));
+      body.add(add(sphGeo, white, 0.1, 0.07, 0.09, 0.47, 0.56, 0));
+      for (const sz of [-1, 1]) { const e = add(lowSph, new THREE.MeshBasicMaterial({ color: 0xff3b55 }), 0.025, 0.025, 0.025, 0.42, 0.64, sz * 0.07); body.add(e); }
+      const tail = add(coneGeo, black, 0.05, 0.28, 0.05, -0.38, 0.55, 0); tail.rotation.z = 1.1; body.add(tail);
+      for (const [lx, lz] of [[0.2, 0.1], [0.2, -0.1], [-0.2, 0.1], [-0.2, -0.1]]) legs.push(add(cylGeo, black, 0.04, 0.32, 0.04, lx, 0.16, lz));
+      const glow = glowSprite(0x3a4cff, 0.3); glow.scale.set(1.6, 1.2, 1); glow.position.y = 0.4; g.add(glow);
+    } else {
+      const skin = new THREE.MeshLambertMaterial({ color: 0x8c8790, emissive: 0x1a1a24 });
+      const stitch = new THREE.MeshBasicMaterial({ color: 0x22242c });
+      body.add(add(sphGeo, skin, 0.24, 0.32, 0.22, 0, 0.5, 0));
+      body.add(add(sphGeo, skin, 0.15, 0.13, 0.14, 0.06, 0.86, 0.04));
+      body.add(add(sphGeo, skin, 0.12, 0.1, 0.12, -0.1, 0.72, -0.12));
+      body.add(add(boxGeo, stitch, 0.02, 0.32, 0.23, 0.2, 0.52, 0));
+      body.add(add(lowSph, new THREE.MeshBasicMaterial({ color: 0xd8f6ff }), 0.03, 0.03, 0.03, 0.18, 0.9, 0.05));
+      legs.push(add(cylGeo, skin, 0.05, 0.3, 0.05, 0, 0.15, 0.1), add(cylGeo, skin, 0.05, 0.3, 0.05, 0, 0.15, -0.1));
+      const glow = glowSprite(0x8fe6ff, 0.2); glow.scale.set(1.2, 1.4, 1); glow.position.y = 0.5; g.add(glow);
+    }
+    scene.add(g);
+    const bar = document.createElement("div"); bar.className = "rika3d"; bar.innerHTML = `<i style="background:${color}"></i>`; labelsEl.appendChild(bar);
+    return { g, arms: [], body, legs, bar, bi: bar.firstChild, beast: kind };
+  }
   const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
   function updateRika(r, pos, time, state) {
     let m = rikaMeshes.get(r.id);
-    if (!m) { m = makeRika(hexOf(state, r.owner)); rikaMeshes.set(r.id, m); }
+    const kind = r.kind || "rika";
+    if (!m) { m = kind === "rika" ? makeRika(hexOf(state, r.owner)) : makeBeast(kind, hexOf(state, r.owner)); rikaMeshes.set(r.id, m); }
     m.seen = true;
+    if (m.beast) {
+      const x = WX(pos.x), y = Math.max(0, WY(pos.y) - 0.3), z = WZ(pos.z || 0);
+      const lp = m.last || (m.last = { x, z });
+      const sp = Math.hypot(x - lp.x, z - lp.z); lp.x = x; lp.z = z;
+      m.g.position.set(x, 0, z);
+      const enemy = state.players[r.target] || state.players.find((p) => p.team !== r.team && !p.dead);
+      if (enemy) m.g.rotation.y = Math.atan2(WX(enemy.x) - x, WZ(enemy.z || 0) - z) - Math.PI / 2;
+      const every = m.beast === "dog" ? 0.9 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
+      m.body.position.set(lunge * 0.25, Math.abs(Math.sin(time * 0.02)) * Math.min(0.08, sp * 2), 0);
+      m.body.rotation.z = m.beast === "husk" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
+      m.legs.forEach((l, k) => { l.rotation.z = Math.sin(time * 0.025 + k * Math.PI) * Math.min(0.7, sp * 15); });
+      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : 1.2), z);
+      m.bar.style.display = s.ok ? "" : "none";
+      m.bar.style.left = `${s.x}px`; m.bar.style.top = `${s.y}px`;
+      m.bi.style.width = `${Math.max(0, r.health) / r.maxHealth * 100}%`;
+      return;
+    }
     const x = WX(pos.x), y = WY(pos.y) + Math.sin(time * 0.003 + r.id) * 0.05, z = WZ(pos.z || 0);
     m.g.position.set(x, y, z);
     const enemy = state.players[r.target] || state.players.find((p) => p.team !== r.team && !p.dead);
@@ -828,6 +931,27 @@
       add(boxGeo, new THREE.MeshBasicMaterial({ color: empowered ? 0xd7b7ff : 0xffffff }), 0.9, 0.05, 0.08);
       const hilt = add(boxGeo, new THREE.MeshBasicMaterial({ color: 0x2a2433 }), 0.05, 0.18, 0.1); hilt.position.x = -0.42;
       glow(0xd7b7ff, 1.2, 0.5);
+    } else if (type === "ember") {
+      add(sphGeo, new THREE.MeshBasicMaterial({ color: 0xffb040 }), 0.09);
+      const w = add(boxGeo, additive(0xff6a10, 0.8), 0.04, 0.02, 0.32); w.position.x = -0.02;
+      glow(0xff6a10, 1.0); light = { color: 0xff7a1a, i: 1.5 };
+    } else if (type === "nue") {
+      const dark = new THREE.MeshLambertMaterial({ color: 0x0d0f1a, emissive: 0x1a2050 });
+      add(sphGeo, dark, 0.22, 0.12, 0.12);
+      add(coneGeo, dark, 0.07, 0.2, 0.07).rotation.z = -Math.PI / 2;
+      for (const s of [-1, 1]) { const wg = add(boxGeo, dark, 0.26, 0.02, 0.55); wg.position.set(-0.05, 0.04, s * 0.32); wg.rotation.x = s * 0.35; }
+      glow(0xbfe0ff, 1.4, 0.6); light = { color: 0x9fd0ff, i: 4 };
+    } else if (type === "meteor") {
+      add(sphGeo, new THREE.MeshLambertMaterial({ color: 0x3a1a10, emissive: 0x7a2000 }), 0.75);
+      add(sphGeo, additive(0xff7a1a, 0.4), 0.92);
+      const tail = add(coneGeo, additive(0xff5a10, 0.55), 0.7, 2.6, 0.7); tail.position.x = -1.6; tail.rotation.z = Math.PI / 2;
+      glow(0xff6a10, 6); light = { color: 0xff6a10, i: 16 };
+    } else if (type === "isomer") {
+      const skin = new THREE.MeshLambertMaterial({ color: 0x9a8f98, emissive: 0x2a2030 });
+      add(sphGeo, skin, 0.42, 0.36, 0.4);
+      for (let k = 0; k < 5; k += 1) { const b = add(sphGeo, skin, 0.18, 0.18, 0.18); b.position.set(rnd(-0.35, 0.35), rnd(-0.3, 0.3), rnd(-0.35, 0.35)); }
+      g.userData.spin = [g.children[0]];
+      glow(0x8fe6ff, 2, 0.4); light = { color: 0x8fe6ff, i: 3 };
     } else if (type === "slash" || type === "web") {
       const s = type === "web" ? 0.6 : 1;
       const arc = add(new THREE.TorusGeometry(0.45 * s, 0.035 * s, 6, 24, Math.PI), new THREE.MeshBasicMaterial({ color: type === "web" ? 0xffd0d5 : 0xffffff }), 1); arc.rotation.z = -Math.PI / 2;
@@ -852,7 +976,7 @@
     const x = WX(pr.x + pr.vx * elapsed), y = WY(pr.y + pr.vy * elapsed), z = WZ((pr.z || 0) + (pr.vz || 0) * elapsed);
     g.position.set(x, y, z);
     pdir.set(pr.vx, -pr.vy, pr.vz || 0);
-    if (pr.type !== "blue" && pr.type !== "ball" && pdir.lengthSq() > 1) {
+    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pdir.lengthSq() > 1) {
       g.quaternion.setFromUnitVectors(XAX, pdir.normalize());
       if (g.userData.roll) g.rotateX(Math.PI / 2);
     }
@@ -865,6 +989,8 @@
     if (pr.type === "purple" && Math.random() < 0.9) spawnP(x + rnd(-0.5, 0.5), y + rnd(-0.5, 0.5), z + rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0.5, Math.random() < 0.5 ? 0xb35bff : 0xffffff);
     if (pr.type === "blue" && Math.random() < 0.8) { const a = Math.random() * Math.PI * 2, b = Math.acos(rnd(-1, 1)); const dx = Math.cos(a) * Math.sin(b), dy = Math.cos(b), dz = Math.sin(a) * Math.sin(b); spawnP(x + dx * 1.4, y + dy * 1.4, z + dz * 1.4, -dx * 4, -dy * 4, -dz * 4, 0.3, 0x9cecff); }
     if (pr.type === "red" && Math.random() < 0.6) spawnP(x, y, z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0.25, 0xff5060);
+    if ((pr.type === "meteor" || pr.type === "ember") && Math.random() < (pr.type === "meteor" ? 1 : 0.5)) spawnP(x + rnd(-0.3, 0.3), y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), rnd(-0.6, 0.6), rnd(0, 1.5), rnd(-0.6, 0.6), pr.type === "meteor" ? 0.7 : 0.3, Math.random() < 0.5 ? 0xff6a00 : 0x3a3030, 0);
+    if (pr.type === "nue" && Math.random() < 0.5) spawnP(x, y, z, rnd(-0.8, 0.8), rnd(-0.8, 0.8), rnd(-0.8, 0.8), 0.15, 0xd8ecff);
     if ((pr.type === "slash" || pr.type === "web") && Math.random() < 0.4) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.2, 0xffffff);
   }
 
@@ -875,16 +1001,22 @@
     gojo: { wall: 0x07041c, edge: 0xb7a4ff, floor: 0x120a35 },
     yuta: { wall: 0x1b1426, edge: 0xdbcaed, floor: 0x231a30 },
     hakari: { wall: 0x2a0b26, edge: 0xff85ca, floor: 0x3a1031 },
+    itadori: { wall: 0x161018, edge: 0xff6040, floor: 0x24141a },
+    megumi: { wall: 0x020206, edge: 0x4a5cff, floor: 0x04040a },
+    jogo: { wall: 0x1c0700, edge: 0xff7a1a, floor: 0x3a1000 },
+    mahito: { wall: 0x0c1218, edge: 0x9fd8ff, floor: 0x18222c },
   };
   const DOME_R = 9.2;
   class DomainVis {
     constructor(classId) {
       this.classId = classId;
-      this.plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1000);
+      // up to 3 clipping planes: the domain's cell when 2–4 domains share the arena
+      this.planes = [0, 1, 2].map(() => new THREE.Plane(new THREE.Vector3(1, 0, 0), 1000));
+      this.plane = this.planes[0];
       const g = this.group = new THREE.Group();
       g.visible = false; scene.add(g);
       const cfg = DCFG[classId];
-      const M = (m) => { m.clippingPlanes = [this.plane]; m.fog = false; return m; };
+      const M = (m) => { m.clippingPlanes = this.planes; m.fog = false; return m; };
       const R = DOME_R;
       g.add(new THREE.Mesh(new THREE.SphereGeometry(R, 48, 18, 0, Math.PI * 2, 0, Math.PI / 2), M(new THREE.MeshBasicMaterial({ color: cfg.wall, side: THREE.BackSide }))));
       for (const hh of [0.25, 0.5, 0.75]) {
@@ -950,10 +1082,60 @@
         });
         const frame = new THREE.Mesh(boxGeo, M(new THREE.MeshLambertMaterial({ color: 0x3a1031, emissive: 0x2a0820 })));
         frame.scale.set(3.4, 1.8, 0.4); frame.position.set(0, 2.4, -8.0); g.add(frame);
+      } else if (classId === "itadori") {
+        // a quiet town around the arena: blocks of buildings with lit windows
+        const bmat = M(new THREE.MeshLambertMaterial({ color: 0x2a2230, emissive: 0x120a10 }));
+        const win = M(new THREE.MeshBasicMaterial({ color: 0xffc27a }));
+        for (let k = 0; k < 16; k += 1) {
+          const a = (k / 16) * Math.PI * 2 + 0.1, r = R - 1.3, h = rnd(1.5, 4.2);
+          const b = new THREE.Mesh(boxGeo, bmat); b.scale.set(rnd(1.2, 2), h, 1.2); b.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); b.lookAt(0, h / 2, 0); g.add(b);
+          for (let w = 0; w < 3; w += 1) { const wi = new THREE.Mesh(planeGeo, win); wi.scale.set(0.25, 0.3, 1); wi.position.set(Math.cos(a) * (r - 0.62), 0.7 + w * 0.9, Math.sin(a) * (r - 0.62)); wi.lookAt(0, wi.position.y, 0); if (h > wi.position.y + 0.3) g.add(wi); }
+        }
+        this.sparks = true;
+      } else if (classId === "megumi") {
+        // liquid shadows: dark spikes rising out of the floor
+        this.spikes = new THREE.InstancedMesh(coneGeo, M(new THREE.MeshLambertMaterial({ color: 0x05050c, emissive: 0x0a1040 })), 40);
+        this.spikeData = Array.from({ length: 40 }, () => ({ a: Math.random() * Math.PI * 2, r: rnd(ARENA_R + 0.4, R - 0.5), h: rnd(0.8, 2.6), ph: Math.random() * 6 }));
+        g.add(this.spikes);
+      } else if (classId === "jogo") {
+        // inside a volcano: rock cones and lava light
+        const rock = M(new THREE.MeshLambertMaterial({ color: 0x2a1a14, emissive: 0x401000 }));
+        for (let k = 0; k < 18; k += 1) {
+          const a = (k / 18) * Math.PI * 2, r = R - rnd(0.6, 1.8), h = rnd(1.5, 4.5);
+          const c = new THREE.Mesh(coneGeo, rock); c.scale.set(rnd(0.8, 1.5), h, rnd(0.8, 1.5)); c.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); g.add(c);
+        }
+        const lava = new THREE.Mesh(new THREE.RingGeometry(ARENA_R + 0.3, R - 0.2, 48), M(new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.85 })));
+        lava.rotation.x = -Math.PI / 2; lava.position.y = 0.02; g.add(lava); this.lava = lava;
+      } else if (classId === "mahito") {
+        // inside a giant palm: huge fingers arching over the arena
+        const skin = M(new THREE.MeshLambertMaterial({ color: 0x6c7686, emissive: 0x141a24 }));
+        for (let k = 0; k < 5; k += 1) {
+          const a = -0.9 + k * 0.45;
+          const f = new THREE.Mesh(cylGeo, skin); f.scale.set(0.9, 7, 0.9);
+          f.position.set(Math.sin(a) * (R - 2.2), 3.6, -Math.cos(a) * (R - 2.2));
+          f.lookAt(0, 9, 0); f.rotateX(Math.PI / 2); g.add(f);
+        }
+        const stitchM = M(new THREE.MeshBasicMaterial({ color: 0x9fd8ff }));
+        for (let k = 0; k < 24; k += 1) { const a = (k / 24) * Math.PI * 2; const st = new THREE.Mesh(boxGeo, stitchM); st.scale.set(0.05, 0.05, 0.7); st.position.set(Math.cos(a) * (R - 0.3), 0.05, Math.sin(a) * (R - 0.3)); st.rotation.y = -a; g.add(st); }
       }
       this.scale = 0;
     }
-    clip(normal, constant) { this.plane.normal.copy(normal); this.plane.constant = constant; }
+    clip(normal, constant) {
+      this.planes[0].normal.copy(normal); this.planes[0].constant = constant;
+      for (let k = 1; k < 3; k += 1) { this.planes[k].normal.set(1, 0, 0); this.planes[k].constant = 1000; }
+    }
+    // cell of centre k among several domain centres (Voronoi: closer to my caster than to the others)
+    cell(centres, k) {
+      let n = 0;
+      for (let j = 0; j < centres.length && n < 3; j += 1) {
+        if (j === k) continue;
+        const A = centres[k], B = centres[j];
+        tv.set(B.x - A.x, 0, B.z - A.z); if (tv.lengthSq() < 1e-4) tv.set(Math.cos(j + k), 0, Math.sin(j + k)); tv.normalize();
+        const c = tv.x * (A.x + B.x) / 2 + tv.z * (A.z + B.z) / 2;
+        this.planes[n].normal.set(-tv.x, 0, -tv.z); this.planes[n].constant = c; n += 1;
+      }
+      for (; n < 3; n += 1) { this.planes[n].normal.set(1, 0, 0); this.planes[n].constant = 1000; }
+    }
     update(dt, time, vtime, target) {
       this.scale = Math.min(1, this.scale + dt * 2.4);
       const s = 1 - Math.pow(1 - this.scale, 3);
@@ -977,6 +1159,22 @@
           const sx = target.x + Math.cos(a) * Math.cos(b) * d, sy = Math.max(0.2, target.y + Math.sin(b) * d), sz = target.z + Math.sin(a) * Math.cos(b) * d;
           spawnP(sx, sy, sz, (target.x - sx) * 2.2, (target.y - sy) * 2.2, (target.z - sz) * 2.2, 0.45, Math.random() < 0.5 ? 0xffffff : 0xa994ff, 0, 1);
         }
+      } else if (this.classId === "megumi") {
+        const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+        this.spikeData.forEach((d, k) => {
+          const h = d.h * (0.6 + 0.4 * Math.sin(vtime * 1.5 + d.ph));
+          m.compose(tv.set(Math.cos(d.a) * d.r, h / 2, Math.sin(d.a) * d.r), q, new THREE.Vector3(0.22, h, 0.22));
+          this.spikes.setMatrixAt(k, m);
+        });
+        this.spikes.instanceMatrix.needsUpdate = true;
+        if (Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(0, 7); spawnP(Math.cos(a) * r, 0.05, Math.sin(a) * r, 0, rnd(0.2, 0.6), 0, 1.2, 0x05050c, 0, 0.97); }
+      } else if (this.classId === "jogo") {
+        this.lava.material.opacity = 0.7 + Math.sin(vtime * 3) * 0.15;
+        if (Math.random() < 0.8) { const a = Math.random() * Math.PI * 2, r = rnd(6.2, 8.8); spawnP(Math.cos(a) * r, 0.1, Math.sin(a) * r, rnd(-0.3, 0.3), rnd(1.5, 3.5), rnd(-0.3, 0.3), 1.2, Math.random() < 0.6 ? 0xff7a1a : 0xffd060, 1.5, 0.98); }
+      } else if (this.classId === "itadori") {
+        if (Math.random() < 0.3) { const a = Math.random() * Math.PI * 2, r = rnd(1, 7); spawnP(Math.cos(a) * r, rnd(0.2, 3), Math.sin(a) * r, 0, rnd(0.1, 0.4), 0, 1.5, 0xff9070, 0, 0.98); }
+      } else if (this.classId === "mahito") {
+        if (Math.random() < 0.4) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(0.2, 4), Math.sin(a) * r, 0, rnd(-0.2, 0.2), 0, 1.4, 0x9fd8ff, 0, 0.98); }
       } else if (this.classId === "hakari") {
         this.sevens.forEach((sp, k) => { sp.position.y = 4.2 + Math.sin(vtime * 2 + k) * 0.15; });
         this.reels.forEach((r, k) => { r.rotation.x = vtime * (6 + k * 1.7); });
@@ -1239,10 +1437,14 @@
       case "barrageStart": spawnRing(x, y, z, 0x70ff99, 0.9, 0.3); break;
       case "barrageHit": spawnRing(x, y, z, 0x70ff99, 0.4, 0.18); burst(x, y, z, 4, 0x9cffbd, 2.5, 0.2); break;
       case "fireLaunch": burst(x, y, z, 20, 0xff8a20, 4, 0.4, 2); cam.shake = Math.max(cam.shake, 0.1); break;
-      case "explode": spawnRing(x, Math.max(0.1, y), z, 0xff8a20, 2, 0.5); burst(x, Math.max(0.1, y), z, 40, 0xff7a10, 6, 0.6, 2); cam.shake = Math.max(cam.shake, 0.22); break;
-      case "rushStart": case "cursedStrike": case "energyPunch":
-        spawnRing(x, y, z, 0x70ff99, 0.7, 0.3); burst(x, y, z, 10, 0x70ff99, 3, 0.3);
-        if (e.type === "rushStart") spawnTrail(x, y, z, ...ad(), 0x70ff99, 2.4, 0.45, 0.35);
+      case "explode":
+        if (e.small) { spawnRing(x, Math.max(0.1, y), z, 0xff8a20, 0.7, 0.3); burst(x, Math.max(0.1, y), z, 12, 0xff7a10, 3, 0.35, 2); break; }
+        spawnRing(x, Math.max(0.1, y), z, 0xff8a20, 2, 0.5); burst(x, Math.max(0.1, y), z, 40, 0xff7a10, 6, 0.6, 2); cam.shake = Math.max(cam.shake, 0.22); break;
+      case "rushStart": case "cursedStrike": case "energyPunch": {
+        const rc = state?.players?.[e.player]?.classId === "itadori" ? 0xff6040 : 0x70ff99;
+        spawnRing(x, y, z, rc, 0.7, 0.3); burst(x, y, z, 10, rc, 3, 0.3);
+        if (e.type === "rushStart") spawnTrail(x, y, z, ...ad(), rc, 2.4, 0.45, 0.35);
+      }
         break;
       case "doorOpen": spawnRing(x, 0, z, 0xff8fd0, 1.1, 0.35, true); burst(x, y, z, 8, 0xffb6e3, 2, 0.35); break;
       case "doorStrike": spawnRing(x, y, z, 0xff8fd0, 1, 0.4); burst(x, y, z, 12, 0xffb6e3, 3, 0.4);
@@ -1250,8 +1452,14 @@
         break;
       case "ballLaunch": burst(x, y, z, 8, 0xffe581, 2.5, 0.25); break;
       case "rikaSummon": spawnRing(x, y, z, 0xd7b7ff, 1.6, 0.6); burst(x, y, z, 30, 0xd7b7ff, 4, 0.6); cam.shake = Math.max(cam.shake, 0.1); break;
-      case "rikaAttack": case "rikaHit": case "copyStart": case "loveStart": spawnRing(x, y, z, 0xd7b7ff, 0.8, 0.4); break;
-      case "rikaDefeated": spawnRing(x, y, z, 0xd7b7ff, 1.8, 0.6); burst(x, y, z, 40, 0x8f65d9, 5, 0.7); break;
+      case "rikaAttack": case "rikaHit": case "copyStart": case "loveStart": {
+        const c = e.kind === "dog" ? 0x3a4cff : e.kind === "husk" ? 0x8fe6ff : 0xd7b7ff;
+        spawnRing(x, e.kind && e.kind !== "rika" ? 0.5 : y, z, c, e.kind && e.kind !== "rika" ? 0.5 : 0.8, 0.35); break;
+      }
+      case "rikaDefeated": {
+        const big = !e.kind || e.kind === "rika";
+        spawnRing(x, big ? y : 0.5, z, big ? 0xd7b7ff : 0x8fe6ff, big ? 1.8 : 0.9, 0.6); burst(x, big ? y : 0.5, z, big ? 40 : 20, big ? 0x8f65d9 : 0x2a2a3a, 5, 0.7); break;
+      }
       case "loveBeam": cam.shake = Math.max(cam.shake, 0.2); cam.flash = 0.16; cam.flashColor = "#f3d9ff"; break;
       case "copyCaptured": spawnRing(x, y, z, 0xd7b7ff, 1.3, 0.5); burst(x, y, z, 24, 0xe9d8ff, 3.5, 0.5); floatText("KOPIA", x, y + 0.6, z, "word"); break;
       case "rctStart": spawnRing(x, 0, z, 0x7dffb0, 1, 0.4, true); break;
@@ -1269,6 +1477,39 @@
         break;
       }
       case "domainStrike": spawnCut(x, y, z, 0xffd0d5, rnd(0.5, 0.9), 0.22); burst(x, y, z, 4, 0xff5b67, 2, 0.3); break;
+      // ----- new fighters -----
+      case "divergent": spawnRing(x, y, z, 0xff6040, 0.5, 0.25); burst(x, y, z, 8, 0xff8060, 3, 0.25); break;
+      case "divergentImpact": spawnRing(x, y, z, 0x6fd2ff, 0.9, 0.35); burst(x, y, z, 18, 0x9fe0ff, 4, 0.35); cam.shake = Math.max(cam.shake, 0.12); floatText("DIVERGENT", x, y + 0.5, z, "word"); break;
+      case "manjiKick": spawnTrail(x, y, z, ...ad(), 0xff6040, 2.2, 0.4, 0.3); break;
+      case "focus": spawnRing(x, y, z, 0xff1030, 1.2, 0.5); burst(x, y, z, 30, 0xff1030, 3, 0.6, -2); if (mine) floatText("SKUPIENIE", x, y + 0.8, z, "word"); break;
+      case "dogSummon": case "huskSummon": spawnRing(x, 0, z, e.type === "dogSummon" ? 0x3a4cff : 0x8fe6ff, 1, 0.45, true); burst(x, y, z, 20, e.type === "dogSummon" ? 0x0a0b20 : 0x9a8f98, 3, 0.5); break;
+      case "nueLaunch": spawnRing(x, y, z, 0xbfe0ff, 0.6, 0.3); break;
+      case "elephantWarn": case "volcanoWarn": spawnWarn(x, z, (e.r || 120) * U, e.type === "volcanoWarn" ? 0xff5a10 : 0x5ab8ff, e.delay || 0.5); break;
+      case "elephantHit":
+        spawnRing(x, 0, z, 0x5ab8ff, (e.r || 140) * U / 1.9 * 1.2, 0.5, true); burst(x, 0.3, z, 50, 0x8fd8ff, 6, 0.6, 6); burst(x, 2.5, z, 30, 0xd0f0ff, 3, 0.5, 8);
+        cam.shake = Math.max(cam.shake, 0.22); break;
+      case "volcanoHit":
+        spawnPillar(x, z, 0xff5a10, 0.7); spawnRing(x, 0, z, 0xff7a1a, (e.r || 120) * U / 1.9 * 1.2, 0.5, true); burst(x, 0.2, z, 60, 0xff6a00, 7, 0.7, 4);
+        cam.shake = Math.max(cam.shake, 0.2); break;
+      case "shadowDive": spawnRing(x, 0, z, 0x3a4cff, 0.9, 0.4, true); burst(x, 0.1, z, 25, 0x05050c, 2.5, 0.5, 2); break;
+      case "shadowEmerge": spawnRing(x, 0, z, 0x3a4cff, 1.4, 0.5, true); burst(x, y, z, 30, 0x0a0b20, 4, 0.5, -3); cam.shake = Math.max(cam.shake, 0.1); break;
+      case "shadowStrike": spawnCut(x, 0.6, z, 0x3a4cff, 0.9, 0.3); burst(x, 0.3, z, 12, 0x05050c, 4, 0.4, -4); break;
+      case "emberLaunch": burst(x, y, z, 10, 0xff8a20, 2.5, 0.3); break;
+      case "meteorCharge": spawnRing(x, y, z, 0xff5a10, 1, 0.5); break;
+      case "meteorLaunch": spawnWarn(x, z, (e.r || 200) * U, 0xff3a10, 0.75); cam.flash = Math.max(cam.flash, 0.1); cam.flashColor = "#ffb070"; break;
+      case "meteorImpact":
+        spawnPillar(x, z, 0xff5a10, 1.0); spawnRing(x, 0, z, 0xff5a10, (e.r || 200) * U / 1.9 * 1.3, 0.7, true); burst(x, 0.3, z, 110, 0xff6a00, 9, 0.9, 3); burst(x, 0.3, z, 40, 0x3a3030, 5, 1.2, 1);
+        cam.shake = Math.max(cam.shake, 0.4); cam.flash = Math.max(cam.flash, 0.2); cam.flashColor = "#ffb070"; break;
+      case "nova": spawnRing(x, y, z, 0xff7a1a, (e.r || 175) * U / 1.1, 0.4); burst(x, y, z, 50, 0xff8a20, 6, 0.45); cam.shake = Math.max(cam.shake, 0.15); break;
+      case "lavaStrike": burst(x, y - 0.4, z, 5, 0xff6a00, 2.5, 0.35, 3); break;
+      case "touch": spawnRing(x, y, z, 0x8fe6ff, 0.5, 0.3); burst(x, y, z, 8, 0xbff2ff, 2, 0.3); break;
+      case "soulMark": floatText("DUSZA", x, y + 0.5, z, "word"); spawnRing(x, y, z, 0x8fe6ff, 1, 0.45); break;
+      case "blade": spawnCut(x, y, z, 0xd0f4ff, 1.4, 0.3); spawnRing(x, y, z, 0x8fe6ff, 0.8, 0.3); break;
+      case "isomerLaunch": burst(x, y, z, 14, 0x9a8f98, 3, 0.4); break;
+      case "soulStrike": spawnCut(x, y, z, colOf(state, e.player), rnd(0.4, 0.7), 0.22); burst(x, y, z, 5, 0x8fe6ff, 2, 0.3); break;
+      case "transfigure": spawnRing(x, y, z, 0x8fe6ff, 1.8, 0.6); burst(x, y, z, 50, 0x9fd8ff, 5, 0.8); floatText("TRANSFIGURACJA", x, y + 0.8, z, "big", 1.3); cam.shake = 0.25; break;
+      case "domainChaos": cam.shake = Math.max(cam.shake, 0.18); cam.flash = Math.max(cam.flash, 0.08); cam.flashColor = "#fff"; break;
+      case "domainFusion": case "clashJoin": cam.shake = 0.3; cam.flash = 0.25; cam.flashColor = "#fff"; break;
       case "domainStart": cam.shake = Math.max(cam.shake, 0.06); break;
       case "domainImpact": cam.shake = 0.3; cam.flash = 0.28; cam.flashColor = "#fff"; break;
       case "clashStart": cam.shake = 0.35; cam.flash = 0.3; cam.flashColor = "#fff"; break;
@@ -1280,7 +1521,7 @@
   }
 
   // ---------- render ----------
-  const idlePlayers = ["duelist", "gojo", "yuta", "hakari"].map((classId, i) => {
+  const idlePlayers = ["duelist", "gojo", "itadori", "mahito"].map((classId, i) => {
     const a = Math.PI + i * Math.PI / 2 + 0.4;
     const x = 640 + Math.cos(a) * 220, z = Math.sin(a) * 220, l = Math.hypot(x - 640, z) || 1;
     return { x, y: 590, z, vx: 0, vz: 0, vy: 0, aimX: -(x - 640) / l, aimY: -0.1, aimZ: -z / l, onGround: true, health: 1, maxHealth: 1, attackTime: 0, slashTime: 0, hurtTime: 0, dashTime: 0, invincibleTime: 0,
@@ -1305,18 +1546,23 @@
     let enclosed = false;
     if (domain && (domain.type !== "casting" || domain.enclosed) && players[domain.owner]) {
       enclosed = true;
-      const ch = domain.challenger;
-      const split = ch !== null && ch !== undefined && players[ch] && (domain.type === "clash" || domain.type === "casting");
-      if (split) {
-        const A = new THREE.Vector3(WX(pos[domain.owner].x), 0, WZ(pos[domain.owner].z)), B = new THREE.Vector3(WX(pos[ch].x), 0, WZ(pos[ch].z));
-        const n = B.clone().sub(A); if (n.lengthSq() < 1e-4) n.set(1, 0, 0); n.normalize();
-        const c = n.dot(A.clone().add(B).multiplyScalar(0.5));
-        const v0 = getVis(players[domain.owner].classId, 0), v1 = getVis(players[ch].classId, 1);
-        v0.active = v1.active = true;
-        v0.clip(n.clone().negate(), c); v1.clip(n, -c);
-      } else {
-        const vis = getVis(players[domain.owner].classId, 0);
+      // which domains are visible: active = every owner (fused team domains), clash = one per side, casting = one per team that already landed
+      let reps;
+      if (domain.type === "active") reps = domOwners(domain);
+      else if (domain.type === "clash") reps = (domain.sides || []).map((s) => s.players.find((x) => players[x] && !players[x].dead) ?? s.players[0]);
+      else {
+        reps = [];
+        for (const c of domain.casts) if (c.impacted && players[c.player] && !reps.some((r) => players[r].team === players[c.player].team)) reps.push(c.player);
+        if (!reps.length) reps = [domain.owner];
+      }
+      reps = reps.filter((r) => players[r]).slice(0, 4);
+      if (!reps.length) reps = [domain.owner];
+      if (reps.length === 1) {
+        const vis = getVis(players[reps[0]].classId, 0);
         vis.active = true; vis.clip(XAX, 1000);
+      } else {
+        const centres = reps.map((r) => ({ x: WX(pos[r].x), z: WZ(pos[r].z) }));
+        reps.forEach((r, k) => { const vis = getVis(players[r].classId, k); vis.active = true; vis.cell(centres, k); });
       }
     }
     const camRes = updateCamera(dt, o, pos, enclosed);
@@ -1334,8 +1580,7 @@
     if (state?.phase === "fighting") {
       for (const pr of state.projectiles) {
         const owner = state.players[pr.owner];
-        const dOwner = domain && state.players[domain.owner];
-        const ownerStunned = domain?.type === "active" && dOwner && dOwner.team !== owner.team && dOwner.classId === "gojo" && owner.simpleTime <= 0;
+        const ownerStunned = !!owner && voidOn(state, owner);
         updateProjectile(pr, ownerStunned ? 0 : elapsed, time, paused, lights);
       }
     }
@@ -1344,7 +1589,7 @@
       if (state?.phase === "fighting") burst(g.position.x, g.position.y, g.position.z, 10, g.userData.light.color || 0xffffff, 3, 0.3);
     }
     let victim = null;
-    if (domain && domain.type === "active") {
+    if (domain && domain.type === "active" && players[domain.owner]) {
       const vi = players.findIndex((p) => p.team !== players[domain.owner].team && !p.dead);
       if (vi >= 0) victim = { x: WX(pos[vi].x), y: WY(pos[vi].y) + 0.7, z: WZ(pos[vi].z) };
     }
@@ -1359,13 +1604,14 @@
     banners.forEach((el, k) => {
       const cast = casts[k];
       if (!cast || !players[cast.player]) { el.style.display = "none"; return; }
-      const two = casts.length > 1;
+      const two = casts.length > 1, left = k % 2 === 0;
       const reveal = Math.min(1, cast.elapsed / 0.2);
       el.style.display = "";
-      el.style.left = two ? (k === 0 ? "6%" : "auto") : "50%";
-      el.style.right = two && k === 1 ? "6%" : "auto";
-      el.style.top = two ? (k === 0 ? "20%" : "40%") : "22%";
-      el.style.transform = `${two ? "" : "translateX(-50%) "}rotate(-9deg) translateX(${(1 - reveal) * (k === 0 ? -140 : 140)}px)`;
+      el.style.left = two ? (left ? "5%" : "auto") : "50%";
+      el.style.right = two && !left ? "5%" : "auto";
+      el.style.top = two ? `${[30, 18, 54, 42][k]}%` : "22%";
+      el.style.fontSize = casts.length > 2 ? "0.78em" : "";
+      el.style.transform = `${two ? "" : "translateX(-50%) "}rotate(-9deg) translateX(${(1 - reveal) * (left ? -140 : 140)}px)`;
       el.style.opacity = reveal;
       el.style.setProperty("--c", hexOf(state, cast.player));
       setTxt(el.querySelector("em"), DOMAIN_NAMES[players[cast.player].classId] || "");

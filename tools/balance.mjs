@@ -46,7 +46,7 @@ if (MODE === "1v1") {
   console.log(`level=${LEVEL}, ${N} matches per pair, timeouts=${timeouts}`);
   console.log("          " + CLASS_IDS.map((c) => c.padStart(8)).join(""));
   for (const a of CLASS_IDS) {
-    const avg = Math.round(CLASS_IDS.filter((b) => b !== a).reduce((s, b) => s + table[a][b], 0) / 3);
+    const avg = Math.round(CLASS_IDS.filter((b) => b !== a).reduce((s, b) => s + table[a][b], 0) / (CLASS_IDS.length - 1));
     console.log(a.padEnd(10) + CLASS_IDS.map((b) => String(table[a][b]).padStart(8)).join("") + `   avg ${avg}%`);
   }
 } else {
@@ -54,7 +54,7 @@ if (MODE === "1v1") {
   const wins = Object.fromEntries(CLASS_IDS.map((c) => [c, [0, 0]]));
   for (let k = 0; k < N; k += 1) {
     const r0 = rng(77 + k);
-    const fighters = teamsOf.map((team) => ({ classId: CLASS_IDS[Math.floor(r0() * 4)], team }));
+    const fighters = teamsOf.map((team) => ({ classId: CLASS_IDS[Math.floor(r0() * CLASS_IDS.length)], team }));
     const r = play(fighters, 5000 + k);
     add(r, fighters);
     fighters.forEach((f) => { wins[f.classId][1] += 1; if (f.team === r.winner) wins[f.classId][0] += 1; });
