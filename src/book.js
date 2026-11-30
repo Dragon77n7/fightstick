@@ -200,6 +200,17 @@
   }`;
   document.head.appendChild(css);
 
+  // the hidden fighter's chapter appears only after the secret code was entered
+  const C = T.chaos;
+  const SECRET = { id: "chaos", name: "BÓG CHAOSU", color: "#ff1a3a", role: "UKRYTY — najpotężniejszy wojownik w grze",
+    passive: `<b>Boskie ciało</b>: otrzymuje tylko ${pct(C.armor)} obrażeń, zadaje +${pct(C.dmgMul - 1)}, regeneruje ${n(C.regen)} HP/s. <b>Lot</b>: przytrzymaj ${k("Spacja")} w powietrzu, by się wznosić; puść — powoli szybuje w dół. <b>Superszybkość</b>: najszybszy w grze (${T.speed.chaos}).`,
+    skills: [
+      ["E", "Superszybkość", `W mgnieniu oka dopada celu (do ${C.flash.range}) i uderza: <b>${n(C.flash.dmg)}</b> obrażeń + odrzut, ${s(C.flash.iframes)} nietykalności. Bez celu: szarża do przodu. Odnowienie ${s(C.flash.cd)}.`],
+      ["Q", "Teleportacja", `Znika i pojawia się za plecami celu (do ${C.tele.range}): <b>${n(C.tele.dmg)}</b> obrażeń nie do zablokowania, ${s(C.tele.iframes)} nietykalności, następny cios od razu kończy combo. Odnowienie ${s(C.tele.cd)} (pudło: ${s(C.tele.missCd)}).`],
+      ["R", "Lasery z oczu", `Przez ${s(C.laser.time)} z oczu strzelają lasery, które same śledzą cel: co ${s(C.laser.every)} <b>${n(C.laser.dmg)}</b> każdemu wrogowi na linii (zasięg ${C.laser.len}, przebijają wszystkich i przywołańce). Możesz się przy tym ruszać i latać. Odnowienie ${s(C.laser.cd)}.`],
+      ["X", "Armia zombie", `Przywołuje ${C.zombie.n} chodzące zombie (po ${C.zombie.hp} HP, gryzą za <b>${n(C.zombie.dmg)}</b> co ${s(C.zombie.every)}, żyją ${s(C.zombie.life)}), które same gonią wrogów. Odnowienie ${s(C.zombie.cd)}.`],
+      ["F", "Apokalipsa", `Domena na ${s(C.apoc.time)}: co ${s(C.apoc.every)} każdy wróg poza Simple Domain dostaje <b>${n(C.apoc.dmg)}</b> (laser z nieba, pewne trafienie); po 1 s z ziemi wychodzą ${C.apoc.zombies} kolejne zombie. Wyrafinowanie ${T.domain.refine.chaos} — najwyższe w grze.`],
+    ] };
   const pages = [
     { id: "intro", title: "Wstęp", group: "gen" },
     ...GENERAL.map((g, i) => ({ id: "g" + i, title: g.title, group: "gen", g })),
@@ -214,9 +225,18 @@
     <div class="bk-nav"><button data-d="-1">← Poprzednia</button><span></span><button data-d="1">Następna →</button></div></div>`;
   (document.querySelector("#app") || document.body).appendChild(el);
   const pageEl = el.querySelector(".bk-page");
-  for (const grp of ["gen", "cls"]) {
-    el.querySelector(`.bk-toc[data-g="${grp}"]`).innerHTML = pages.filter((p) => p.group === grp).map((p) =>
-      `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : ""}</button>`).join("");
+  function buildToc() {
+    for (const grp of ["gen", "cls"]) {
+      el.querySelector(`.bk-toc[data-g="${grp}"]`).innerHTML = pages.filter((p) => p.group === grp).map((p) =>
+        `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : p.c === SECRET ? "<small>UKRYTY</small>" : ""}</button>`).join("");
+    }
+  }
+  buildToc();
+  function unlockSecret() {
+    if (pages.some((p) => p.id === SECRET.id)) return;
+    pages.push({ id: SECRET.id, title: SECRET.name, group: "cls", c: SECRET });
+    buildToc();
+    if (!el.classList.contains("hidden")) render();
   }
   let cur = 0;
   function render() {
@@ -235,7 +255,7 @@
       const c = p.c;
       pageEl.style.setProperty("--c", c.color);
       pageEl.innerHTML = `<h2>${c.name}</h2><div class="role">${c.role}</div>
-        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
+        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: C.apoc.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
         <div class="bk-pass"><b>Pasywka:</b> ${c.passive}</div>
         ${c.skills.map(([key, name, txt]) => `<div class="bk-skill"><div class="key">${key}</div><div><b class="t">${name}</b><p>${txt}</p></div></div>`).join("")}`;
     }
@@ -260,5 +280,5 @@
   }, true);
   function open(id) { el.classList.remove("hidden"); if (id) go(id); else render(); }
   function close() { el.classList.add("hidden"); try { localStorage.setItem("sc-book-seen", "1"); } catch { /* ignore */ } }
-  window.StickBook = { open, close, get isOpen() { return !el.classList.contains("hidden"); }, CLASSES };
+  window.StickBook = { open, close, unlockSecret, get isOpen() { return !el.classList.contains("hidden"); }, CLASSES };
 })();

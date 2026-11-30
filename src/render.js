@@ -16,7 +16,7 @@
   const TEAM_COL = TEAM_HEX.map((h) => new THREE.Color(h));
   const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE",
     itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION",
-    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING" };
+    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING", chaos: "APOKALIPSA" };
   // owners of the active domain (several when teammates fused their domains)
   const domOwners = (d) => (d && d.type === "active" ? (d.owners || [d.owner]) : []);
   const voidOn = (state, p) => p.simpleTime <= 0 && domOwners(state?.domain).some((o) => state.players[o] && state.players[o].team !== p.team && state.players[o].classId === "gojo");
@@ -375,6 +375,7 @@
     nanami: { hair: 0xe9cf7a, shirt: 0xd9cfae, eye: 0x203040 },
     choso: { hair: 0x161018, shirt: 0x5a3a2a, eye: 0x401018 },
     higuruma: { hair: 0x1c1a20, shirt: 0x26232e, eye: 0x241e14 },
+    chaos: { hair: 0xffffff, shirt: 0x1a0a2a, eye: 0xff1a1a },
   };
   // per-class colours of the awakening ("przemiana") form
   const AWAKE = {
@@ -390,6 +391,7 @@
     nanami: { aura: 0xffd75a, glow: 0xfff0b0 },
     choso: { aura: 0xd0102a, glow: 0xff5a6a },
     higuruma: { aura: 0xe8c25a, glow: 0xfff1c0 },
+    chaos: { aura: 0xff1a3a, glow: 0xffd0d8 },
   };
   class Fighter {
     constructor(index) {
@@ -766,6 +768,7 @@
         spawnP(X0 - fx * 0.25, Y0 + 0.6, Z0 - fz * 0.25, -p.vx * U * 0.1 + rnd(-0.8, 0.8), rnd(-0.8, 0.8), -(p.vz || 0) * U * 0.1 + rnd(-0.8, 0.8), 0.18, p.rushTime > 0 ? 0x70ff99 : TEAM_COL[this.team % 4]);
       }
       if (p.slamming && !paused && Math.random() < 0.9) spawnP(X0 + rnd(-0.2, 0.2), Y0 + 0.4, Z0 + rnd(-0.2, 0.2), 0, 3, 0, 0.25, look.glow);
+      if (p.classId === "chaos" && !paused && Math.random() < (p.onGround ? 0.15 : 0.6)) spawnP(X0 + rnd(-0.25, 0.25), Y0 + rnd(0, 1.2), Z0 + rnd(-0.25, 0.25), 0, p.onGround ? 0.8 : -0.8, 0, 0.35, Math.random() < 0.5 ? 0xff1a3a : 0xffd0d8);
       if (p.scaleTime > 0 && !paused && Math.random() < 0.5) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0.2, 1.3), Z0 + rnd(-0.3, 0.3), 0, 0.6, 0, 0.4, 0xd0102a);
       if (p.overtimeTime > 0 && !paused && Math.random() < 0.3) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0, 1.2), Z0 + rnd(-0.4, 0.4), 0, 1, 0, 0.5, 0xffd75a);
       if (p.counterTime > 0 && !paused && Math.random() < 0.7) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0.3, 1.2), Z0 + rnd(-0.4, 0.4), 0, 0, 0, 0.2, 0xffffff);
@@ -796,6 +799,8 @@
       else if (p.confiscTime > 0) { status = "KONFISKATA " + p.confiscTime.toFixed(0) + "s"; color = "#9aa4b8"; }
       else if (p.overtimeTime > 0) { status = "NADGODZINY " + p.overtimeTime.toFixed(0) + "s"; color = "#ffd75a"; }
       else if (p.scaleTime > 0) { status = "CZERWONA ŁUSKA " + p.scaleTime.toFixed(1) + "s"; color = "#ff5a6a"; }
+      else if (p.laserTime > 0) { status = "LASERY Z OCZU"; color = "#ff4a5a"; }
+      else if (cls === "chaos" && !p.onGround) { status = "LOT"; color = "#ffd0d8"; }
       else if (p.focusTime > 0) { status = `SKUPIENIE ${p.focusTime.toFixed(1)}s`; color = "#ff6a6a"; }
       else if (p.soulTime > 0) { status = "PRZEMIANA DUSZY"; color = "#8fe6ff"; }
       else if (fireC) { status = "FIRE ARROW"; color = "#ffbd6a"; bar = 1 - p.fireCharge / 2.3; }
@@ -864,6 +869,15 @@
       const tail = add(coneGeo, black, 0.05, 0.28, 0.05, -0.38, 0.55, 0); tail.rotation.z = 1.1; body.add(tail);
       for (const [lx, lz] of [[0.2, 0.1], [0.2, -0.1], [-0.2, 0.1], [-0.2, -0.1]]) legs.push(add(cylGeo, black, 0.04, 0.32, 0.04, lx, 0.16, lz));
       const glow = glowSprite(0x3a4cff, 0.3); glow.scale.set(1.6, 1.2, 1); glow.position.y = 0.4; g.add(glow);
+    } else if (kind === "zombie") {
+      const skin = new THREE.MeshLambertMaterial({ color: 0x5f8a4a, emissive: 0x0c1a08 });
+      const rag = new THREE.MeshLambertMaterial({ color: 0x3a2e3a, emissive: 0x0a060a });
+      body.add(add(sphGeo, rag, 0.22, 0.34, 0.2, 0, 0.62, 0));
+      body.add(add(sphGeo, skin, 0.15, 0.16, 0.15, 0.04, 1.02, 0));
+      for (const sz of [-1, 1]) body.add(add(lowSph, new THREE.MeshBasicMaterial({ color: 0xff2a2a }), 0.03, 0.03, 0.03, 0.17, 1.05, sz * 0.06));
+      for (const sz of [-1, 1]) { const arm = add(cylGeo, skin, 0.045, 0.34, 0.045, 0.22, 0.8, sz * 0.15); arm.rotation.z = -Math.PI / 2; body.add(arm); }
+      legs.push(add(cylGeo, rag, 0.06, 0.36, 0.06, 0, 0.18, 0.1), add(cylGeo, rag, 0.06, 0.36, 0.06, 0, 0.18, -0.1));
+      const glow = glowSprite(0xff1a3a, 0.18); glow.scale.set(1.2, 1.6, 1); glow.position.y = 0.6; g.add(glow);
     } else if (kind === "judge") {
       const robe = new THREE.MeshLambertMaterial({ color: 0x14121a, emissive: 0x0a0810 });
       const gold = new THREE.MeshLambertMaterial({ color: 0xe8c25a, emissive: 0x403010 });
@@ -902,9 +916,9 @@
       m.g.position.set(x, 0, z);
       const enemy = state.players[r.target] || state.players.find((p) => p.team !== r.team && !p.dead);
       if (enemy) m.g.rotation.y = Math.atan2(WX(enemy.x) - x, WZ(enemy.z || 0) - z) - Math.PI / 2;
-      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
+      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : m.beast === "zombie" ? 0.8 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
       m.body.position.set(lunge * 0.25, Math.abs(Math.sin(time * 0.02)) * Math.min(0.08, sp * 2), 0);
-      m.body.rotation.z = m.beast === "husk" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
+      m.body.rotation.z = m.beast === "husk" || m.beast === "zombie" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
       m.legs.forEach((l, k) => { l.rotation.z = Math.sin(time * 0.025 + k * Math.PI) * Math.min(0.7, sp * 15); });
       const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : m.beast === "judge" ? 1.9 : 1.2), z);
       m.bar.style.display = s.ok ? "" : "none";
@@ -1054,6 +1068,7 @@
     nanami: { wall: 0x14140e, edge: 0xffd75a, floor: 0x22221a },
     choso: { wall: 0x160206, edge: 0xd0102a, floor: 0x2a0008 },
     higuruma: { wall: 0x0a0a10, edge: 0xe8c25a, floor: 0x16141c },
+    chaos: { wall: 0x0c0204, edge: 0xff1a3a, floor: 0x1a0408 },
   };
   const DOME_R = 9.2;
   class DomainVis {
@@ -1597,6 +1612,23 @@
       case "bloodShot": spawnTrail(x, y, z, ...ad(), 0xd0102a, 3.2, 0.08, 0.2); burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
       case "discLaunch": burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
       case "redScale": spawnRing(x, y, z, 0xd0102a, 1.2, 0.5); burst(x, y, z, 30, 0xff3a4a, 3, 0.6, -2); floatText("CZERWONA ŁUSKA", x, y + 0.8, z, "word"); break;
+      case "chaosFlash": case "chaosTele": {
+        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
+        if (e.type === "chaosFlash") { spawnLine(a, b, 0xffd0d8, 0.12, 0.25); for (let k = 0; k < 5; k += 1) { const t = k / 4; spawnP(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 0, 0.5, 0, 0.3, 0xff1a3a); } floatText("SUPERSZYBKOŚĆ", b.x, b.y + 0.7, b.z, "word"); }
+        else { spawnRing(a.x, a.y, a.z, 0xff1a3a, 1.2, 0.35); burst(a.x, a.y, a.z, 18, 0x200008, 3, 0.4); floatText("TELEPORT", b.x, b.y + 0.7, b.z, "word"); }
+        spawnRing(b.x, b.y, b.z, 0xff1a3a, 1.4, 0.35); burst(b.x, b.y, b.z, 22, 0xffd0d8, 3.5, 0.4);
+        cam.shake = Math.max(cam.shake, 0.1);
+        break;
+      }
+      case "chaosLaserStart": spawnRing(x, y, z, 0xff1a3a, 0.9, 0.3); floatText("LASERY!", x, y + 0.6, z, "word"); break;
+      case "chaosLaser": {
+        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
+        spawnLine(a, b, 0xff1a3a, 0.16, 0.12); spawnLine(a, b, 0xffffff, 0.05, 0.12);
+        burst(b.x, b.y, b.z, 4, 0xff5a1a, 2.5, 0.25);
+        break;
+      }
+      case "zombieSummon": spawnRing(x, 0, z, 0xff1a3a, 1, 0.45, true); burst(x, 0.3, z, 20, 0x3a5a2a, 3, 0.5); break;
+      case "chaosStrike": spawnLine(new THREE.Vector3(x, 9, z), new THREE.Vector3(x, y, z), 0xff1a3a, 0.14, 0.18); burst(x, y, z, 6, 0xffd0d8, 2.5, 0.3); break;
       case "bloodStrike": spawnCut(x, y, z, 0xd0102a, rnd(0.4, 0.8), 0.22); burst(x, y, z, 5, 0xb0001a, 2, 0.3); break;
       case "boogieStrike": spawnRing(x, y, z, 0xffb84a, 0.5, 0.2); burst(x, y, z, 5, 0xffe0a0, 2, 0.3); break;
       case "officeStrike": burst(x, y + 0.8, z, 10, 0x8a8478, 3, 0.4, 8); spawnCut(x, y, z, 0xffd75a, 0.7, 0.2); break;

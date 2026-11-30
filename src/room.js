@@ -15,6 +15,20 @@
   };
   const BOT_NAMES = ["Kaito", "Mei", "Riku", "Sora", "Haru", "Yuki", "Ren", "Aoi"];
   const cleanName = (n, d = "Gracz") => String(n || "").replace(/[<>]/g, "").trim().slice(0, 16) || d;
+  // The hidden fighter is unlocked by a 10-digit code. Only a slow PBKDF2 hash of it is stored here,
+  // so the code itself cannot be read from the game files.
+  const LOCK = { salt: "35c22d32d21bcdad43495cef38f03cbe", iter: 600000, hash: "26cf1789d980aa3b43a3862db02738f78835b2362e439a87467e2eefba5d4c07" };
+  const hexBytes = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+  async function verifySecret(code) {
+    code = String(code == null ? "" : code).replace(/\s+/g, "");
+    if (!/^\d{10}$/.test(code)) return false;
+    try {
+      const c = root.crypto && root.crypto.subtle ? root.crypto : require("crypto").webcrypto;
+      const key = await c.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
+      const bits = new Uint8Array(await c.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexBytes(LOCK.salt), iterations: LOCK.iter }, key, 256));
+      return [...bits].map((b) => b.toString(16).padStart(2, "0")).join("") === LOCK.hash;
+    } catch { return false; }
+  }
 
   function createRoom(opts = {}) {
     const send = opts.send || (() => {});
@@ -149,10 +163,22 @@
           const s = m.slot | 0;
           if (game || !canEdit(c, s)) return;
           const sl = slots[s];
-          if (CLASS_IDS.includes(m.classId)) sl.classId = m.classId;
+          if (CLASS_IDS.includes(m.classId) || (m.classId === Sim.SECRET_ID && c.unlocked)) sl.classId = m.classId;
           if (Number.isInteger(m.team) && m.team >= 0 && m.team < 4) sl.team = m.team;
           if (LEVELS.includes(m.level) && sl.kind === "bot") sl.level = m.level;
           lobbyDirty = true;
+          return;
+        }
+        case "unlock": {
+          if (c.unlocked) { send(id, { t: "unlock", ok: true, silent: !!m.silent }); return; }
+          const now = Date.now();
+          if ((c.tries || 0) >= 10 || (c.lastTry && now - c.lastTry < 1500)) { send(id, { t: "unlock", ok: false, wait: true, silent: !!m.silent }); return; }
+          c.lastTry = now; c.tries = (c.tries || 0) + 1;
+          verifySecret(m.code).then((ok) => {
+            if (clients.get(id) !== c) return;
+            if (ok) c.unlocked = true;
+            send(id, { t: "unlock", ok, silent: !!m.silent });
+          });
           return;
         }
         case "preset": if (!game && isHost) applyPreset(m.mode); return;
@@ -192,7 +218,7 @@
     return { join, leave, message, step, info, get game() { return game; }, get clients() { return clients; }, code, PRESETS };
   }
 
-  const api = { createRoom, PRESETS };
+  const api = { createRoom, PRESETS, verifySecret };
   root.StickRoom = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

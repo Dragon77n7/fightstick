@@ -7,7 +7,7 @@
   const canvas = $("#arena");
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_NAME = ["Turkusowi", "Różowi", "Złoci", "Zieloni"];
-  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA" };
+  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA", chaos: "BÓG CHAOSU" };
   const CLASS_DESC = {
     duelist: "Cięcia na dystans, ognista strzała, chwyt Cleave",
     gojo: "Blue przyciąga, Red odpycha, Purple niszczy, teleport",
@@ -21,6 +21,7 @@
     nanami: "7:3: znacz i trafiaj krytykiem, zawalenie, kontra, nadgodziny po 20 s",
     choso: "Krew: przebijający strumień (kosztuje HP), dyski, Supernowa, Czerwona Łuska",
     higuruma: "Sędzia: młotek, Judgeman, Sprzeciw!; domena wydaje wyrok (konfiskata / miecz)",
+    chaos: "UKRYTY BÓG: superszybkość, teleportacja, lot, lasery z oczu, armia zombie",
   };
   const KIT = {
     duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Sieć cięć", F: "Malevolent Shrine" },
@@ -35,6 +36,7 @@
     nanami: { E: "7:3", Q: "Zawalenie", R: "Nadgodziny", X: "Kontra", F: "Zawalenie" },
     choso: { E: "Krew", Q: "Dyski", R: "Supernowa", X: "Łuska", F: "Krwawa Rzeka" },
     higuruma: { E: "Młotek", Q: "Rzut", R: "Judgeman", X: "Sprzeciw!", F: "Deadly Sentencing" },
+    chaos: { E: "Szybkość", Q: "Teleport", R: "Lasery z oczu", X: "Zombie", F: "Apokalipsa" },
   };
   const LEVEL_NAME = { easy: "Łatwy", normal: "Średni", hard: "Trudny" };
   const touch = matchMedia("(any-pointer: coarse)").matches;
@@ -101,6 +103,9 @@
 
   // ---------- small UI helpers ----------
   const screens = ["menu", "online", "room", "howto", "settings"];
+  let secretOn = false, pendingCode = null;
+  const setSecretMsg = (t, c) => { const e = document.getElementById("set-secret-msg"); if (e) { e.textContent = t; e.style.color = c; } };
+  try { const sv = localStorage.getItem("sc-secret"); if (sv) window.StickRoom.verifySecret(sv).then((ok) => { if (ok) { secretOn = true; window.StickBook?.unlockSecret?.(); setSecretMsg("✔ BÓG CHAOSU odblokowany.", "#8dff5a"); } }); } catch { /* ignore */ }
   const Book = window.StickBook;
   function show(id) {
     for (const s of screens) $("#" + s).classList.toggle("hidden", s !== id);
@@ -202,8 +207,20 @@
   }
   function onMsg(m) {
     switch (m.t) {
+      case "unlock":
+        if (m.ok) {
+          const first = !secretOn;
+          secretOn = true; Book?.unlockSecret?.();
+          if (!m.silent || first) { if (!m.silent) { Sound.play("domain"); announce("BÓG CHAOSU ODBLOKOWANY", "gold", 1800); } }
+          if (pendingCode) { try { localStorage.setItem("sc-secret", pendingCode); } catch { /* ignore */ } pendingCode = null; }
+          setSecretMsg("✔ Odblokowano: BÓG CHAOSU — wybierz go w pokoju.", "#8dff5a");
+          if (lobby && !inMatch) renderRoom();
+        } else if (!m.silent) setSecretMsg(m.wait ? "Za szybko — poczekaj chwilę i spróbuj ponownie." : "✖ Zły kod.", "#ff6a7a");
+        else if (!m.wait) { try { localStorage.removeItem("sc-secret"); } catch { /* ignore */ } }
+        break;
       case "welcome":
         myId = m.id;
+        { let saved = null; try { saved = localStorage.getItem("sc-secret"); } catch { /* ignore */ } if (saved) queueMicrotask(() => net?.send({ t: "unlock", code: saved, silent: true })); }
         if (net?.kind === "online") history.replaceState(null, "", `${location.pathname}?room=${m.code}${settings.server && location.protocol === "file:" ? "" : ""}`);
         break;
       case "lobby":
@@ -255,7 +272,7 @@
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && edit) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];
@@ -340,6 +357,18 @@
     } catch { list.innerHTML = "<p class='muted'>Serwer nie odpowiada. Jeśli to darmowy Render, może się budzić — spróbuj za 30–60 s (↻).</p>"; }
   }
   // settings
+  // secret code: checked locally (and again by the room / server before the hidden fighter can be picked)
+  $("#set-secret-btn").addEventListener("click", async () => {
+    const code = $("#set-secret").value.replace(/\s+/g, "");
+    if (!/^\d{10}$/.test(code)) { setSecretMsg("Kod ma 10 cyfr.", "#ff6a7a"); return; }
+    setSecretMsg("Sprawdzam…", "#ffd75a");
+    const ok = await window.StickRoom.verifySecret(code);
+    if (!ok) { setSecretMsg("✖ Zły kod.", "#ff6a7a"); return; }
+    try { localStorage.setItem("sc-secret", code); } catch { /* ignore */ }
+    $("#set-secret").value = "";
+    if (net) { pendingCode = code; net.send({ t: "unlock", code }); }
+    else { secretOn = true; Book?.unlockSecret?.(); Sound.play("domain"); setSecretMsg("✔ Odblokowano: BÓG CHAOSU — wybierz go w pokoju.", "#8dff5a"); }
+  });
   $("#set-sens").value = settings.sens; $("#set-vol").value = settings.vol; $("#set-lock").checked = settings.lockOn;
   $("#set-sens").addEventListener("input", () => { settings.sens = Number($("#set-sens").value); R3.opts.sens = settings.sens; saveSettings(); });
   $("#set-vol").addEventListener("input", () => { Sound.setVol(Number($("#set-vol").value)); saveSettings(); });
@@ -667,6 +696,8 @@
       case "rctFull": if (mine) toast("Masz pełne HP — RCT leczy rany i wypalenie."); break;
       case "rctUnavailable": if (mine) toast(e.cd > 0 ? `RCT gotowe za ${e.cd} s` : "Nie możesz teraz użyć RCT"); break;
       case "burnout": if (mine) toast("WYPALENIE: techniki zablokowane. Ulecz się RCT (H)!", 2800); break;
+      case "chaosFlash": case "chaosTele": Sound.play("whoosh"); if (!e.miss) Sound.play("hit", true); break;
+      case "chaosLaserStart": case "zombieSummon": Sound.play("magic"); break;
       case "clap": if (e.swap && (mine || e.target === me)) Sound.play("whoosh"); else if (mine) Sound.play("magic"); break;
       case "reflect": case "counterHit": Sound.play("hit", true); break;
       case "suplex": case "execSword": if (!e.miss) Sound.play("heavy"); break;

@@ -254,6 +254,8 @@
       <label class="f">Czułość myszy <input id="set-sens" type="range" min="0.3" max="2.5" step="0.05"></label>
       <label class="f">Głośność <input id="set-vol" type="range" min="0" max="1" step="0.05"></label>
       <label class="row" style="font-weight:700;gap:8px;flex-wrap:nowrap"><input id="set-lock" type="checkbox" style="flex:0"> Automatyczne namierzanie wroga (zalecane)</label>
+      <label class="f">🔒 Tajny kod <span class="row" style="gap:6px;flex-wrap:nowrap"><input id="set-secret" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="10 cyfr" style="flex:1"><button id="set-secret-btn" style="flex:0 0 auto">Odblokuj</button></span></label>
+      <div id="set-secret-msg" class="muted" style="font-size:13px;min-height:18px"></div>
       <button class="back" data-back>← Wróć</button>
     </section>
   </div>
@@ -54868,10 +54870,13 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   "use strict";
   const GROUND = 590, CX = 640, CZ = 0, RADIUS = 600, CEIL = 150, GRAVITY = 2100, JUMP_V = 790;
   const CLASS_IDS = ["duelist", "gojo", "yuta", "hakari", "itadori", "megumi", "jogo", "mahito", "todo", "nanami", "choso", "higuruma"];
+  // the hidden fighter: only selectable after the secret code was verified (see room.js)
+  const SECRET_ID = "chaos";
+  const ALL_IDS = CLASS_IDS.concat(SECRET_ID);
 
   const T = {
-    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265 },
-    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345 },
+    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 560 },
+    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345, chaos: 560 },
     combo: { dmg: [6, 6, 10], cd: [0.26, 0.28, 0.5], window: 0.8, knock: [150, 150, 560], up: [-60, -60, -320], reach: 72, yutaReach: 98, radius: 54, yutaMul: 1.2 },
     heavy: { windup: 0.17, dmg: 13, reach: 82, radius: 64, cd: 1.6, launch: -760, knock: 260, slamSpeed: 1500, slamDmg: 12, slamR: 165, slamKnock: 520 },
     blackFlash: { window: 0.32, mult: 2.5, chance: 0.04, awak: 25 },
@@ -54954,10 +54959,17 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     sword: { time: 10, reach: 150, radius: 90, dmg: 34, cd: 2.5 },
     objection: { r: 170, dmg: 8, knock: 650, cd: 7 },
     trial: { time: 5, verdictAt: 1.6, confiscate: 12, guilty: 0.5, death: 0.25 },
+    // the hidden god: super speed, teleport, flight, eye lasers, walking dead
+    chaos: { armor: 0.6, dmgMul: 1.25, regen: 3, fly: 430, glide: 0.28, maxFall: 260,
+      flash: { cd: 2.2, range: 950, dmg: 26, stagger: 0.45, iframes: 0.2 },
+      tele: { cd: 3, range: 1500, dmg: 18, stagger: 0.55, iframes: 0.35, missCd: 0.8 },
+      laser: { time: 1.6, every: 0.1, dmg: 5, len: 1300, width: 46, cd: 6 },
+      zombie: { hp: 110, speed: 330, range: 95, dmg: 8, every: 0.8, life: 15, n: 3, cd: 11 },
+      apoc: { time: 6, every: 0.35, dmg: 6, zombies: 2 } },
     // domains: any number of casters. Allies casting together fuse their domains; 3+ sides = big clash with an unstable space
     domain: { windup: 1.0, settle: 0.35, cd: 45, startCd: 12, clash: 5, clashWinScale: 0.6, perSide: 1.5, join: 1.5, fusion: 0.75, dominate: 1.3,
       chaosEvery: 1, chaosDmg: 3,
-      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15, todo: 6, nanami: 8, choso: 10, higuruma: 13 } },
+      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15, todo: 6, nanami: 8, choso: 10, higuruma: 13, chaos: 22 } },
     simple: { time: 4, cd: 18, speedScale: 0.75 },
     burnout: 18,
     rct: { heal: 45, perfect: 65, cd: 18, failCd: 4, dur: 1.15, zoneW: 0.28, perfectW: 0.08 },
@@ -54967,19 +54979,19 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     buffer: 0.2,
   };
   const DOMAIN_TIME = { duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time,
-    todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time };
-  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk, judge: T.judge };
+    todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: T.chaos.apoc.time };
+  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk, judge: T.judge, zombie: T.chaos.zombie };
   const LEVELS = {
     easy:   { react: 0.34, aimErr: 0.16, dodge: 0.12, techRate: 0.35, rctOk: 0.5, punchRate: 0.5, lead: 0,   domainRate: 0.03, counter: 0.15, strafe: 0.3, heavy: 0.08, bf: 0.05 },
     normal: { react: 0.20, aimErr: 0.07, dodge: 0.40, techRate: 0.60, rctOk: 0.8, punchRate: 0.8, lead: 0.6, domainRate: 0.06, counter: 0.45, strafe: 0.55, heavy: 0.18, bf: 0.3 },
     hard:   { react: 0.11, aimErr: 0.025, dodge: 0.75, techRate: 0.85, rctOk: 0.93, punchRate: 1, lead: 1,  domainRate: 0.10, counter: 0.80, strafe: 0.75, heavy: 0.28, bf: 0.7 },
   };
-  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120, todo: 100, nanami: 95, choso: 330, higuruma: 110 };
+  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120, todo: 100, nanami: 95, choso: 330, higuruma: 110, chaos: 120 };
   const BOOL_KEYS = ["jump", "dash", "punch", "heavy", "slash", "fire", "purple", "extra", "simple", "domain", "rct"];
   const CDS = ["dashCooldown", "punchCooldown", "heavyCooldown", "slashCooldown", "fireCooldown", "purpleCooldown", "extraCooldown", "simpleCooldown", "rctCooldown", "domainCooldown"];
   const TIMERS = ["dashTime", "rushTime", "attackTime", "cursedTime", "slashTime", "hurtTime", "stunTime", "staggerTime",
     "invincibleTime", "simpleTime", "copyTime", "jackpotTime", "loveHitCooldown", "blinkTime", "bfTime", "speechTime", "focusTime", "soulTime",
-    "clapTime", "ratioMark", "overtimeTime", "counterTime", "scaleTime", "swordTime", "confiscTime"];
+    "clapTime", "ratioMark", "overtimeTime", "counterTime", "scaleTime", "swordTime", "confiscTime", "laserTime"];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const fin = (v) => typeof v === "number" && Number.isFinite(v);
   const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
@@ -55032,11 +55044,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         rctCooldown: 0, domainCooldown: T.domain.startCd, dashTime: 0, attackTime: 0, cursedTime: 0, slashTime: 0, hurtTime: 0, stunTime: 0, stunX: 0,
         stunY: 0, stunZ: 0, staggerTime: 0, invincibleTime: 0, heavyTime: 0, slamming: false, combo: 0, blinkTime: 0, bfTime: 0, speechTime: 0,
         awak: 0, awakTime: 0, focusTime: 0, soulTime: 0, soulBy: -1, shadowTime: 0, target: -1, dead: false,
-        clapTime: 0, ratioMark: 0, overtimeTime: 0, counterTime: 0, scaleTime: 0, swordTime: 0, confiscTime: 0, verdict: null };
+        clapTime: 0, ratioMark: 0, overtimeTime: 0, counterTime: 0, scaleTime: 0, swordTime: 0, confiscTime: 0, verdict: null, laserTime: 0 };
     }
     for (let i = 0; i < N; i += 1) {
       const f = roster[i], s = spawnPos(i);
-      const classId = CLASS_IDS.includes(f.classId) ? f.classId : "duelist";
+      const classId = ALL_IDS.includes(f.classId) ? f.classId : "duelist";
       const p = Object.assign({ index: i, x: s.x, y: GROUND, z: s.z, aim: 0, aimX: 1, aimY: 0, aimZ: 0, classId,
         name: String(f.name || `P${i + 1}`).slice(0, 18), team: f.team | 0, bot: levels[i], connected: true }, combatFields(classId));
       faceCentre(p);
@@ -55135,7 +55147,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         t.copyTime = 0;
         emit({ type: "copyCaptured", player: ti, technique: o.technique, x: t.x, y: t.y - 60, z: t.z });
       }
-      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow", "ratio", "suplex", "gavel", "sword"].includes(o.technique);
+      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow", "ratio", "suplex", "gavel", "sword", "flash", "tele"].includes(o.technique);
       // Nanami's counter stance: a melee hit is parried and answered
       if (t.counterTime > 0 && melee && ai >= 0 && ai !== ti && alive(P[ai])) {
         t.counterTime = 0; t.extraCooldown = T.counter.hitCd;
@@ -55149,6 +55161,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (t.classId === "gojo" && melee && !ownsDomain(ai)) amount *= t.awakTime > 0 ? T.infinity.awakMelee : T.infinity.melee;
       // Mahito reshapes his soul: hard to hurt, except for Itadori who strikes the soul
       if (t.classId === "mahito" && ai >= 0 && ai !== ti) amount *= P[ai].classId === "itadori" ? T.mahito.soulMul : T.mahito.armor;
+      if (t.classId === "chaos" && ai !== ti) amount *= T.chaos.armor;
+      if (ai >= 0 && ai !== ti && P[ai].classId === "chaos") amount *= T.chaos.dmgMul;
       if (ai >= 0 && ai !== ti && P[ai].awakTime > 0) amount *= T.awak.dmg;
       if (ai >= 0 && ai !== ti && P[ai].overtimeTime > 0) amount *= T.overtime.dmg;
       amount = Math.round(amount * 10) / 10;
@@ -55566,6 +55580,39 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         p.attackTime = 0.3; p.slashTime = 0.3;
         meleeHit(i, T.sword.reach, T.sword.radius, T.sword.dmg, { technique: "sword", stagger: 0.5, power: 650, up: -260 }, "execSword");
       },
+      // ----- the hidden god -----
+      flash(i) {
+        const p = P[i], C = T.chaos.flash, ti = targetOf(i);
+        const fx = p.x, fy = p.y, fz = p.z;
+        if (ti < 0 || horiz(p, P[ti]) > C.range) { TECH.rush(i, 1.2); return; }
+        const t = P[ti], [dx, dz] = hdir(p, t);
+        p.x = t.x - dx * 60; p.z = t.z - dz * 60; p.y = Math.min(GROUND, t.y); p.vx = p.vz = 0; p.vy = 0;
+        p.aimX = dx; p.aimZ = dz; p.aimY = 0; p.attackTime = 0.25;
+        p.invincibleTime = Math.max(p.invincibleTime, C.iframes);
+        emit(ev("chaosFlash", i, fx, fy - 70, fz, { tx: p.x, ty: p.y - 70, tz: p.z, target: ti }));
+        hurt(ti, C.dmg, i, Object.assign({ technique: "flash", stagger: C.stagger }, knock(p, ti, 420, -260)));
+      },
+      tele(i) {
+        const p = P[i], C = T.chaos.tele, ti = targetOf(i);
+        if (ti < 0 || horiz(p, P[ti]) > C.range) return false;
+        const t = P[ti], [dx, dz] = hdir(p, t);
+        const fx = p.x, fy = p.y, fz = p.z;
+        let nx = t.x + dx * 75, nz = t.z + dz * 75;
+        const r = Math.hypot(nx - CX, nz - CZ);
+        if (r > RADIUS - 20) { nx = CX + (nx - CX) / r * (RADIUS - 20); nz = CZ + (nz - CZ) / r * (RADIUS - 20); }
+        p.x = nx; p.z = nz; p.y = t.y; p.vx = p.vz = p.vy = 0;
+        const [bx, bz] = hdir(p, t);
+        p.aimX = bx; p.aimZ = bz; p.aimY = 0; aux[i].input.aimX = bx; aux[i].input.aimZ = bz; aux[i].input.aimY = 0;
+        p.invincibleTime = Math.max(p.invincibleTime, C.iframes); p.attackTime = 0.22;
+        emit(ev("chaosTele", i, fx, fy - 70, fz, { tx: p.x, ty: p.y - 70, tz: p.z, target: ti }));
+        hurt(ti, C.dmg, i, Object.assign({ technique: "tele", stagger: C.stagger, unblockable: true }, knock(p, ti, 360, -200)));
+        aux[i].combo = 2; aux[i].comboT = 0; aux[i].lastHitT = 0;
+        return true;
+      },
+      zombies(i) {
+        const n = T.chaos.zombie.n;
+        for (let k = 0; k < n; k += 1) summonMinion(i, "zombie", k - (n - 1) / 2);
+      },
       objection(i) {
         const p = P[i];
         p.cursedTime = 0.35;
@@ -55740,6 +55787,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           if (key === "Q" && p.fireCooldown <= 0) { TECH.discs(i); p.fireCooldown = T.disc.cd; return true; }
           if (key === "R" && p.purpleCooldown <= 0) { TECH.supernova(i); p.purpleCooldown = T.supernova.cd; return true; }
           if (key === "X" && p.extraCooldown <= 0) { p.scaleTime = T.scale.time; p.extraCooldown = T.scale.cd; emit(ev("redScale", i, p.x, p.y - 70, p.z)); return true; }
+          break;
+        case "chaos":
+          if (key === "E" && p.slashCooldown <= 0) { TECH.flash(i); p.slashCooldown = T.chaos.flash.cd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { p.fireCooldown = TECH.tele(i) ? T.chaos.tele.cd : T.chaos.tele.missCd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { p.laserTime = T.chaos.laser.time; a.laserT = 0; p.purpleCooldown = T.chaos.laser.cd; emit(ev("chaosLaserStart", i, p.x, p.y - 120, p.z)); return true; }
+          if (key === "X" && p.extraCooldown <= 0) { TECH.zombies(i); p.extraCooldown = T.chaos.zombie.cd; return true; }
           break;
         case "higuruma":
           if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.gavel(i) ? T.gavel.cd : T.gavel.missCd; return true; }
@@ -56029,6 +56082,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (p.jackpotTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.gamble.regen * dt);
       a.calm += dt;
       if (p.scaleTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.scale.regen * dt);
+      if (p.classId === "chaos" && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.chaos.regen * dt);
       if (p.classId === "mahito" && alive(p) && a.calm > T.mahito.regenDelay && p.health < p.maxHealth) p.health = Math.min(p.maxHealth, p.health + T.mahito.regen * dt);
     }
     function setAim(p, inp) { p.aimX = inp.aimX; p.aimY = inp.aimY; p.aimZ = inp.aimZ; p.aim = Math.atan2(p.aimZ, p.aimX); }
@@ -56092,11 +56146,39 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const accel = Math.min(1, (!alive(p) ? 4 : p.hurtTime > 0 ? 5 : p.onGround ? 18 : 8) * dt);
       p.vx += (mx * speed - p.vx) * accel;
       p.vz += (mz * speed - p.vz) * accel;
-      integrate(p, a, dt, true);
+      // the god flies: hold jump to rise, otherwise glide down slowly
+      const fly = p.classId === "chaos" && alive(p) && !p.onGround && !isDisabled(i);
+      if (fly) {
+        if (inp.jump && !isBusy(i)) p.vy += (-T.chaos.fly - p.vy) * Math.min(1, 6 * dt);
+        else p.vy = Math.min(T.chaos.maxFall, p.vy + GRAVITY * T.chaos.glide * dt);
+      }
+      integrate(p, a, dt, !fly);
     }
     function specials(i, dt) {
       const p = P[i], a = aux[i];
       if (!alive(p)) return;
+      if (p.laserTime > 0 && !isDisabled(i)) {
+        a.laserT = (a.laserT || 0) - dt;
+        if (a.laserT <= 0) {
+          a.laserT += T.chaos.laser.every;
+          const C = T.chaos.laser, sx = p.x + p.aimX * 20, sy = p.y - 122, sz = p.z + p.aimZ * 20;
+          // the beam tracks the target
+          let [dx, dy, dz] = [p.aimX, p.aimY, p.aimZ];
+          const ti = targetOf(i);
+          if (ti >= 0) [dx, dy, dz] = norm3(P[ti].x - sx, (P[ti].y - 62) - sy, P[ti].z - sz);
+          let len = C.len;
+          if (dy > 0.01) len = Math.min(len, (GROUND - sy) / dy);
+          const ex = sx + dx * len, ey = sy + dy * len, ez = sz + dz * len;
+          emit(ev("chaosLaser", i, sx, sy, sz, { tx: ex, ty: ey, tz: ez }));
+          for (const j of enemies(i)) {
+            const t = P[j];
+            if (segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 62, t.z) > C.width + 20) continue;
+            hurt(j, C.dmg, i, { technique: "laser", fx: "none", stagger: 0.12 });
+            if (G.phase !== "fighting") return;
+          }
+          for (const r of [...G.rikas]) if (P[r.owner].team !== p.team && segDist(sx, sy, sz, ex, ey, ez, r.x, r.y, r.z) < C.width + 30) hurtRika(r, C.dmg, i);
+        }
+      }
       if (p.fireCharge > 0) {
         if (isDisabled(i)) { p.fireCharge = 0; p.fireCooldown = 5; }
         else { p.fireCharge -= dt; if (p.fireCharge <= 0) { p.fireCharge = 0; TECH.fire(i); p.fireCooldown = T.fire.cd; } }
@@ -56400,7 +56482,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         }
       }
     }
-    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every, todo: T.boogie.every, nanami: T.office.every, choso: T.bloodDomain.every, higuruma: 0.25 };
+    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every, todo: T.boogie.every, nanami: T.office.every, choso: T.bloodDomain.every, higuruma: 0.25, chaos: T.chaos.apoc.every };
     function makeActive(owners, time, visualTime) {
       const nd = makeDomain("active", owners[0]);
       nd.owners = owners.slice(); nd.time = time; nd.visualTime = visualTime;
@@ -56454,6 +56536,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         sureHitAll(ow, T.office.dmg, "officeStrike", { stagger: 0.25 });
       } else if (cls === "choso") {
         sureHitAll(ow, T.bloodDomain.dmg, "bloodStrike");
+      } else if (cls === "chaos") {
+        if (!sureHitAll(ow, T.chaos.apoc.dmg, "chaosStrike", { stagger: 0.15 })) return;
+        if (!d.burst[ow] && d.ages[ow] >= 1) { d.burst[ow] = true; for (let k = 0; k < T.chaos.apoc.zombies; k += 1) summonMinion(ow, "zombie", k ? -1 : 1); }
       } else if (cls === "higuruma") {
         if (d.ages[ow] < T.trial.verdictAt) return;
         // the verdict: no damage, but a sentence for every defendant outside a simple domain
@@ -56817,6 +56902,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           else if (p.fireCooldown <= 0 && dist < 800) press("fire");
           else if (p.extraCooldown <= 0 && (dist < 200 || p.health < p.maxHealth * 0.5)) press("extra");
           break;
+        case "chaos":
+          if (p.purpleCooldown <= 0 && dist < 1100) press("purple");
+          else if (p.extraCooldown <= 0 && dist < 1000) press("extra");
+          else if (p.fireCooldown <= 0 && dist < 1300 && rand() < 0.6) press("fire");
+          else if (p.slashCooldown <= 0 && dist < 900) press("slash");
+          break;
         case "higuruma":
           if (p.extraCooldown <= 0 && p.swordTime > 0 && dist < 165) press("extra");
           else if (p.purpleCooldown <= 0 && !myMinions(i, "judge").length && dist < 800) press("purple");
@@ -56855,7 +56946,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     return { state: G, step, input: setInput, stats, aux, levels, setBot, restart };
   }
 
-  const api = { createGame, TUNING: T, LEVELS, CLASS_IDS, ARENA: { cx: CX, cz: CZ, radius: RADIUS, ground: GROUND } };
+  const api = { createGame, TUNING: T, LEVELS, CLASS_IDS, SECRET_ID, ARENA: { cx: CX, cz: CZ, radius: RADIUS, ground: GROUND } };
   root.StickSim = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -57064,6 +57155,17 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   }`;
   document.head.appendChild(css);
 
+  // the hidden fighter's chapter appears only after the secret code was entered
+  const C = T.chaos;
+  const SECRET = { id: "chaos", name: "BÓG CHAOSU", color: "#ff1a3a", role: "UKRYTY — najpotężniejszy wojownik w grze",
+    passive: `<b>Boskie ciało</b>: otrzymuje tylko ${pct(C.armor)} obrażeń, zadaje +${pct(C.dmgMul - 1)}, regeneruje ${n(C.regen)} HP/s. <b>Lot</b>: przytrzymaj ${k("Spacja")} w powietrzu, by się wznosić; puść — powoli szybuje w dół. <b>Superszybkość</b>: najszybszy w grze (${T.speed.chaos}).`,
+    skills: [
+      ["E", "Superszybkość", `W mgnieniu oka dopada celu (do ${C.flash.range}) i uderza: <b>${n(C.flash.dmg)}</b> obrażeń + odrzut, ${s(C.flash.iframes)} nietykalności. Bez celu: szarża do przodu. Odnowienie ${s(C.flash.cd)}.`],
+      ["Q", "Teleportacja", `Znika i pojawia się za plecami celu (do ${C.tele.range}): <b>${n(C.tele.dmg)}</b> obrażeń nie do zablokowania, ${s(C.tele.iframes)} nietykalności, następny cios od razu kończy combo. Odnowienie ${s(C.tele.cd)} (pudło: ${s(C.tele.missCd)}).`],
+      ["R", "Lasery z oczu", `Przez ${s(C.laser.time)} z oczu strzelają lasery, które same śledzą cel: co ${s(C.laser.every)} <b>${n(C.laser.dmg)}</b> każdemu wrogowi na linii (zasięg ${C.laser.len}, przebijają wszystkich i przywołańce). Możesz się przy tym ruszać i latać. Odnowienie ${s(C.laser.cd)}.`],
+      ["X", "Armia zombie", `Przywołuje ${C.zombie.n} chodzące zombie (po ${C.zombie.hp} HP, gryzą za <b>${n(C.zombie.dmg)}</b> co ${s(C.zombie.every)}, żyją ${s(C.zombie.life)}), które same gonią wrogów. Odnowienie ${s(C.zombie.cd)}.`],
+      ["F", "Apokalipsa", `Domena na ${s(C.apoc.time)}: co ${s(C.apoc.every)} każdy wróg poza Simple Domain dostaje <b>${n(C.apoc.dmg)}</b> (laser z nieba, pewne trafienie); po 1 s z ziemi wychodzą ${C.apoc.zombies} kolejne zombie. Wyrafinowanie ${T.domain.refine.chaos} — najwyższe w grze.`],
+    ] };
   const pages = [
     { id: "intro", title: "Wstęp", group: "gen" },
     ...GENERAL.map((g, i) => ({ id: "g" + i, title: g.title, group: "gen", g })),
@@ -57078,9 +57180,18 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     <div class="bk-nav"><button data-d="-1">← Poprzednia</button><span></span><button data-d="1">Następna →</button></div></div>`;
   (document.querySelector("#app") || document.body).appendChild(el);
   const pageEl = el.querySelector(".bk-page");
-  for (const grp of ["gen", "cls"]) {
-    el.querySelector(`.bk-toc[data-g="${grp}"]`).innerHTML = pages.filter((p) => p.group === grp).map((p) =>
-      `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : ""}</button>`).join("");
+  function buildToc() {
+    for (const grp of ["gen", "cls"]) {
+      el.querySelector(`.bk-toc[data-g="${grp}"]`).innerHTML = pages.filter((p) => p.group === grp).map((p) =>
+        `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : p.c === SECRET ? "<small>UKRYTY</small>" : ""}</button>`).join("");
+    }
+  }
+  buildToc();
+  function unlockSecret() {
+    if (pages.some((p) => p.id === SECRET.id)) return;
+    pages.push({ id: SECRET.id, title: SECRET.name, group: "cls", c: SECRET });
+    buildToc();
+    if (!el.classList.contains("hidden")) render();
   }
   let cur = 0;
   function render() {
@@ -57099,7 +57210,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const c = p.c;
       pageEl.style.setProperty("--c", c.color);
       pageEl.innerHTML = `<h2>${c.name}</h2><div class="role">${c.role}</div>
-        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
+        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: C.apoc.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
         <div class="bk-pass"><b>Pasywka:</b> ${c.passive}</div>
         ${c.skills.map(([key, name, txt]) => `<div class="bk-skill"><div class="key">${key}</div><div><b class="t">${name}</b><p>${txt}</p></div></div>`).join("")}`;
     }
@@ -57124,7 +57235,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   }, true);
   function open(id) { el.classList.remove("hidden"); if (id) go(id); else render(); }
   function close() { el.classList.add("hidden"); try { localStorage.setItem("sc-book-seen", "1"); } catch { /* ignore */ } }
-  window.StickBook = { open, close, get isOpen() { return !el.classList.contains("hidden"); }, CLASSES };
+  window.StickBook = { open, close, unlockSecret, get isOpen() { return !el.classList.contains("hidden"); }, CLASSES };
 })();
 
 </script>
@@ -57146,6 +57257,20 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   };
   const BOT_NAMES = ["Kaito", "Mei", "Riku", "Sora", "Haru", "Yuki", "Ren", "Aoi"];
   const cleanName = (n, d = "Gracz") => String(n || "").replace(/[<>]/g, "").trim().slice(0, 16) || d;
+  // The hidden fighter is unlocked by a 10-digit code. Only a slow PBKDF2 hash of it is stored here,
+  // so the code itself cannot be read from the game files.
+  const LOCK = { salt: "35c22d32d21bcdad43495cef38f03cbe", iter: 600000, hash: "26cf1789d980aa3b43a3862db02738f78835b2362e439a87467e2eefba5d4c07" };
+  const hexBytes = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+  async function verifySecret(code) {
+    code = String(code == null ? "" : code).replace(/\s+/g, "");
+    if (!/^\d{10}$/.test(code)) return false;
+    try {
+      const c = root.crypto && root.crypto.subtle ? root.crypto : require("crypto").webcrypto;
+      const key = await c.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
+      const bits = new Uint8Array(await c.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexBytes(LOCK.salt), iterations: LOCK.iter }, key, 256));
+      return [...bits].map((b) => b.toString(16).padStart(2, "0")).join("") === LOCK.hash;
+    } catch { return false; }
+  }
 
   function createRoom(opts = {}) {
     const send = opts.send || (() => {});
@@ -57280,10 +57405,22 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           const s = m.slot | 0;
           if (game || !canEdit(c, s)) return;
           const sl = slots[s];
-          if (CLASS_IDS.includes(m.classId)) sl.classId = m.classId;
+          if (CLASS_IDS.includes(m.classId) || (m.classId === Sim.SECRET_ID && c.unlocked)) sl.classId = m.classId;
           if (Number.isInteger(m.team) && m.team >= 0 && m.team < 4) sl.team = m.team;
           if (LEVELS.includes(m.level) && sl.kind === "bot") sl.level = m.level;
           lobbyDirty = true;
+          return;
+        }
+        case "unlock": {
+          if (c.unlocked) { send(id, { t: "unlock", ok: true, silent: !!m.silent }); return; }
+          const now = Date.now();
+          if ((c.tries || 0) >= 10 || (c.lastTry && now - c.lastTry < 1500)) { send(id, { t: "unlock", ok: false, wait: true, silent: !!m.silent }); return; }
+          c.lastTry = now; c.tries = (c.tries || 0) + 1;
+          verifySecret(m.code).then((ok) => {
+            if (clients.get(id) !== c) return;
+            if (ok) c.unlocked = true;
+            send(id, { t: "unlock", ok, silent: !!m.silent });
+          });
           return;
         }
         case "preset": if (!game && isHost) applyPreset(m.mode); return;
@@ -57323,7 +57460,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     return { join, leave, message, step, info, get game() { return game; }, get clients() { return clients; }, code, PRESETS };
   }
 
-  const api = { createRoom, PRESETS };
+  const api = { createRoom, PRESETS, verifySecret };
   root.StickRoom = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -57348,7 +57485,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   const TEAM_COL = TEAM_HEX.map((h) => new THREE.Color(h));
   const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE",
     itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION",
-    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING" };
+    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING", chaos: "APOKALIPSA" };
   // owners of the active domain (several when teammates fused their domains)
   const domOwners = (d) => (d && d.type === "active" ? (d.owners || [d.owner]) : []);
   const voidOn = (state, p) => p.simpleTime <= 0 && domOwners(state?.domain).some((o) => state.players[o] && state.players[o].team !== p.team && state.players[o].classId === "gojo");
@@ -57707,6 +57844,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { hair: 0xe9cf7a, shirt: 0xd9cfae, eye: 0x203040 },
     choso: { hair: 0x161018, shirt: 0x5a3a2a, eye: 0x401018 },
     higuruma: { hair: 0x1c1a20, shirt: 0x26232e, eye: 0x241e14 },
+    chaos: { hair: 0xffffff, shirt: 0x1a0a2a, eye: 0xff1a1a },
   };
   // per-class colours of the awakening ("przemiana") form
   const AWAKE = {
@@ -57722,6 +57860,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { aura: 0xffd75a, glow: 0xfff0b0 },
     choso: { aura: 0xd0102a, glow: 0xff5a6a },
     higuruma: { aura: 0xe8c25a, glow: 0xfff1c0 },
+    chaos: { aura: 0xff1a3a, glow: 0xffd0d8 },
   };
   class Fighter {
     constructor(index) {
@@ -58098,6 +58237,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         spawnP(X0 - fx * 0.25, Y0 + 0.6, Z0 - fz * 0.25, -p.vx * U * 0.1 + rnd(-0.8, 0.8), rnd(-0.8, 0.8), -(p.vz || 0) * U * 0.1 + rnd(-0.8, 0.8), 0.18, p.rushTime > 0 ? 0x70ff99 : TEAM_COL[this.team % 4]);
       }
       if (p.slamming && !paused && Math.random() < 0.9) spawnP(X0 + rnd(-0.2, 0.2), Y0 + 0.4, Z0 + rnd(-0.2, 0.2), 0, 3, 0, 0.25, look.glow);
+      if (p.classId === "chaos" && !paused && Math.random() < (p.onGround ? 0.15 : 0.6)) spawnP(X0 + rnd(-0.25, 0.25), Y0 + rnd(0, 1.2), Z0 + rnd(-0.25, 0.25), 0, p.onGround ? 0.8 : -0.8, 0, 0.35, Math.random() < 0.5 ? 0xff1a3a : 0xffd0d8);
       if (p.scaleTime > 0 && !paused && Math.random() < 0.5) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0.2, 1.3), Z0 + rnd(-0.3, 0.3), 0, 0.6, 0, 0.4, 0xd0102a);
       if (p.overtimeTime > 0 && !paused && Math.random() < 0.3) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0, 1.2), Z0 + rnd(-0.4, 0.4), 0, 1, 0, 0.5, 0xffd75a);
       if (p.counterTime > 0 && !paused && Math.random() < 0.7) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0.3, 1.2), Z0 + rnd(-0.4, 0.4), 0, 0, 0, 0.2, 0xffffff);
@@ -58128,6 +58268,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       else if (p.confiscTime > 0) { status = "KONFISKATA " + p.confiscTime.toFixed(0) + "s"; color = "#9aa4b8"; }
       else if (p.overtimeTime > 0) { status = "NADGODZINY " + p.overtimeTime.toFixed(0) + "s"; color = "#ffd75a"; }
       else if (p.scaleTime > 0) { status = "CZERWONA ŁUSKA " + p.scaleTime.toFixed(1) + "s"; color = "#ff5a6a"; }
+      else if (p.laserTime > 0) { status = "LASERY Z OCZU"; color = "#ff4a5a"; }
+      else if (cls === "chaos" && !p.onGround) { status = "LOT"; color = "#ffd0d8"; }
       else if (p.focusTime > 0) { status = `SKUPIENIE ${p.focusTime.toFixed(1)}s`; color = "#ff6a6a"; }
       else if (p.soulTime > 0) { status = "PRZEMIANA DUSZY"; color = "#8fe6ff"; }
       else if (fireC) { status = "FIRE ARROW"; color = "#ffbd6a"; bar = 1 - p.fireCharge / 2.3; }
@@ -58196,6 +58338,15 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const tail = add(coneGeo, black, 0.05, 0.28, 0.05, -0.38, 0.55, 0); tail.rotation.z = 1.1; body.add(tail);
       for (const [lx, lz] of [[0.2, 0.1], [0.2, -0.1], [-0.2, 0.1], [-0.2, -0.1]]) legs.push(add(cylGeo, black, 0.04, 0.32, 0.04, lx, 0.16, lz));
       const glow = glowSprite(0x3a4cff, 0.3); glow.scale.set(1.6, 1.2, 1); glow.position.y = 0.4; g.add(glow);
+    } else if (kind === "zombie") {
+      const skin = new THREE.MeshLambertMaterial({ color: 0x5f8a4a, emissive: 0x0c1a08 });
+      const rag = new THREE.MeshLambertMaterial({ color: 0x3a2e3a, emissive: 0x0a060a });
+      body.add(add(sphGeo, rag, 0.22, 0.34, 0.2, 0, 0.62, 0));
+      body.add(add(sphGeo, skin, 0.15, 0.16, 0.15, 0.04, 1.02, 0));
+      for (const sz of [-1, 1]) body.add(add(lowSph, new THREE.MeshBasicMaterial({ color: 0xff2a2a }), 0.03, 0.03, 0.03, 0.17, 1.05, sz * 0.06));
+      for (const sz of [-1, 1]) { const arm = add(cylGeo, skin, 0.045, 0.34, 0.045, 0.22, 0.8, sz * 0.15); arm.rotation.z = -Math.PI / 2; body.add(arm); }
+      legs.push(add(cylGeo, rag, 0.06, 0.36, 0.06, 0, 0.18, 0.1), add(cylGeo, rag, 0.06, 0.36, 0.06, 0, 0.18, -0.1));
+      const glow = glowSprite(0xff1a3a, 0.18); glow.scale.set(1.2, 1.6, 1); glow.position.y = 0.6; g.add(glow);
     } else if (kind === "judge") {
       const robe = new THREE.MeshLambertMaterial({ color: 0x14121a, emissive: 0x0a0810 });
       const gold = new THREE.MeshLambertMaterial({ color: 0xe8c25a, emissive: 0x403010 });
@@ -58234,9 +58385,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       m.g.position.set(x, 0, z);
       const enemy = state.players[r.target] || state.players.find((p) => p.team !== r.team && !p.dead);
       if (enemy) m.g.rotation.y = Math.atan2(WX(enemy.x) - x, WZ(enemy.z || 0) - z) - Math.PI / 2;
-      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
+      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : m.beast === "zombie" ? 0.8 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
       m.body.position.set(lunge * 0.25, Math.abs(Math.sin(time * 0.02)) * Math.min(0.08, sp * 2), 0);
-      m.body.rotation.z = m.beast === "husk" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
+      m.body.rotation.z = m.beast === "husk" || m.beast === "zombie" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
       m.legs.forEach((l, k) => { l.rotation.z = Math.sin(time * 0.025 + k * Math.PI) * Math.min(0.7, sp * 15); });
       const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : m.beast === "judge" ? 1.9 : 1.2), z);
       m.bar.style.display = s.ok ? "" : "none";
@@ -58386,6 +58537,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { wall: 0x14140e, edge: 0xffd75a, floor: 0x22221a },
     choso: { wall: 0x160206, edge: 0xd0102a, floor: 0x2a0008 },
     higuruma: { wall: 0x0a0a10, edge: 0xe8c25a, floor: 0x16141c },
+    chaos: { wall: 0x0c0204, edge: 0xff1a3a, floor: 0x1a0408 },
   };
   const DOME_R = 9.2;
   class DomainVis {
@@ -58929,6 +59081,23 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "bloodShot": spawnTrail(x, y, z, ...ad(), 0xd0102a, 3.2, 0.08, 0.2); burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
       case "discLaunch": burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
       case "redScale": spawnRing(x, y, z, 0xd0102a, 1.2, 0.5); burst(x, y, z, 30, 0xff3a4a, 3, 0.6, -2); floatText("CZERWONA ŁUSKA", x, y + 0.8, z, "word"); break;
+      case "chaosFlash": case "chaosTele": {
+        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
+        if (e.type === "chaosFlash") { spawnLine(a, b, 0xffd0d8, 0.12, 0.25); for (let k = 0; k < 5; k += 1) { const t = k / 4; spawnP(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 0, 0.5, 0, 0.3, 0xff1a3a); } floatText("SUPERSZYBKOŚĆ", b.x, b.y + 0.7, b.z, "word"); }
+        else { spawnRing(a.x, a.y, a.z, 0xff1a3a, 1.2, 0.35); burst(a.x, a.y, a.z, 18, 0x200008, 3, 0.4); floatText("TELEPORT", b.x, b.y + 0.7, b.z, "word"); }
+        spawnRing(b.x, b.y, b.z, 0xff1a3a, 1.4, 0.35); burst(b.x, b.y, b.z, 22, 0xffd0d8, 3.5, 0.4);
+        cam.shake = Math.max(cam.shake, 0.1);
+        break;
+      }
+      case "chaosLaserStart": spawnRing(x, y, z, 0xff1a3a, 0.9, 0.3); floatText("LASERY!", x, y + 0.6, z, "word"); break;
+      case "chaosLaser": {
+        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
+        spawnLine(a, b, 0xff1a3a, 0.16, 0.12); spawnLine(a, b, 0xffffff, 0.05, 0.12);
+        burst(b.x, b.y, b.z, 4, 0xff5a1a, 2.5, 0.25);
+        break;
+      }
+      case "zombieSummon": spawnRing(x, 0, z, 0xff1a3a, 1, 0.45, true); burst(x, 0.3, z, 20, 0x3a5a2a, 3, 0.5); break;
+      case "chaosStrike": spawnLine(new THREE.Vector3(x, 9, z), new THREE.Vector3(x, y, z), 0xff1a3a, 0.14, 0.18); burst(x, y, z, 6, 0xffd0d8, 2.5, 0.3); break;
       case "bloodStrike": spawnCut(x, y, z, 0xd0102a, rnd(0.4, 0.8), 0.22); burst(x, y, z, 5, 0xb0001a, 2, 0.3); break;
       case "boogieStrike": spawnRing(x, y, z, 0xffb84a, 0.5, 0.2); burst(x, y, z, 5, 0xffe0a0, 2, 0.3); break;
       case "officeStrike": burst(x, y + 0.8, z, 10, 0x8a8478, 3, 0.4, 8); spawnCut(x, y, z, 0xffd75a, 0.7, 0.2); break;
@@ -59098,7 +59267,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   const canvas = $("#arena");
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_NAME = ["Turkusowi", "Różowi", "Złoci", "Zieloni"];
-  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA" };
+  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA", chaos: "BÓG CHAOSU" };
   const CLASS_DESC = {
     duelist: "Cięcia na dystans, ognista strzała, chwyt Cleave",
     gojo: "Blue przyciąga, Red odpycha, Purple niszczy, teleport",
@@ -59112,6 +59281,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: "7:3: znacz i trafiaj krytykiem, zawalenie, kontra, nadgodziny po 20 s",
     choso: "Krew: przebijający strumień (kosztuje HP), dyski, Supernowa, Czerwona Łuska",
     higuruma: "Sędzia: młotek, Judgeman, Sprzeciw!; domena wydaje wyrok (konfiskata / miecz)",
+    chaos: "UKRYTY BÓG: superszybkość, teleportacja, lot, lasery z oczu, armia zombie",
   };
   const KIT = {
     duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Sieć cięć", F: "Malevolent Shrine" },
@@ -59126,6 +59296,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { E: "7:3", Q: "Zawalenie", R: "Nadgodziny", X: "Kontra", F: "Zawalenie" },
     choso: { E: "Krew", Q: "Dyski", R: "Supernowa", X: "Łuska", F: "Krwawa Rzeka" },
     higuruma: { E: "Młotek", Q: "Rzut", R: "Judgeman", X: "Sprzeciw!", F: "Deadly Sentencing" },
+    chaos: { E: "Szybkość", Q: "Teleport", R: "Lasery z oczu", X: "Zombie", F: "Apokalipsa" },
   };
   const LEVEL_NAME = { easy: "Łatwy", normal: "Średni", hard: "Trudny" };
   const touch = matchMedia("(any-pointer: coarse)").matches;
@@ -59192,6 +59363,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
 
   // ---------- small UI helpers ----------
   const screens = ["menu", "online", "room", "howto", "settings"];
+  let secretOn = false, pendingCode = null;
+  const setSecretMsg = (t, c) => { const e = document.getElementById("set-secret-msg"); if (e) { e.textContent = t; e.style.color = c; } };
+  try { const sv = localStorage.getItem("sc-secret"); if (sv) window.StickRoom.verifySecret(sv).then((ok) => { if (ok) { secretOn = true; window.StickBook?.unlockSecret?.(); setSecretMsg("✔ BÓG CHAOSU odblokowany.", "#8dff5a"); } }); } catch { /* ignore */ }
   const Book = window.StickBook;
   function show(id) {
     for (const s of screens) $("#" + s).classList.toggle("hidden", s !== id);
@@ -59293,8 +59467,20 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   }
   function onMsg(m) {
     switch (m.t) {
+      case "unlock":
+        if (m.ok) {
+          const first = !secretOn;
+          secretOn = true; Book?.unlockSecret?.();
+          if (!m.silent || first) { if (!m.silent) { Sound.play("domain"); announce("BÓG CHAOSU ODBLOKOWANY", "gold", 1800); } }
+          if (pendingCode) { try { localStorage.setItem("sc-secret", pendingCode); } catch { /* ignore */ } pendingCode = null; }
+          setSecretMsg("✔ Odblokowano: BÓG CHAOSU — wybierz go w pokoju.", "#8dff5a");
+          if (lobby && !inMatch) renderRoom();
+        } else if (!m.silent) setSecretMsg(m.wait ? "Za szybko — poczekaj chwilę i spróbuj ponownie." : "✖ Zły kod.", "#ff6a7a");
+        else if (!m.wait) { try { localStorage.removeItem("sc-secret"); } catch { /* ignore */ } }
+        break;
       case "welcome":
         myId = m.id;
+        { let saved = null; try { saved = localStorage.getItem("sc-secret"); } catch { /* ignore */ } if (saved) queueMicrotask(() => net?.send({ t: "unlock", code: saved, silent: true })); }
         if (net?.kind === "online") history.replaceState(null, "", `${location.pathname}?room=${m.code}${settings.server && location.protocol === "file:" ? "" : ""}`);
         break;
       case "lobby":
@@ -59346,7 +59532,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && edit) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];
@@ -59431,6 +59617,18 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     } catch { list.innerHTML = "<p class='muted'>Serwer nie odpowiada. Jeśli to darmowy Render, może się budzić — spróbuj za 30–60 s (↻).</p>"; }
   }
   // settings
+  // secret code: checked locally (and again by the room / server before the hidden fighter can be picked)
+  $("#set-secret-btn").addEventListener("click", async () => {
+    const code = $("#set-secret").value.replace(/\s+/g, "");
+    if (!/^\d{10}$/.test(code)) { setSecretMsg("Kod ma 10 cyfr.", "#ff6a7a"); return; }
+    setSecretMsg("Sprawdzam…", "#ffd75a");
+    const ok = await window.StickRoom.verifySecret(code);
+    if (!ok) { setSecretMsg("✖ Zły kod.", "#ff6a7a"); return; }
+    try { localStorage.setItem("sc-secret", code); } catch { /* ignore */ }
+    $("#set-secret").value = "";
+    if (net) { pendingCode = code; net.send({ t: "unlock", code }); }
+    else { secretOn = true; Book?.unlockSecret?.(); Sound.play("domain"); setSecretMsg("✔ Odblokowano: BÓG CHAOSU — wybierz go w pokoju.", "#8dff5a"); }
+  });
   $("#set-sens").value = settings.sens; $("#set-vol").value = settings.vol; $("#set-lock").checked = settings.lockOn;
   $("#set-sens").addEventListener("input", () => { settings.sens = Number($("#set-sens").value); R3.opts.sens = settings.sens; saveSettings(); });
   $("#set-vol").addEventListener("input", () => { Sound.setVol(Number($("#set-vol").value)); saveSettings(); });
@@ -59758,6 +59956,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "rctFull": if (mine) toast("Masz pełne HP — RCT leczy rany i wypalenie."); break;
       case "rctUnavailable": if (mine) toast(e.cd > 0 ? `RCT gotowe za ${e.cd} s` : "Nie możesz teraz użyć RCT"); break;
       case "burnout": if (mine) toast("WYPALENIE: techniki zablokowane. Ulecz się RCT (H)!", 2800); break;
+      case "chaosFlash": case "chaosTele": Sound.play("whoosh"); if (!e.miss) Sound.play("hit", true); break;
+      case "chaosLaserStart": case "zombieSummon": Sound.play("magic"); break;
       case "clap": if (e.swap && (mine || e.target === me)) Sound.play("whoosh"); else if (mine) Sound.play("magic"); break;
       case "reflect": case "counterHit": Sound.play("hit", true); break;
       case "suplex": case "execSword": if (!e.miss) Sound.play("heavy"); break;
