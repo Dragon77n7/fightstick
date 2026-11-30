@@ -15,7 +15,8 @@
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_COL = TEAM_HEX.map((h) => new THREE.Color(h));
   const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE",
-    itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION" };
+    itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION",
+    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING" };
   // owners of the active domain (several when teammates fused their domains)
   const domOwners = (d) => (d && d.type === "active" ? (d.owners || [d.owner]) : []);
   const voidOn = (state, p) => p.simpleTime <= 0 && domOwners(state?.domain).some((o) => state.players[o] && state.players[o].team !== p.team && state.players[o].classId === "gojo");
@@ -370,6 +371,10 @@
     megumi: { hair: 0x0d0f16, shirt: 0x141a2c, eye: 0x1c3a4a },
     jogo: { hair: 0x4a3c36, shirt: 0xe9dcc0, eye: 0xfff2d0 },
     mahito: { hair: 0x6f8fb5, shirt: 0x39404f, eye: 0x7fd0c8 },
+    todo: { hair: 0x2a2018, shirt: 0xf2efe6, eye: 0x1a1208 },
+    nanami: { hair: 0xe9cf7a, shirt: 0xd9cfae, eye: 0x203040 },
+    choso: { hair: 0x161018, shirt: 0x5a3a2a, eye: 0x401018 },
+    higuruma: { hair: 0x1c1a20, shirt: 0x26232e, eye: 0x241e14 },
   };
   // per-class colours of the awakening ("przemiana") form
   const AWAKE = {
@@ -381,6 +386,10 @@
     megumi: { aura: 0x3a4cff, glow: 0x9fb0ff },
     jogo: { aura: 0xff7a1a, glow: 0xffc060 },
     mahito: { aura: 0x8fe6ff, glow: 0xd0f4ff },
+    todo: { aura: 0xffb84a, glow: 0xffe0a0 },
+    nanami: { aura: 0xffd75a, glow: 0xfff0b0 },
+    choso: { aura: 0xd0102a, glow: 0xff5a6a },
+    higuruma: { aura: 0xe8c25a, glow: 0xfff1c0 },
   };
   class Fighter {
     constructor(index) {
@@ -560,10 +569,10 @@
       this.eyeGlow.visible = eyeGlowOn && this.ko === 0;
       if (this.eyeGlow.visible) { this.eyeGlow.position.copy(this.eye.position); this.eyeGlow.scale.setScalar(0.35 + Math.sin(time * 0.01) * 0.04); this.eyeGlow.material.color.set(look.glow); }
       // marks: Sukuna's tattoos, Itadori's awakened marks, Mahito's stitches (always)
-      const marks = (cls === "duelist" && stage >= 1) || (cls === "itadori" && stage >= 2) || cls === "mahito";
-      this.markMat.color.set(cls === "mahito" ? 0x23262f : cls === "itadori" ? (stage === 3 ? 0x3a0600 : 0x140606) : stage === 3 ? 0x2a0006 : 0x0a0a0f);
+      const marks = (cls === "duelist" && stage >= 1) || (cls === "itadori" && stage >= 2) || cls === "mahito" || cls === "choso";
+      this.markMat.color.set(cls === "choso" ? 0x2a0006 : cls === "mahito" ? 0x23262f : cls === "itadori" ? (stage === 3 ? 0x3a0600 : 0x140606) : stage === 3 ? 0x2a0006 : 0x0a0a0f);
       this.marks.forEach((m, k) => {
-        m.visible = marks && (k < 2 || stage >= 2 || cls === "mahito");
+        m.visible = marks && (k < 2 || stage >= 2 || cls === "mahito") && !(cls === "choso" && k >= 2 && stage < 3);
         if (!m.visible) return;
         if (k < 2) m.position.copy(J(0.14 + lean, hy - 0.02 - k * 0.045, 0.1)); else m.position.copy(J(0.05, 0.75 - crouch, 0.0));
         m.scale.set(k < 2 ? 0.07 : 0.2, 0.012, k < 2 ? 0.02 : 0.32);
@@ -573,8 +582,8 @@
       this.blindfold.rotation.set(0, -yaw, a);
       this.hair.position.copy(J(lean, hy + 0.08, 0));
       this.hair.rotation.set(0, -yaw, a);
-      const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : cls === "megumi" ? 1.25 : cls === "jogo" ? 0.7 : cls === "mahito" ? 1.1 : 1;
-      this.hair.scale.set(cls === "jogo" ? 1.15 : 1, hairUp, cls === "jogo" ? 1.15 : 1);
+      const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : cls === "megumi" ? 1.25 : cls === "jogo" ? 0.7 : cls === "mahito" ? 1.1 : cls === "todo" ? 0.75 : cls === "choso" ? 1.2 : cls === "nanami" ? 0.85 : 1;
+      this.hair.scale.set(cls === "jogo" || cls === "todo" ? 1.15 : 1, hairUp, cls === "jogo" ? 1.15 : cls === "todo" ? 0.9 : 1);
       // Jogo's volcano head: smokes, glows with lava when awakened
       if (cls === "jogo") {
         this.hairMat.emissive.set(stage >= 1 ? 0xff5a10 : 0x4a3c36);
@@ -597,18 +606,19 @@
       this.elbow.position.copy(elbow); this.elbow.scale.setScalar(0.04);
       this.fist.position.copy(fistP); this.fist.scale.setScalar(windup || p.slamming ? 0.095 : 0.075);
       const cursed = p.cursedTime > 0 || (cls === "hakari" && stage >= 2);
-      const bf = p.bfTime > 0 || p.focusTime > 0;
+      const bf = p.bfTime > 0 || p.focusTime > 0 || p.scaleTime > 0;
       const fistC = bf ? 0xff1030 : cursed ? 0x70ff99 : windup || p.slamming ? look.glow : TEAM_COL[this.team % 4];
       this.fistMat.color.set(fistC);
       this.fistGlow.material.color.set(bf ? 0xff0022 : cursed ? 0x37ff77 : fistC);
       this.fistGlow.position.copy(fistP); this.fistGlow.scale.setScalar(bf ? 1.3 : cursed || windup ? 0.9 : 0.45);
       if (bf && !paused && Math.random() < 0.6) spawnP(fistP.x + rnd(-0.2, 0.2), fistP.y + rnd(-0.2, 0.2), fistP.z + rnd(-0.2, 0.2), rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), 0.25, Math.random() < 0.5 ? 0xff1030 : 0x220008);
+      if (cls === "higuruma") { this.katana.visible = this.tsuba.visible = p.swordTime > 0 && this.ko === 0; }
       if (this.katana.visible) {
         const k0 = v[vi++].set(sh.x + ax * (78 + punch) * U, sh.y + ay * (78 + punch) * U, sh.z + az * (78 + punch) * U);
         const k1 = v[vi++].set(sh.x + ax * (130 + punch) * U, sh.y + ay * (130 + punch) * U, sh.z + az * (130 + punch) * U);
         seg(this.katana, k0, k1, 0.018, 0.045);
         seg(this.tsuba, fistP, k0, 0.07, 0.07);
-        this.katanaMat.color.set(stage >= 2 ? 0xc89cff : 0xe9efff);
+        this.katanaMat.color.set(cls === "higuruma" ? 0xffe27a : stage >= 2 ? 0xc89cff : 0xe9efff);
       }
       this.ringGlow.visible = cls === "yuta" && stage >= 1 && this.ko === 0;
       if (this.ringGlow.visible) { this.ringGlow.position.copy(hand); this.ringGlow.scale.setScalar(0.3 + stage * 0.08); }
@@ -756,6 +766,10 @@
         spawnP(X0 - fx * 0.25, Y0 + 0.6, Z0 - fz * 0.25, -p.vx * U * 0.1 + rnd(-0.8, 0.8), rnd(-0.8, 0.8), -(p.vz || 0) * U * 0.1 + rnd(-0.8, 0.8), 0.18, p.rushTime > 0 ? 0x70ff99 : TEAM_COL[this.team % 4]);
       }
       if (p.slamming && !paused && Math.random() < 0.9) spawnP(X0 + rnd(-0.2, 0.2), Y0 + 0.4, Z0 + rnd(-0.2, 0.2), 0, 3, 0, 0.25, look.glow);
+      if (p.scaleTime > 0 && !paused && Math.random() < 0.5) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0.2, 1.3), Z0 + rnd(-0.3, 0.3), 0, 0.6, 0, 0.4, 0xd0102a);
+      if (p.overtimeTime > 0 && !paused && Math.random() < 0.3) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0, 1.2), Z0 + rnd(-0.4, 0.4), 0, 1, 0, 0.5, 0xffd75a);
+      if (p.counterTime > 0 && !paused && Math.random() < 0.7) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0.3, 1.2), Z0 + rnd(-0.4, 0.4), 0, 0, 0, 0.2, 0xffffff);
+      if (p.confiscTime > 0 && !paused && Math.random() < 0.2) spawnP(X0 + rnd(-0.3, 0.3), Y0 + 1.4, Z0 + rnd(-0.3, 0.3), 0, 0.4, 0, 0.5, 0x8b95a8);
       if (p.jackpotTime > 0 && !paused && Math.random() < 0.35) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0, 1.2), Z0 + rnd(-0.4, 0.4), 0, 1.2, 0, 0.6, 0xffdc58);
       // label
       const top = toScreen(X0, Y0 + 1.55 + lift + (rika ? 0.4 : 0), Z0);
@@ -777,6 +791,11 @@
       else if (purple && cls === "jogo") { status = "MAXIMUM: METEOR"; color = "#ffb070"; bar = 1 - p.purpleCharge / 1.2; barColor = "#ff7a1a"; }
       else if (purple) { status = "HOLLOW PURPLE"; color = "#d9b8ff"; bar = 1 - p.purpleCharge / 1.3; barColor = "#bd7bff"; }
       else if (p.shadowTime > 0) { status = "W CIENIU"; color = "#9fb0ff"; }
+      else if (p.counterTime > 0) { status = "KONTRA"; color = "#ffffff"; }
+      else if (p.swordTime > 0) { status = "MIECZ KATA " + p.swordTime.toFixed(0) + "s"; color = "#ffe27a"; }
+      else if (p.confiscTime > 0) { status = "KONFISKATA " + p.confiscTime.toFixed(0) + "s"; color = "#9aa4b8"; }
+      else if (p.overtimeTime > 0) { status = "NADGODZINY " + p.overtimeTime.toFixed(0) + "s"; color = "#ffd75a"; }
+      else if (p.scaleTime > 0) { status = "CZERWONA ŁUSKA " + p.scaleTime.toFixed(1) + "s"; color = "#ff5a6a"; }
       else if (p.focusTime > 0) { status = `SKUPIENIE ${p.focusTime.toFixed(1)}s`; color = "#ff6a6a"; }
       else if (p.soulTime > 0) { status = "PRZEMIANA DUSZY"; color = "#8fe6ff"; }
       else if (fireC) { status = "FIRE ARROW"; color = "#ffbd6a"; bar = 1 - p.fireCharge / 2.3; }
@@ -845,6 +864,16 @@
       const tail = add(coneGeo, black, 0.05, 0.28, 0.05, -0.38, 0.55, 0); tail.rotation.z = 1.1; body.add(tail);
       for (const [lx, lz] of [[0.2, 0.1], [0.2, -0.1], [-0.2, 0.1], [-0.2, -0.1]]) legs.push(add(cylGeo, black, 0.04, 0.32, 0.04, lx, 0.16, lz));
       const glow = glowSprite(0x3a4cff, 0.3); glow.scale.set(1.6, 1.2, 1); glow.position.y = 0.4; g.add(glow);
+    } else if (kind === "judge") {
+      const robe = new THREE.MeshLambertMaterial({ color: 0x14121a, emissive: 0x0a0810 });
+      const gold = new THREE.MeshLambertMaterial({ color: 0xe8c25a, emissive: 0x403010 });
+      body.add(add(coneGeo, robe, 0.36, 1.1, 0.36, 0, 0.55, 0));
+      body.add(add(sphGeo, robe, 0.2, 0.22, 0.2, 0, 1.2, 0));
+      body.add(add(boxGeo, gold, 0.06, 0.12, 0.3, 0.17, 1.22, 0));
+      for (const sz of [-1, 1]) body.add(add(lowSph, new THREE.MeshBasicMaterial({ color: 0xfff1c0 }), 0.03, 0.03, 0.03, 0.18, 1.25, sz * 0.07));
+      body.add(add(boxGeo, gold, 0.04, 0.04, 0.7, 0.1, 1.55, 0));
+      for (const sz of [-1, 1]) body.add(add(cylGeo, gold, 0.1, 0.02, 0.1, 0.1, 1.42, sz * 0.33));
+      const glow = glowSprite(0xe8c25a, 0.25); glow.scale.set(1.4, 2, 1); glow.position.y = 0.8; g.add(glow);
     } else {
       const skin = new THREE.MeshLambertMaterial({ color: 0x8c8790, emissive: 0x1a1a24 });
       const stitch = new THREE.MeshBasicMaterial({ color: 0x22242c });
@@ -873,11 +902,11 @@
       m.g.position.set(x, 0, z);
       const enemy = state.players[r.target] || state.players.find((p) => p.team !== r.team && !p.dead);
       if (enemy) m.g.rotation.y = Math.atan2(WX(enemy.x) - x, WZ(enemy.z || 0) - z) - Math.PI / 2;
-      const every = m.beast === "dog" ? 0.9 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
+      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
       m.body.position.set(lunge * 0.25, Math.abs(Math.sin(time * 0.02)) * Math.min(0.08, sp * 2), 0);
       m.body.rotation.z = m.beast === "husk" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
       m.legs.forEach((l, k) => { l.rotation.z = Math.sin(time * 0.025 + k * Math.PI) * Math.min(0.7, sp * 15); });
-      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : 1.2), z);
+      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : m.beast === "judge" ? 1.9 : 1.2), z);
       m.bar.style.display = s.ok ? "" : "none";
       m.bar.style.left = `${s.x}px`; m.bar.style.top = `${s.y}px`;
       m.bi.style.width = `${Math.max(0, r.health) / r.maxHealth * 100}%`;
@@ -952,6 +981,21 @@
       for (let k = 0; k < 5; k += 1) { const b = add(sphGeo, skin, 0.18, 0.18, 0.18); b.position.set(rnd(-0.35, 0.35), rnd(-0.3, 0.3), rnd(-0.35, 0.35)); }
       g.userData.spin = [g.children[0]];
       glow(0x8fe6ff, 2, 0.4); light = { color: 0x8fe6ff, i: 3 };
+    } else if (type === "rock") {
+      add(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x7a7068, emissive: 0x1a1410 }), 0.2);
+      g.userData.spin = [g.children[0]];
+    } else if (type === "blood") {
+      const b = add(cylGeo, new THREE.MeshBasicMaterial({ color: 0xd0102a }), 0.05, 1.6, 0.05); b.rotation.z = Math.PI / 2; b.position.x = -0.6;
+      add(sphGeo, new THREE.MeshBasicMaterial({ color: 0xff3a4a }), 0.08);
+      glow(0xff1030, 1.2, 0.6); light = { color: 0xff1030, i: 4 };
+    } else if (type === "disc") {
+      const d = add(new THREE.TorusGeometry(0.22, 0.05, 6, 20), new THREE.MeshBasicMaterial({ color: 0xc0102a }), 1); d.rotation.x = Math.PI / 2;
+      g.userData.spin = [d]; glow(0xff1030, 0.8, 0.5); light = { color: 0xff1030, i: 1.5 };
+    } else if (type === "gavel") {
+      const wood = new THREE.MeshLambertMaterial({ color: 0x8a5a2a, emissive: 0x2a1a08 });
+      add(cylGeo, wood, 0.12, 0.34, 0.12).rotation.x = Math.PI / 2;
+      const h = add(cylGeo, wood, 0.03, 0.4, 0.03); h.position.x = -0.2; h.rotation.z = Math.PI / 2;
+      g.userData.spin = [g.children[0]]; glow(0xffe27a, 1, 0.4); light = { color: 0xffe27a, i: 2 };
     } else if (type === "slash" || type === "web") {
       const s = type === "web" ? 0.6 : 1;
       const arc = add(new THREE.TorusGeometry(0.45 * s, 0.035 * s, 6, 24, Math.PI), new THREE.MeshBasicMaterial({ color: type === "web" ? 0xffd0d5 : 0xffffff }), 1); arc.rotation.z = -Math.PI / 2;
@@ -976,7 +1020,7 @@
     const x = WX(pr.x + pr.vx * elapsed), y = WY(pr.y + pr.vy * elapsed), z = WZ((pr.z || 0) + (pr.vz || 0) * elapsed);
     g.position.set(x, y, z);
     pdir.set(pr.vx, -pr.vy, pr.vz || 0);
-    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pdir.lengthSq() > 1) {
+    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pr.type !== "rock" && pr.type !== "disc" && pr.type !== "gavel" && pdir.lengthSq() > 1) {
       g.quaternion.setFromUnitVectors(XAX, pdir.normalize());
       if (g.userData.roll) g.rotateX(Math.PI / 2);
     }
@@ -990,6 +1034,7 @@
     if (pr.type === "blue" && Math.random() < 0.8) { const a = Math.random() * Math.PI * 2, b = Math.acos(rnd(-1, 1)); const dx = Math.cos(a) * Math.sin(b), dy = Math.cos(b), dz = Math.sin(a) * Math.sin(b); spawnP(x + dx * 1.4, y + dy * 1.4, z + dz * 1.4, -dx * 4, -dy * 4, -dz * 4, 0.3, 0x9cecff); }
     if (pr.type === "red" && Math.random() < 0.6) spawnP(x, y, z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0.25, 0xff5060);
     if ((pr.type === "meteor" || pr.type === "ember") && Math.random() < (pr.type === "meteor" ? 1 : 0.5)) spawnP(x + rnd(-0.3, 0.3), y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), rnd(-0.6, 0.6), rnd(0, 1.5), rnd(-0.6, 0.6), pr.type === "meteor" ? 0.7 : 0.3, Math.random() < 0.5 ? 0xff6a00 : 0x3a3030, 0);
+    if ((pr.type === "blood" || pr.type === "disc") && Math.random() < 0.7) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.25, 0xb0001a, -3);
     if (pr.type === "nue" && Math.random() < 0.5) spawnP(x, y, z, rnd(-0.8, 0.8), rnd(-0.8, 0.8), rnd(-0.8, 0.8), 0.15, 0xd8ecff);
     if ((pr.type === "slash" || pr.type === "web") && Math.random() < 0.4) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.2, 0xffffff);
   }
@@ -1005,6 +1050,10 @@
     megumi: { wall: 0x020206, edge: 0x4a5cff, floor: 0x04040a },
     jogo: { wall: 0x1c0700, edge: 0xff7a1a, floor: 0x3a1000 },
     mahito: { wall: 0x0c1218, edge: 0x9fd8ff, floor: 0x18222c },
+    todo: { wall: 0x1a1206, edge: 0xffb84a, floor: 0x2a1c08 },
+    nanami: { wall: 0x14140e, edge: 0xffd75a, floor: 0x22221a },
+    choso: { wall: 0x160206, edge: 0xd0102a, floor: 0x2a0008 },
+    higuruma: { wall: 0x0a0a10, edge: 0xe8c25a, floor: 0x16141c },
   };
   const DOME_R = 9.2;
   class DomainVis {
@@ -1106,6 +1155,24 @@
         }
         const lava = new THREE.Mesh(new THREE.RingGeometry(ARENA_R + 0.3, R - 0.2, 48), M(new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.85 })));
         lava.rotation.x = -Math.PI / 2; lava.position.y = 0.02; g.add(lava); this.lava = lava;
+      } else if (classId === "todo" || classId === "nanami") {
+        // Todo: a concert hall with stage pillars · Nanami: an office block with grey pillars
+        const pillar = M(new THREE.MeshLambertMaterial({ color: classId === "todo" ? 0x3a2a10 : 0x4a4a44, emissive: classId === "todo" ? 0x201000 : 0x101010 }));
+        for (let k = 0; k < 12; k += 1) {
+          const a = (k / 12) * Math.PI * 2, r = R - 1.1, h = rnd(3.5, 6);
+          const c = new THREE.Mesh(boxGeo, pillar); c.scale.set(0.7, h, 0.7); c.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); g.add(c);
+        }
+      } else if (classId === "choso") {
+        const blood = new THREE.Mesh(new THREE.RingGeometry(ARENA_R + 0.3, R - 0.2, 48), M(new THREE.MeshBasicMaterial({ color: 0x8a0010, transparent: true, opacity: 0.85 })));
+        blood.rotation.x = -Math.PI / 2; blood.position.y = 0.02; g.add(blood); this.lava = blood;
+      } else if (classId === "higuruma") {
+        // a courtroom: the judge's bench, two lecterns and the scales
+        const wood = M(new THREE.MeshLambertMaterial({ color: 0x3a2414, emissive: 0x140a04 }));
+        const bench = new THREE.Mesh(boxGeo, wood); bench.scale.set(5, 2, 1.2); bench.position.set(0, 1, -7.6); g.add(bench);
+        for (const sx of [-1, 1]) { const l = new THREE.Mesh(boxGeo, wood); l.scale.set(1.2, 1.2, 0.8); l.position.set(sx * 5.5, 0.6, -5.5); g.add(l); }
+        const tex = labelTex("⚖", "#e8c25a");
+        const sc = new THREE.Mesh(planeGeo, M(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+        sc.scale.set(4, 2, 1); sc.position.set(0, 4.2, -7.9); g.add(sc);
       } else if (classId === "mahito") {
         // inside a giant palm: huge fingers arching over the arena
         const skin = M(new THREE.MeshLambertMaterial({ color: 0x6c7686, emissive: 0x141a24 }));
@@ -1168,6 +1235,11 @@
         });
         this.spikes.instanceMatrix.needsUpdate = true;
         if (Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(0, 7); spawnP(Math.cos(a) * r, 0.05, Math.sin(a) * r, 0, rnd(0.2, 0.6), 0, 1.2, 0x05050c, 0, 0.97); }
+      } else if (this.classId === "choso") {
+        this.lava.material.opacity = 0.75 + Math.sin(vtime * 2) * 0.1;
+        if (Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(2, 5), Math.sin(a) * r, 0, -2, 0, 1.2, 0xb0001a, 3, 0.99); }
+      } else if (this.classId === "todo" || this.classId === "nanami" || this.classId === "higuruma") {
+        if (Math.random() < 0.35) { const a = Math.random() * Math.PI * 2, r = rnd(1, 7); spawnP(Math.cos(a) * r, rnd(0.2, 3), Math.sin(a) * r, 0, rnd(0.1, 0.4), 0, 1.5, AWAKE[this.classId].glow, 0, 0.98); }
       } else if (this.classId === "jogo") {
         this.lava.material.opacity = 0.7 + Math.sin(vtime * 3) * 0.15;
         if (Math.random() < 0.8) { const a = Math.random() * Math.PI * 2, r = rnd(6.2, 8.8); spawnP(Math.cos(a) * r, 0.1, Math.sin(a) * r, rnd(-0.3, 0.3), rnd(1.5, 3.5), rnd(-0.3, 0.3), 1.2, Math.random() < 0.6 ? 0xff7a1a : 0xffd060, 1.5, 0.98); }
@@ -1500,6 +1572,44 @@
       case "meteorImpact":
         spawnPillar(x, z, 0xff5a10, 1.0); spawnRing(x, 0, z, 0xff5a10, (e.r || 200) * U / 1.9 * 1.3, 0.7, true); burst(x, 0.3, z, 110, 0xff6a00, 9, 0.9, 3); burst(x, 0.3, z, 40, 0x3a3030, 5, 1.2, 1);
         cam.shake = Math.max(cam.shake, 0.4); cam.flash = Math.max(cam.flash, 0.2); cam.flashColor = "#ffb070"; break;
+      case "clap":
+        spawnRing(x, y, z, 0xffb84a, e.reflect ? 2.4 : 0.8, e.reflect ? 0.45 : 0.3); burst(x, y, z, e.reflect ? 24 : 10, 0xffe0a0, 3, 0.3);
+        if (e.swap) { spawnRing(WX(e.tx), WY(e.ty), WZ(e.tz), 0xffb84a, 1.2, 0.35); spawnLine(new THREE.Vector3(x, y, z), new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz)), 0xffe0a0, 0.04, 0.25); floatText("KLAP!", x, y + 0.5, z, "word"); cam.shake = Math.max(cam.shake, 0.08); }
+        else if (e.reflect) floatText("KLAP!", x, y + 0.6, z, "word");
+        break;
+      case "reflect": spawnRing(x, y, z, 0xffb84a, 0.8, 0.3); burst(x, y, z, 12, 0xffe0a0, 3, 0.3); floatText("ODBITE", x, y + 0.4, z, "word"); break;
+      case "rockThrow": burst(x, y, z, 6, 0x9a9088, 2, 0.3); break;
+      case "suplex": if (!e.miss) { spawnRing(x, 0, z, 0xffb84a, 1.4, 0.45, true); burst(x, y, z, 30, 0xffe0a0, 5, 0.5); cam.shake = Math.max(cam.shake, 0.2); floatText("SUPLEX", x, y + 0.6, z, "big"); } break;
+      case "ratio":
+        spawnCut(x, y, z, e.crit ? 0xffd75a : 0xffffff, e.crit ? 1.3 : 0.8, 0.25);
+        if (e.crit) { spawnRing(x, y, z, 0xffd75a, 1.1, 0.35); burst(x, y, z, 26, 0xffe9a0, 4.5, 0.4); floatText("7:3 KRYTYK", x, y + 0.5, z, "big"); cam.shake = Math.max(cam.shake, 0.16); }
+        break;
+      case "collapseWarn": case "supernovaWarn": spawnWarn(x, z, (e.r || 150) * U, e.type === "supernovaWarn" ? 0xd0102a : 0xffd75a, e.delay || 0.5); break;
+      case "collapseHit":
+        spawnRing(x, 0, z, 0xffd75a, (e.r || 150) * U / 1.9 * 1.2, 0.5, true); burst(x, 0.3, z, 50, 0x8a8478, 6, 0.7, 6); burst(x, 2.8, z, 25, 0x6a645c, 2, 0.6, 9);
+        cam.shake = Math.max(cam.shake, 0.2); break;
+      case "supernovaHit":
+        for (let k = 0; k < 6; k += 1) { const a = k / 6 * Math.PI * 2; burst(x + Math.cos(a) * 0.9, 1, z + Math.sin(a) * 0.9, 12, 0xd0102a, 4, 0.4); }
+        spawnRing(x, 1, z, 0xff3a4a, (e.r || 150) * U / 1.2, 0.45); cam.shake = Math.max(cam.shake, 0.18); break;
+      case "overtime": spawnRing(x, y, z, 0xffd75a, 1.5, 0.6); burst(x, y, z, 30, 0xffe9a0, 3, 0.6); floatText("NADGODZINY", x, y + 0.8, z, "big", 1.2); break;
+      case "counterStance": spawnRing(x, y, z, 0xffffff, 0.8, 0.3); break;
+      case "counterHit": spawnRing(x, y, z, 0xffffff, 1.2, 0.35); burst(x, y, z, 24, 0xffd75a, 4, 0.35); floatText("KONTRA!", x, y + 0.5, z, "big"); cam.shake = Math.max(cam.shake, 0.15); break;
+      case "bloodShot": spawnTrail(x, y, z, ...ad(), 0xd0102a, 3.2, 0.08, 0.2); burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
+      case "discLaunch": burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
+      case "redScale": spawnRing(x, y, z, 0xd0102a, 1.2, 0.5); burst(x, y, z, 30, 0xff3a4a, 3, 0.6, -2); floatText("CZERWONA ŁUSKA", x, y + 0.8, z, "word"); break;
+      case "bloodStrike": spawnCut(x, y, z, 0xd0102a, rnd(0.4, 0.8), 0.22); burst(x, y, z, 5, 0xb0001a, 2, 0.3); break;
+      case "boogieStrike": spawnRing(x, y, z, 0xffb84a, 0.5, 0.2); burst(x, y, z, 5, 0xffe0a0, 2, 0.3); break;
+      case "officeStrike": burst(x, y + 0.8, z, 10, 0x8a8478, 3, 0.4, 8); spawnCut(x, y, z, 0xffd75a, 0.7, 0.2); break;
+      case "gavel": spawnRing(x, y, z, 0xe8c25a, 0.7, 0.25); burst(x, y, z, 10, 0xfff1c0, 3, 0.3); break;
+      case "gavelThrow": burst(x, y, z, 6, 0xe8c25a, 2, 0.25); break;
+      case "execSword": spawnCut(x, y, z, 0xffe27a, 1.8, 0.35); spawnRing(x, y, z, 0xe8c25a, 1.3, 0.4); cam.shake = Math.max(cam.shake, 0.22); cam.flash = Math.max(cam.flash, 0.12); cam.flashColor = "#fff1c0"; break;
+      case "objection": spawnRing(x, y, z, 0xe8c25a, (e.r || 170) * U / 1.1, 0.4); burst(x, y, z, 30, 0xfff1c0, 5, 0.4); floatText("SPRZECIW!", x, y + 0.8, z, "big"); break;
+      case "judgeSummon": spawnRing(x, 0, z, 0xe8c25a, 1.2, 0.5, true); burst(x, y, z, 24, 0xe8c25a, 3, 0.5); break;
+      case "verdict": {
+        const t = { death: "WINNY: KARA ŚMIERCI", confiscate: "WINNY: KONFISKATA", innocent: "NIEWINNY" }[e.verdict] || "";
+        floatText(t, x, y + 0.9, z, "big", 2); spawnRing(x, y, z, e.verdict === "innocent" ? 0x9fd8ff : 0xe8c25a, 1.6, 0.6);
+        cam.flash = Math.max(cam.flash, 0.2); cam.flashColor = "#fff1c0"; break;
+      }
       case "nova": spawnRing(x, y, z, 0xff7a1a, (e.r || 175) * U / 1.1, 0.4); burst(x, y, z, 50, 0xff8a20, 6, 0.45); cam.shake = Math.max(cam.shake, 0.15); break;
       case "lavaStrike": burst(x, y - 0.4, z, 5, 0xff6a00, 2.5, 0.35, 3); break;
       case "touch": spawnRing(x, y, z, 0x8fe6ff, 0.5, 0.3); burst(x, y, z, 8, 0xbff2ff, 2, 0.3); break;

@@ -201,6 +201,7 @@
       <div class="menu-btns">
         <button id="btn-offline" class="primary">⚔ Graj offline (z botami)</button>
         <button id="btn-online">🌐 Graj online</button>
+        <button class="btn-book" style="background:linear-gradient(135deg,#6b4422,#3a2414);border-color:#c9a46a;color:#ffe9c0">📖 Księga technik — wszystkie postacie i mechaniki</button>
         <div class="row"><button id="btn-howto">❔ Jak grać</button><button id="btn-settings">⚙ Ustawienia</button></div>
       </div>
     </section>
@@ -230,7 +231,7 @@
       <div id="slots"></div>
       <div class="room-foot">
         <div><div id="room-mode"></div><div id="spectators"></div></div>
-        <div class="row" style="flex:0 0 auto"><button id="btn-room-leave">Wyjdź</button><button id="btn-start" class="primary">▶ START WALKI</button></div>
+        <div class="row" style="flex:0 0 auto"><button class="btn-book">📖 Księga</button><button id="btn-room-leave">Wyjdź</button><button id="btn-start" class="primary">▶ START WALKI</button></div>
       </div>
     </section>
 
@@ -243,7 +244,7 @@
         <div><h3>LECZENIE (RCT)</h3><p><kbd>H</kbd> start, potem <kbd>H</kbd> jeszcze raz, gdy wskazówka jest w zielonym polu.</p><p>Jasny środek = perfekcyjne leczenie (+65 HP). Leczy też wypalenie.</p></div>
         <div><h3>PRZEMIANA</h3><p>Używanie technik i walka ładują pasek przemiany. Wygląd postaci zmienia się na 33% i 66%, a na 100% wchodzi <b>PRZEBUDZENIE</b> (12 s: więcej obrażeń, szybkość, szybsze odnawianie).</p></div>
         <div><h3>KAMERA I CEL</h3><p><kbd>TAB</kbd> następny cel · <kbd>Z</kbd> namierzanie wł./wył.</p><p>Kliknij arenę, aby sterować kamerą myszą · <kbd>ESC</kbd> pauza · <kbd>M</kbd> dźwięk</p><p>Obserwator: <kbd>TAB</kbd> zmiana wojownika, <kbd>V</kbd> widok areny</p></div>
-        <div><h3>POSTACIE</h3><p><b>SUKUNA</b> — Dismantle, Fuga, Cleave, Sieć cięć</p><p><b>GOJO</b> — Blue, Red, Hollow Purple, Teleport; Nieskończoność osłabia ciosy</p><p><b>YUTA</b> — Kopia, Rika, Promień miłości, Przeklęta mowa (ogłusza)</p><p><b>HAKARI</b> — Drzwi, Kule, Cursed Strike, Grad ciosów; jackpot z domeny</p></div>
+        <div><h3>POSTACIE</h3><p><b>SUKUNA</b> — Dismantle, Fuga, Cleave, Sieć cięć</p><p><b>GOJO</b> — Blue, Red, Hollow Purple, Teleport; Nieskończoność osłabia ciosy</p><p><b>YUTA</b> — Kopia, Rika, Promień miłości, Przeklęta mowa (ogłusza)</p><p><b>HAKARI</b> — Drzwi, Kule, Cursed Strike, Grad ciosów; jackpot z domeny</p><p>…i 8 kolejnych (Itadori, Megumi, Jogo, Mahito, Todo, Nanami, Choso, Higuruma). Pełny opis każdej techniki: <b>📖 Księga technik</b> (w pokoju: prawy klik na postać).</p><button class="btn-book" style="margin-top:6px">📖 Otwórz księgę</button></div>
       </div>
       <button class="back" data-back>← Wróć</button>
     </section>
@@ -54866,18 +54867,18 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
 (function (root) {
   "use strict";
   const GROUND = 590, CX = 640, CZ = 0, RADIUS = 600, CEIL = 150, GRAVITY = 2100, JUMP_V = 790;
-  const CLASS_IDS = ["duelist", "gojo", "yuta", "hakari", "itadori", "megumi", "jogo", "mahito"];
+  const CLASS_IDS = ["duelist", "gojo", "yuta", "hakari", "itadori", "megumi", "jogo", "mahito", "todo", "nanami", "choso", "higuruma"];
 
   const T = {
-    hp: { duelist: 258, gojo: 270, yuta: 265, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258 },
-    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350 },
+    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265 },
+    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345 },
     combo: { dmg: [6, 6, 10], cd: [0.26, 0.28, 0.5], window: 0.8, knock: [150, 150, 560], up: [-60, -60, -320], reach: 72, yutaReach: 98, radius: 54, yutaMul: 1.2 },
     heavy: { windup: 0.17, dmg: 13, reach: 82, radius: 64, cd: 1.6, launch: -760, knock: 260, slamSpeed: 1500, slamDmg: 12, slamR: 165, slamKnock: 520 },
     blackFlash: { window: 0.32, mult: 2.5, chance: 0.04, awak: 25 },
     stagger: 0.2,
     dash: { speed: 1020, time: 0.16, cd: 0.85, upBoost: 1.2, upKeep: 0.75, upDiag: -0.9 },
     home: { slash: 1.9, red: 0.7, ball: 0.5, fire: 1.4, sword: 2.6, web: 0.6, ember: 2.4, nue: 2.0, isomer: 0.6 },
-    slash: { dmg: 14, speed: 1300, radius: 36, life: 0.8, cd: 2.2, knock: 260 },
+    slash: { dmg: 13.5, speed: 1300, radius: 36, life: 0.8, cd: 2.2, knock: 260 },
     fireCharge: 2.3,
     fire: { dmg: 40, speed: 1050, radius: 30, life: 1.4, cd: 13, knock: 750, splash: 14, splashR: 120 },
     cleave: { range: 175, time: 0.9, pulse: 0.1, dmg: 3.4, cd: 10, missCd: 2.5 },
@@ -54891,7 +54892,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     void: { time: 4.5 },
     infinity: { melee: 0.85, awakMelee: 0.7 },
     copy: { aura: 3.5, cd: 8, useCd: 6, scale: 0.8, absorb: 0.5 },
-    rika: { hp: 170, speed: 340, range: 125, dmg: 12, every: 1.1, life: 15, cd: 14 },
+    rika: { hp: 170, speed: 340, range: 125, dmg: 13, every: 1.1, life: 15, cd: 14 },
     love: { gather: 0.5, charge: 0.9, beam: 1.0, tick: 0.1, dmg: 7, width: 56, length: 850, cd: 22, failCd: 8 },
     speech: { cd: 15, range: 560, cone: 0.45, stun: 0.8, dmg: 6, self: 6 },
     swords: { time: 7, every: 0.45, dmg: 5, speed: 950 },
@@ -54910,13 +54911,13 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     yujiBfWindow: 0.45,
     soulDomain: { time: 6, every: 0.5, dmg: 4.5 },
     // Megumi: Divine Dog, Nue, Max Elephant, shadow dive
-    dog: { hp: 65, speed: 520, range: 95, dmg: 4.5, every: 0.9, life: 7.5, cd: 9.5 },
+    dog: { hp: 65, speed: 520, range: 95, dmg: 4.2, every: 0.9, life: 7.5, cd: 9.5 },
     nue: { dmg: 13, speed: 950, radius: 36, life: 1.2, cd: 5, knock: 200, stagger: 0.45 },
     elephant: { delay: 0.5, r: 140, dmg: 21, cd: 8, maxDist: 600 },
     shadow: { time: 0.8, cd: 9, dmg: 11, r: 125, speed: 1.45 },
     garden: { time: 6, every: 0.7, dmg: 5, speed: 1.25 },
     // Jogo: ember insects, volcano, Maximum: Meteor, flame nova
-    ember: { n: 3, dmg: 7.5, speed: 700, radius: 20, life: 1.6, cd: 3, spread: 0.25 },
+    ember: { n: 3, dmg: 8, speed: 700, radius: 20, life: 1.6, cd: 3, spread: 0.25 },
     volcano: { delay: 0.55, r: 125, dmg: 20, cd: 5.5, maxDist: 650, launch: -820 },
     meteor: { charge: 1.2, dmg: 28, splash: 18, splashR: 210, cd: 20, failCd: 5, radius: 75, speed: 1100 },
     nova: { r: 180, dmg: 12, knock: 700, cd: 6 },
@@ -54926,12 +54927,37 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     husk: { hp: 30, speed: 380, range: 85, dmg: 3, every: 1.1, life: 7, cd: 13, n: 2 },
     blade: { reach: 150, radius: 85, dmg: 15, cd: 6, knock: 520 },
     isomer: { dmg: 22, speed: 700, radius: 48, life: 1.4, cd: 12, knock: 700 },
-    mahito: { regenDelay: 3.5, regen: 1.5, armor: 0.93, soulMul: 1.25 },
+    mahito: { regenDelay: 3.5, regen: 1.5, armor: 0.95, soulMul: 1.25 },
     perfection: { time: 5, every: 0.5, dmg: 2.5, burstAt: 1.8, burst: 22 },
+    // Todo: Boogie Woogie swap, thrown rock, suplex grab, clap that turns enemy projectiles around
+    swap: { cd: 4, punch: 1.15, missCd: 1.5, range: 750, stagger: 0.5, iframes: 0.2, dmg: 6 },
+    rock: { dmg: 12, speed: 1300, radius: 26, life: 0.8, cd: 2, knock: 300, stagger: 0.3 },
+    suplex: { reach: 120, dmg: 24, cd: 6, missCd: 1.5, launch: -900 },
+    clap: { cd: 9, window: 0.45, r: 260 },
+    boogie: { time: 6, every: 0.55, dmg: 4.2 },
+    // Nanami: Ratio 7:3 (mark -> critical), Collapse, Overtime, counter stance
+    ratio: { reach: 115, radius: 76, dmg: 13, crit: 2.2, mark: 4, cd: 2, missCd: 1 },
+    collapse: { delay: 0.45, r: 160, dmg: 22, cd: 5.5, maxDist: 600, launch: -600 },
+    overtime: { time: 10, cd: 24, dmg: 1.2, speed: 1.1, after: 20 },
+    counter: { time: 0.7, cd: 8, hitCd: 3, dmg: 15, stun: 0.6 },
+    office: { time: 6, every: 0.8, dmg: 6 },
+    // Choso: Piercing Blood (costs HP), Slicing Exorcism discs, Supernova, Flowing Red Scale
+    blood: { dmg: 17, speed: 2300, radius: 17, life: 0.45, cd: 4, self: 3 },
+    disc: { n: 2, dmg: 8, speed: 900, radius: 22, life: 1.2, cd: 3, spread: 0.18 },
+    supernova: { delay: 0.6, r: 150, dmg: 18, cd: 9, maxDist: 650 },
+    scale: { time: 5, cd: 15, speed: 1.22, punch: 1.25, regen: 3 },
+    bloodDomain: { time: 6, every: 0.4, dmg: 3.1 },
+    // Higuruma: gavel, thrown gavel, Judgeman, executioner's sword; domain = trial (verdict instead of damage)
+    gavel: { reach: 120, radius: 78, dmg: 11, cd: 3.4, missCd: 1.4, knock: 420 },
+    gavelThrow: { dmg: 11, speed: 1100, radius: 28, life: 1, cd: 4.5, knock: 350 },
+    judge: { hp: 75, speed: 300, range: 105, dmg: 6, every: 1.2, life: 8, cd: 15 },
+    sword: { time: 10, reach: 150, radius: 90, dmg: 34, cd: 2.5 },
+    objection: { r: 170, dmg: 8, knock: 650, cd: 7 },
+    trial: { time: 5, verdictAt: 1.6, confiscate: 12, guilty: 0.5, death: 0.25 },
     // domains: any number of casters. Allies casting together fuse their domains; 3+ sides = big clash with an unstable space
     domain: { windup: 1.0, settle: 0.35, cd: 45, startCd: 12, clash: 5, clashWinScale: 0.6, perSide: 1.5, join: 1.5, fusion: 0.75, dominate: 1.3,
       chaosEvery: 1, chaosDmg: 3,
-      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15 } },
+      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15, todo: 6, nanami: 8, choso: 10, higuruma: 13 } },
     simple: { time: 4, cd: 18, speedScale: 0.75 },
     burnout: 18,
     rct: { heal: 45, perfect: 65, cd: 18, failCd: 4, dur: 1.15, zoneW: 0.28, perfectW: 0.08 },
@@ -54940,18 +54966,20 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     roundsToWin: 2,
     buffer: 0.2,
   };
-  const DOMAIN_TIME = { duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time };
-  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk };
+  const DOMAIN_TIME = { duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time,
+    todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time };
+  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk, judge: T.judge };
   const LEVELS = {
     easy:   { react: 0.34, aimErr: 0.16, dodge: 0.12, techRate: 0.35, rctOk: 0.5, punchRate: 0.5, lead: 0,   domainRate: 0.03, counter: 0.15, strafe: 0.3, heavy: 0.08, bf: 0.05 },
     normal: { react: 0.20, aimErr: 0.07, dodge: 0.40, techRate: 0.60, rctOk: 0.8, punchRate: 0.8, lead: 0.6, domainRate: 0.06, counter: 0.45, strafe: 0.55, heavy: 0.18, bf: 0.3 },
     hard:   { react: 0.11, aimErr: 0.025, dodge: 0.75, techRate: 0.85, rctOk: 0.93, punchRate: 1, lead: 1,  domainRate: 0.10, counter: 0.80, strafe: 0.75, heavy: 0.28, bf: 0.7 },
   };
-  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120 };
+  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120, todo: 100, nanami: 95, choso: 330, higuruma: 110 };
   const BOOL_KEYS = ["jump", "dash", "punch", "heavy", "slash", "fire", "purple", "extra", "simple", "domain", "rct"];
   const CDS = ["dashCooldown", "punchCooldown", "heavyCooldown", "slashCooldown", "fireCooldown", "purpleCooldown", "extraCooldown", "simpleCooldown", "rctCooldown", "domainCooldown"];
   const TIMERS = ["dashTime", "rushTime", "attackTime", "cursedTime", "slashTime", "hurtTime", "stunTime", "staggerTime",
-    "invincibleTime", "simpleTime", "copyTime", "jackpotTime", "loveHitCooldown", "blinkTime", "bfTime", "speechTime", "focusTime", "soulTime"];
+    "invincibleTime", "simpleTime", "copyTime", "jackpotTime", "loveHitCooldown", "blinkTime", "bfTime", "speechTime", "focusTime", "soulTime",
+    "clapTime", "ratioMark", "overtimeTime", "counterTime", "scaleTime", "swordTime", "confiscTime"];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const fin = (v) => typeof v === "number" && Number.isFinite(v);
   const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
@@ -55003,7 +55031,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         loveAimY: 0, loveAimZ: 0, loveHitCooldown: 0, simpleCooldown: 0, simpleTime: 0, burnout: false, rct: null,
         rctCooldown: 0, domainCooldown: T.domain.startCd, dashTime: 0, attackTime: 0, cursedTime: 0, slashTime: 0, hurtTime: 0, stunTime: 0, stunX: 0,
         stunY: 0, stunZ: 0, staggerTime: 0, invincibleTime: 0, heavyTime: 0, slamming: false, combo: 0, blinkTime: 0, bfTime: 0, speechTime: 0,
-        awak: 0, awakTime: 0, focusTime: 0, soulTime: 0, soulBy: -1, shadowTime: 0, target: -1, dead: false };
+        awak: 0, awakTime: 0, focusTime: 0, soulTime: 0, soulBy: -1, shadowTime: 0, target: -1, dead: false,
+        clapTime: 0, ratioMark: 0, overtimeTime: 0, counterTime: 0, scaleTime: 0, swordTime: 0, confiscTime: 0, verdict: null };
     }
     for (let i = 0; i < N; i += 1) {
       const f = roster[i], s = spawnPos(i);
@@ -55106,11 +55135,22 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         t.copyTime = 0;
         emit({ type: "copyCaptured", player: ti, technique: o.technique, x: t.x, y: t.y - 60, z: t.z });
       }
-      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow"].includes(o.technique);
+      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow", "ratio", "suplex", "gavel", "sword"].includes(o.technique);
+      // Nanami's counter stance: a melee hit is parried and answered
+      if (t.counterTime > 0 && melee && ai >= 0 && ai !== ti && alive(P[ai])) {
+        t.counterTime = 0; t.extraCooldown = T.counter.hitCd;
+        const a = P[ai];
+        a.stunTime = Math.max(a.stunTime, T.counter.stun); a.stunX = a.x; a.stunY = a.y; a.stunZ = a.z; a.vx = a.vy = a.vz = 0;
+        a.heavyTime = 0; a.rushTime = 0; a.dashTime = 0; aux[ai].strikeTime = 0; aux[ai].barrage = 0; aux[ai].slam = false; a.slamming = false;
+        emit(ev("counterHit", ti, a.x, a.y - 60, a.z, { target: ai }));
+        hurt(ai, T.counter.dmg, ti, Object.assign({ technique: "counter", unblockable: true, stagger: 0.3 }, knock(t, ai, 300, -200)));
+        return -1;
+      }
       if (t.classId === "gojo" && melee && !ownsDomain(ai)) amount *= t.awakTime > 0 ? T.infinity.awakMelee : T.infinity.melee;
       // Mahito reshapes his soul: hard to hurt, except for Itadori who strikes the soul
       if (t.classId === "mahito" && ai >= 0 && ai !== ti) amount *= P[ai].classId === "itadori" ? T.mahito.soulMul : T.mahito.armor;
       if (ai >= 0 && ai !== ti && P[ai].awakTime > 0) amount *= T.awak.dmg;
+      if (ai >= 0 && ai !== ti && P[ai].overtimeTime > 0) amount *= T.overtime.dmg;
       amount = Math.round(amount * 10) / 10;
       t.health = Math.max(0, Math.round((t.health - amount) * 10) / 10);
       if (o.fx !== "none") {
@@ -55422,6 +55462,122 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         const pr = spawn(i, "isomer", { speed: T.isomer.speed, radius: T.isomer.radius, dmg: T.isomer.dmg, life: T.isomer.life, technique: "isomer", knock: T.isomer.knock, home: T.home.isomer });
         emit(ev("isomerLaunch", i, pr.x, pr.y, pr.z));
       },
+      // ----- Todo -----
+      swap(i) {
+        const p = P[i], ti = targetOf(i);
+        if (ti < 0 || horiz(p, P[ti]) > T.swap.range) { emit(ev("clap", i, p.x, p.y - 80, p.z, { miss: true })); return false; }
+        const t = P[ti];
+        if (t.dashTime > 0 || t.invincibleTime > 0 || t.grabbedBy !== null) { emit(ev("clap", i, p.x, p.y - 80, p.z, { miss: true })); return false; }
+        const fx = p.x, fy = p.y, fz = p.z;
+        p.x = t.x; p.y = t.y; p.z = t.z; t.x = fx; t.y = fy; t.z = fz;
+        if (t.stunTime > 0) { t.stunX = t.x; t.stunY = t.y; t.stunZ = t.z; }
+        p.vx = p.vz = 0; t.vx = t.vz = 0;
+        const [dx, dz] = hdir(p, t);
+        p.aimX = dx; p.aimZ = dz; p.aimY = 0; aux[i].input.aimX = dx; aux[i].input.aimZ = dz; aux[i].input.aimY = 0;
+        t.staggerTime = Math.max(t.staggerTime, T.swap.stagger); t.fireCharge = 0;
+        hurt(ti, T.swap.dmg, i, { technique: "swap", fx: "none", unblockable: true });
+        p.invincibleTime = T.swap.iframes;
+        aux[i].combo = 2; aux[i].comboT = 0; aux[i].lastHitT = 0; // a swap opens a Black Flash window
+        emit(ev("clap", i, fx, fy - 80, fz, { swap: true, tx: p.x, ty: p.y - 80, tz: p.z, target: ti }));
+        return true;
+      },
+      rock(i) {
+        const p = P[i];
+        p.slashTime = 0.24;
+        const pr = spawn(i, "rock", { speed: T.rock.speed, radius: T.rock.radius, dmg: T.rock.dmg, life: T.rock.life, technique: "rock", knock: T.rock.knock, stagger: T.rock.stagger, home: 0.8 });
+        emit(ev("rockThrow", i, pr.x, pr.y, pr.z));
+      },
+      suplex(i) {
+        const p = P[i];
+        p.attackTime = 0.3;
+        const ti = enemyNear(i, p.x + p.aimX * 60, p.y - 70, p.z + p.aimZ * 60, T.suplex.reach, (t) => t.dashTime <= 0 && t.invincibleTime <= 0 && t.grabbedBy === null);
+        if (ti < 0) { emit(ev("suplex", i, p.x + p.aimX * 60, p.y - 70, p.z + p.aimZ * 60, { miss: true })); return false; }
+        const t = P[ti];
+        emit(ev("suplex", i, t.x, t.y - 60, t.z));
+        hurt(ti, T.suplex.dmg, i, { technique: "suplex", unblockable: true, stagger: 0.5, kx: -p.aimX * 200, kz: -p.aimZ * 200, ky: T.suplex.launch });
+        return true;
+      },
+      clap(i) {
+        const p = P[i];
+        p.clapTime = T.clap.window;
+        emit(ev("clap", i, p.x, p.y - 80, p.z, { reflect: true }));
+      },
+      // ----- Nanami -----
+      ratio(i) {
+        const p = P[i];
+        p.attackTime = 0.24; p.slashTime = 0.2;
+        const hx = p.x + p.aimX * T.ratio.reach, hy = p.y - 78 + p.aimY * T.ratio.reach, hz = p.z + p.aimZ * T.ratio.reach;
+        const ti = enemyNear(i, hx, hy, hz, T.ratio.radius);
+        if (ti < 0) {
+          emit(ev("ratio", i, hx, hy, hz, { aimX: p.aimX, aimY: p.aimY, aimZ: p.aimZ }));
+          const r = enemyRika(i, hx, hy, hz, T.ratio.radius + 30); if (r) hurtRika(r, T.ratio.dmg * 1.5, i);
+          return false;
+        }
+        const t = P[ti], crit = t.ratioMark > 0 || p.overtimeTime > 0;
+        emit(ev("ratio", i, hx, hy, hz, { aimX: p.aimX, aimY: p.aimY, aimZ: p.aimZ, crit, target: ti }));
+        const res = hurt(ti, T.ratio.dmg * (crit ? T.ratio.crit : 1), i, Object.assign({ technique: "ratio", x: hx, y: hy, z: hz, stagger: crit ? 0.45 : 0.25 }, knock(p, ti, crit ? 520 : 150, crit ? -300 : -60)));
+        if (res > 0) t.ratioMark = crit ? 0 : T.ratio.mark;
+        return true;
+      },
+      collapse(i) {
+        const [tx, , tz] = aimPoint(i, T.collapse.maxDist);
+        aux[i].areas.push({ kind: "collapse", t: T.collapse.delay, x: tx, z: tz, r: T.collapse.r, dmg: T.collapse.dmg, up: T.collapse.launch, power: 200 });
+        emit(ev("collapseWarn", i, tx, GROUND, tz, { r: T.collapse.r, delay: T.collapse.delay }));
+      },
+      // ----- Choso -----
+      blood(i) {
+        const p = P[i];
+        p.slashTime = 0.3;
+        const pr = spawn(i, "blood", { speed: T.blood.speed, radius: T.blood.radius, dmg: T.blood.dmg, life: T.blood.life, technique: "blood", pierce: true, knock: 250, home: 1.2 });
+        p.health = Math.max(1, p.health - T.blood.self);
+        emit(ev("bloodShot", i, pr.x, pr.y, pr.z, { aimX: p.aimX, aimY: p.aimY, aimZ: p.aimZ }));
+      },
+      discs(i) {
+        const p = P[i];
+        p.slashTime = 0.26;
+        const yaw = Math.atan2(p.aimZ, p.aimX), h = Math.hypot(p.aimX, p.aimZ) || 1;
+        for (let k = 0; k < T.disc.n; k += 1) {
+          const off = (k - (T.disc.n - 1) / 2) * T.disc.spread;
+          spawn(i, "disc", { dirX: Math.cos(yaw + off) * h, dirY: p.aimY, dirZ: Math.sin(yaw + off) * h, speed: T.disc.speed, radius: T.disc.radius, dmg: T.disc.dmg, life: T.disc.life, technique: "disc", knock: 120, home: 2.2 });
+        }
+        emit(ev("discLaunch", i, p.x + p.aimX * 50, p.y - 80, p.z + p.aimZ * 50));
+      },
+      supernova(i) {
+        const p = P[i], ti = targetOf(i);
+        let tx, tz;
+        if (ti >= 0 && horiz(p, P[ti]) < T.supernova.maxDist) { tx = P[ti].x; tz = P[ti].z; } else { const a = aimPoint(i, T.supernova.maxDist); tx = a[0]; tz = a[2]; }
+        aux[i].areas.push({ kind: "supernova", t: T.supernova.delay, x: tx, z: tz, r: T.supernova.r, dmg: T.supernova.dmg, up: -350, power: 380, high: true });
+        emit(ev("supernovaWarn", i, tx, GROUND, tz, { r: T.supernova.r, delay: T.supernova.delay }));
+      },
+      // ----- Higuruma -----
+      gavel(i) {
+        const p = P[i];
+        p.attackTime = 0.26;
+        return meleeHit(i, T.gavel.reach, T.gavel.radius, T.gavel.dmg, { technique: "gavel", stagger: 0.35, power: T.gavel.knock, up: -180 }, "gavel") >= 0;
+      },
+      gavelThrow(i) {
+        const p = P[i];
+        p.slashTime = 0.24;
+        const pr = spawn(i, "gavel", { speed: T.gavelThrow.speed, radius: T.gavelThrow.radius, dmg: T.gavelThrow.dmg, life: T.gavelThrow.life, technique: "gavelThrow", knock: T.gavelThrow.knock, stagger: 0.3, home: 1.0 });
+        emit(ev("gavelThrow", i, pr.x, pr.y, pr.z));
+      },
+      sword(i) {
+        const p = P[i];
+        p.attackTime = 0.3; p.slashTime = 0.3;
+        meleeHit(i, T.sword.reach, T.sword.radius, T.sword.dmg, { technique: "sword", stagger: 0.5, power: 650, up: -260 }, "execSword");
+      },
+      objection(i) {
+        const p = P[i];
+        p.cursedTime = 0.35;
+        emit(ev("objection", i, p.x, p.y - 60, p.z, { r: T.objection.r }));
+        for (const j of enemies(i)) {
+          const t = P[j];
+          if (horiz(p, t) > T.objection.r || Math.abs(t.y - p.y) > 160) continue;
+          t.fireCharge = 0; t.purpleCharge = 0; if (t.loveStage && t.loveStage !== "beam") t.loveStage = null;
+          hurt(j, T.objection.dmg, i, Object.assign({ technique: "objection", stagger: 0.3 }, knock(p, j, T.objection.knock, -250)));
+          if (G.phase !== "fighting") return;
+        }
+      },
     };
     // one melee strike in front of i: returns the enemy hit (or -1); minions in reach take the hit otherwise
     function meleeHit(i, reach, radius, dmg, o, evName) {
@@ -55484,6 +55640,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         return true;
       }
       if (p.simpleTime > 0 || p.fireCharge > 0) return false;
+      // Higuruma's verdict: techniques confiscated
+      if (p.confiscTime > 0) {
+        if (a.burnoutNag <= 0) { emit({ type: "confiscated", player: i, left: Math.ceil(p.confiscTime) }); a.burnoutNag = 2; }
+        return true;
+      }
       const ownDomain = ownsDomain(i);
       const jackpot = p.jackpotTime > 0;
       switch (p.classId) {
@@ -55557,6 +55718,38 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           if (key === "R" && p.purpleCooldown <= 0) { TECH.blade(i); p.purpleCooldown = T.blade.cd; return true; }
           if (key === "X" && p.extraCooldown <= 0) { TECH.isomer(i); p.extraCooldown = T.isomer.cd; return true; }
           break;
+        case "todo":
+          if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.swap(i) ? T.swap.cd : T.swap.missCd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.rock(i); p.fireCooldown = T.rock.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { p.purpleCooldown = TECH.suplex(i) ? T.suplex.cd : T.suplex.missCd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) { TECH.clap(i); p.extraCooldown = T.clap.cd; return true; }
+          break;
+        case "nanami":
+          if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.ratio(i) ? T.ratio.cd : T.ratio.missCd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.collapse(i); p.fireCooldown = T.collapse.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) {
+            if (G.roundClock < T.overtime.after) { if (a.burnoutNag <= 0) { emit({ type: "overtimeLocked", player: i, left: Math.ceil(T.overtime.after - G.roundClock) }); a.burnoutNag = 1.5; } return true; }
+            p.overtimeTime = T.overtime.time; p.purpleCooldown = T.overtime.cd;
+            emit(ev("overtime", i, p.x, p.y - 70, p.z));
+            return true;
+          }
+          if (key === "X" && p.extraCooldown <= 0) { p.counterTime = T.counter.time; p.extraCooldown = T.counter.cd; p.vx *= 0.2; p.vz *= 0.2; emit(ev("counterStance", i, p.x, p.y - 70, p.z)); return true; }
+          break;
+        case "choso":
+          if (key === "E" && p.slashCooldown <= 0) { TECH.blood(i); p.slashCooldown = T.blood.cd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.discs(i); p.fireCooldown = T.disc.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { TECH.supernova(i); p.purpleCooldown = T.supernova.cd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) { p.scaleTime = T.scale.time; p.extraCooldown = T.scale.cd; emit(ev("redScale", i, p.x, p.y - 70, p.z)); return true; }
+          break;
+        case "higuruma":
+          if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.gavel(i) ? T.gavel.cd : T.gavel.missCd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.gavelThrow(i); p.fireCooldown = T.gavelThrow.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0 && !myMinions(i, "judge").length) { summonMinion(i, "judge", 1); p.purpleCooldown = T.judge.cd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) {
+            if (p.swordTime > 0) { TECH.sword(i); p.extraCooldown = T.sword.cd; } else { TECH.objection(i); p.extraCooldown = T.objection.cd; }
+            return true;
+          }
+          break;
       }
       return false;
     }
@@ -55575,7 +55768,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const hx = p.x + p.aimX * reach, hy = p.y - 78 + p.aimY * reach, hz = p.z + p.aimZ * reach;
       p.vx += p.aimX * (step === 2 ? 220 : 120); p.vz += p.aimZ * (step === 2 ? 220 : 120); // step in so combos keep contact
       emit(ev("punch", i, hx, hy, hz, { aimX: p.aimX, aimY: p.aimY, aimZ: p.aimZ, step }));
-      const dmg = T.combo.dmg[step] * (yuta ? T.combo.yutaMul : 1) * (p.jackpotTime > 0 ? 1.3 : 1) * (p.focusTime > 0 ? T.focus.punch : 1);
+      const dmg = T.combo.dmg[step] * (yuta ? T.combo.yutaMul : 1) * (p.jackpotTime > 0 ? 1.3 : 1) * (p.focusTime > 0 ? T.focus.punch : 1) * (p.scaleTime > 0 ? T.scale.punch : 1) * (p.classId === "todo" ? T.swap.punch : 1);
       const ti = enemyNear(i, hx, hy, hz, T.combo.radius);
       if (ti >= 0) {
         const res = hurt(ti, dmg, i, Object.assign({ x: hx, y: hy, z: hz, src: "punch", stagger: step === 2 ? 0.32 : T.stagger }, knock(p, ti, T.combo.knock[step], T.combo.up[step])));
@@ -55672,7 +55865,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     const refineOf = (i) => T.domain.refine[P[i].classId] || 0;
     function tryDomain(i) {
       const p = P[i];
-      if (p.domainCooldown > 0 || p.burnout || p.rct || !alive(p) || p.grabbedBy !== null || p.stunTime > 0 || voidStunned(i)) return false;
+      if (p.domainCooldown > 0 || p.burnout || p.confiscTime > 0 || p.rct || !alive(p) || p.grabbedBy !== null || p.stunTime > 0 || voidStunned(i)) return false;
       if (!enemies(i).length) return false;
       const d = G.domain;
       const cast = () => ({ player: i, elapsed: 0, impacted: false });
@@ -55835,6 +56028,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (p.awakTime > 0) { p.awakTime = Math.max(0, p.awakTime - dt); if (p.awakTime <= 0) { p.awak = 0; emit({ type: "awakenEnd", player: i }); } }
       if (p.jackpotTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.gamble.regen * dt);
       a.calm += dt;
+      if (p.scaleTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.scale.regen * dt);
       if (p.classId === "mahito" && alive(p) && a.calm > T.mahito.regenDelay && p.health < p.maxHealth) p.health = Math.min(p.maxHealth, p.health + T.mahito.regen * dt);
     }
     function setAim(p, inp) { p.aimX = inp.aimX; p.aimY = inp.aimY; p.aimZ = inp.aimZ; p.aim = Math.atan2(p.aimZ, p.aimX); }
@@ -55893,7 +56087,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       let mx = 0, mz = 0;
       if (!isDisabled(i) && !isBusy(i) && p.staggerTime <= 0) { mx = inp.moveX; mz = inp.moveZ; }
       const speed = T.speed[p.classId] * (p.fireCharge > 0 ? 0.55 : 1) * (p.simpleTime > 0 ? T.simple.speedScale : 1) * (p.awakTime > 0 ? T.awak.speed : 1)
-        * (p.soulTime > 0 ? T.touch.slow : 1) * (p.shadowTime > 0 ? T.shadow.speed : 1) * (p.classId === "megumi" && ownsDomain(i) ? T.garden.speed : 1);
+        * (p.soulTime > 0 ? T.touch.slow : 1) * (p.shadowTime > 0 ? T.shadow.speed : 1) * (p.classId === "megumi" && ownsDomain(i) ? T.garden.speed : 1)
+        * (p.scaleTime > 0 ? T.scale.speed : 1) * (p.overtimeTime > 0 ? T.overtime.speed : 1);
       const accel = Math.min(1, (!alive(p) ? 4 : p.hurtTime > 0 ? 5 : p.onGround ? 18 : 8) * dt);
       p.vx += (mx * speed - p.vx) * accel;
       p.vz += (mz * speed - p.vz) * accel;
@@ -55943,7 +56138,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
             emit(ev(ar.kind + "Hit", i, ar.x, GROUND, ar.z, { r: ar.r }));
             for (const j of enemies(i)) {
               const t = P[j];
-              if (Math.hypot(t.x - ar.x, t.z - ar.z) > ar.r || t.y < GROUND - 220) continue;
+              if (Math.hypot(t.x - ar.x, t.z - ar.z) > ar.r || t.y < GROUND - (ar.high ? 420 : 220)) continue;
               const [kx, kz] = hdir({ x: ar.x, z: ar.z }, t);
               hurt(j, ar.dmg, i, { technique: ar.kind, kx: kx * ar.power, kz: kz * ar.power, ky: ar.up, stagger: 0.35 });
               if (G.phase !== "fighting") return;
@@ -56147,6 +56342,16 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           continue;
         }
         if (voidStunned(pr.owner)) continue;
+        if (!pr.sureHit && pr.type !== "purple" && pr.type !== "meteor") {
+          const cj = P.findIndex((q) => q.clapTime > 0 && q.team !== pr.team && alive(q) && Math.hypot(q.x - pr.x, (q.y - 70) - pr.y, q.z - pr.z) < T.clap.r);
+          if (cj >= 0) {
+            const from = pr.owner;
+            pr.owner = cj; pr.team = P[cj].team; pr.vx = -pr.vx; pr.vy = -pr.vy; pr.vz = -pr.vz; pr.hitIds = []; pr.life = Math.max(pr.life, 0.8);
+            pr.target = isEnemy(cj, from) ? from : targetOf(cj); pr.home = Math.max(pr.home, 1.5); pr.damage *= 1.1;
+            emit(ev("reflect", cj, pr.x, pr.y, pr.z));
+            continue;
+          }
+        }
         steer(pr, dt);
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
         if (Math.hypot(pr.x - CX, pr.z - CZ) > RADIUS + 400 || pr.y < -150) { remove(); continue; }
@@ -56195,7 +56400,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         }
       }
     }
-    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every };
+    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every, todo: T.boogie.every, nanami: T.office.every, choso: T.bloodDomain.every, higuruma: 0.25 };
     function makeActive(owners, time, visualTime) {
       const nd = makeDomain("active", owners[0]);
       nd.owners = owners.slice(); nd.time = time; nd.visualTime = visualTime;
@@ -56243,6 +56448,33 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         }
       } else if (cls === "jogo") {
         sureHitAll(ow, T.coffin.dmg, "lavaStrike");
+      } else if (cls === "todo") {
+        sureHitAll(ow, T.boogie.dmg, "boogieStrike", { stagger: 0.2 });
+      } else if (cls === "nanami") {
+        sureHitAll(ow, T.office.dmg, "officeStrike", { stagger: 0.25 });
+      } else if (cls === "choso") {
+        sureHitAll(ow, T.bloodDomain.dmg, "bloodStrike");
+      } else if (cls === "higuruma") {
+        if (d.ages[ow] < T.trial.verdictAt) return;
+        // the verdict: no damage, but a sentence for every defendant outside a simple domain
+        const me = P[ow];
+        let judged = 0;
+        for (const oi of enemies(ow)) {
+          const t = P[oi];
+          if (t.simpleTime > 0) continue;
+          judged += 1;
+          const roll = rand();
+          let verdict;
+          if (roll < T.trial.death) { verdict = "death"; me.swordTime = T.sword.time; me.extraCooldown = 0; }
+          else if (roll < T.trial.death + T.trial.guilty) { verdict = "confiscate"; t.confiscTime = T.trial.confiscate; t.fireCharge = 0; t.purpleCharge = 0; if (t.loveStage) t.loveStage = null; t.copiedTechnique = null; }
+          else verdict = "innocent";
+          t.verdict = verdict;
+          emit(ev("verdict", ow, t.x, t.y - 60, t.z, { target: oi, verdict }));
+        }
+        if (!judged) return;
+        // the trial is over: Higuruma leaves his domain without burnout
+        d.owners = d.owners.filter((o) => o !== ow);
+        if (!d.owners.length) G.domain = null; else d.owner = d.owners[0];
       } else if (cls === "mahito") {
         if (!sureHitAll(ow, T.perfection.dmg, "soulStrike")) return;
         if (!d.burst[ow] && d.ages[ow] >= T.perfection.burstAt) {
@@ -56489,6 +56721,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam");
       const door = foes.some((j) => { const dp = aux[j].doorPending; return (dp && Math.hypot(dp.x - p.x, dp.z - p.z) < T.door.hitR + 40) || aux[j].areas.some((ar) => ar.r && Math.hypot(ar.x - p.x, ar.z - p.z) < ar.r + 40); });
       const heavyIncoming = foes.some((j) => P[j].heavyTime > 0 && horiz(p, P[j]) < 130);
+      if (p.classId === "todo" && threat && p.extraCooldown <= 0 && !p.burnout && p.confiscTime <= 0 && rand() < L.dodge) { press("extra"); return; }
+      const meleeIncoming = foes.some((j) => horiz(p, P[j]) < 140 && (P[j].heavyTime > 0 || P[j].attackTime > 0.1 || aux[j].barrage > 0 || aux[j].strikeTime > 0 || P[j].rushTime > 0));
+      if (p.classId === "nanami" && meleeIncoming && p.extraCooldown <= 0 && !p.burnout && p.confiscTime <= 0 && rand() < L.dodge) { press("extra"); b.mf = b.ms = 0; return; }
       if ((threat || blue || lovebeam || door || heavyIncoming) && rand() < L.dodge) {
         if (blue) { const [ux, uz] = hdir(blue, p); const [fx, fz] = hdir(p, o); b.mf = ux * fx + uz * fz; b.ms = ux * -fz + uz * fx; }
         else { b.strafeSign = rand() < 0.5 ? 1 : -1; b.mf = heavyIncoming ? -1 : 0; b.ms = b.strafeSign; }
@@ -56499,7 +56734,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (p.classId === "yuta" && myRika(i)) pref = 130;
       if (p.jackpotTime > 0) pref = 110;
       if ((ownsDomain(i) && p.classId === "gojo") || o.stunTime > 0 || o.grabbedBy !== null) pref = 70;
-      if (p.focusTime > 0) pref = 70;
+      if (p.focusTime > 0 || p.swordTime > 0 || p.scaleTime > 0 || p.overtimeTime > 0) pref = 80;
       if (p.burnout) pref = p.rctCooldown <= 0 ? 380 : 80;
       if (p.fireCharge > 0 || p.purpleCharge > 0) pref = 420;
       if (p.awakTime > 0) pref = Math.min(pref, 160);
@@ -56566,6 +56801,29 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           else if (p.fireCooldown <= 0 && dist < 650 && o.onGround) press("fire");
           else if (p.purpleCooldown <= 0 && dist > 200 && dist < 850 && (o.stunTime > 0 || voidStunned(o.index) || rand() < 0.4)) press("purple");
           break;
+        case "todo":
+          if (p.purpleCooldown <= 0 && dist < 120) press("purple");
+          else if (p.slashCooldown <= 0 && dist > 200 && dist < 700) press("slash");
+          else if (p.fireCooldown <= 0 && dist > 150 && dist < 800) press("fire");
+          break;
+        case "nanami":
+          if (p.purpleCooldown <= 0 && G.roundClock >= T.overtime.after && dist < 400) press("purple");
+          else if (p.slashCooldown <= 0 && dist < 120) press("slash");
+          else if (p.fireCooldown <= 0 && dist < 600 && o.onGround) press("fire");
+          break;
+        case "choso":
+          if (p.slashCooldown <= 0 && dist < 900 && level && p.health > 25) press("slash");
+          else if (p.purpleCooldown <= 0 && dist < 650) press("purple");
+          else if (p.fireCooldown <= 0 && dist < 800) press("fire");
+          else if (p.extraCooldown <= 0 && (dist < 200 || p.health < p.maxHealth * 0.5)) press("extra");
+          break;
+        case "higuruma":
+          if (p.extraCooldown <= 0 && p.swordTime > 0 && dist < 165) press("extra");
+          else if (p.purpleCooldown <= 0 && !myMinions(i, "judge").length && dist < 800) press("purple");
+          else if (p.slashCooldown <= 0 && dist < 135) press("slash");
+          else if (p.extraCooldown <= 0 && p.swordTime <= 0 && dist < 160) press("extra");
+          else if (p.fireCooldown <= 0 && dist > 140 && dist < 750 && level) press("fire");
+          break;
         case "mahito":
           if (p.slashCooldown <= 0 && dist < 115) press("slash");
           else if (p.purpleCooldown <= 0 && dist < 175) press("purple");
@@ -56601,6 +56859,273 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   root.StickSim = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+// Stick-Clash — "Księga Technik": an in-game book with every general mechanic and every fighter's full kit.
+// All numbers are read from StickSim.TUNING, so the book always matches the real rules.
+(() => {
+  "use strict";
+  const T = window.StickSim.TUNING;
+  const n = (v, d = 1) => { const r = Math.round(v * 10 ** d) / 10 ** d; return String(r).replace(".", ","); };
+  const pct = (v) => Math.round(v * 100) + "%";
+  const s = (v) => n(v) + " s";
+  const k = (key) => `<kbd>${key}</kbd>`;
+
+  const CLASSES = [
+    { id: "duelist", name: "SUKUNA", color: "#ff2b3d", role: "Dystans i chwyt — króluje na średnim dystansie",
+      passive: "Brak pasywki — za to najlepsza kontrola pola: szybkie cięcia na dystans i chwyt, z którego nie da się uciec.",
+      skills: [
+        ["E", "Dismantle", `Cięcie-pocisk lekko naprowadzane na cel: <b>${n(T.slash.dmg)}</b> obrażeń, odrzut. Odnowienie ${s(T.slash.cd)}.`],
+        ["Q", "Fuga (ognista strzała)", `Ładowanie ${s(T.fireCharge)} (poruszasz się wolniej — 55%), potem strzała: <b>${n(T.fire.dmg)}</b> obrażeń + wybuch ${n(T.fire.splash)} w promieniu ${T.fire.splashR}. Ogłuszenie przerywa ładowanie (odnowienie 5 s). Odnowienie ${s(T.fire.cd)}.`],
+        ["R", "Cleave", `Chwyta wroga w zasięgu ${T.cleave.range} i tnie przez ${s(T.cleave.time)}: ${n(T.cleave.dmg)} co ${s(T.cleave.pulse)} (≈${Math.round(T.cleave.dmg * T.cleave.time / T.cleave.pulse)} obrażeń, nie do zablokowania). Na przywołańca: 40 obrażeń. Trafienie: odnowienie ${s(T.cleave.cd)}, pudło: ${s(T.cleave.missCd)}.`],
+        ["X", "Sieć cięć", `${T.web.n} cięć wachlarzem po <b>${n(T.web.dmg)}</b>. Odnowienie ${s(T.web.cd)}.`],
+        ["F", "Malevolent Shrine", `Domena na ${s(T.shrine.time)}: co ${s(T.shrine.every)} każdy wróg poza Simple Domain dostaje <b>${n(T.shrine.dmg)}</b> (pewne trafienie). Tnie też przywołańce. Wyrafinowanie ${T.domain.refine.duelist}.`],
+      ] },
+    { id: "gojo", name: "GOJO", color: "#7fd7ff", role: "Kontrola przestrzeni i ogromne obrażenia z daleka",
+      passive: `<b>Nieskończoność</b>: ciosy wręcz zadają mu tylko ${pct(T.infinity.melee)} obrażeń (${pct(T.infinity.awakMelee)} po przebudzeniu). Nie działa, gdy atakujący jest właścicielem aktywnej domeny.`,
+      skills: [
+        ["E", "Blue", `Punkt przyciągania w miejscu celowania (${T.blue.minDist}–${T.blue.maxDist}): przez ${s(T.blue.life)} ściąga wrogów w promieniu ${T.blue.pullR}, a blisko środka zadaje <b>${n(T.blue.dmg)}</b> co ${s(T.blue.tick)}. Odnowienie ${s(T.blue.cd)}.`],
+        ["Q", "Red", `Szybki pocisk: <b>${n(T.red.dmg)}</b> obrażeń i bardzo mocne odrzucenie. Odnowienie ${s(T.red.cd)}.`],
+        ["R", "Hollow Purple", `${s(T.purpleCharge)} ładowania w miejscu, potem ogromna kula: <b>${n(T.purple.dmg)}</b>, przebija wszystkich, niszczy wrogie pociski i przywołańce. Przerwane: odnowienie ${s(T.purple.failCd)}. Odnowienie ${s(T.purple.cd)}.`],
+        ["X", "Teleport", `Przenosi za plecy celu (do ${T.blink.maxDist}) z ${s(T.blink.iframes)} nietykalności; następny cios to od razu finisher combo. Bez celu: skok o ${T.blink.forward} do przodu. Odnowienie ${s(T.blink.cd)}.`],
+        ["F", "Unlimited Void", `Domena na ${s(T.void.time)}: każdy wróg poza Simple Domain jest <b>całkowicie sparaliżowany</b> — razem z jego pociskami i przywołańcami. Wyrafinowanie ${T.domain.refine.gojo}.`],
+      ] },
+    { id: "yuta", name: "YUTA", color: "#c89cff", role: "Kopiowanie technik i potężna Rika",
+      passive: `Walczy kataną: ciosy combo mają zasięg ${T.combo.yutaReach} (zamiast ${T.combo.reach}) i zadają ×${n(T.combo.yutaMul)} obrażeń.`,
+      skills: [
+        ["E", "Kopia", `Aura na ${s(T.copy.aura)}: pierwsza wroga technika, która go trafi, zadaje tylko ${pct(T.copy.absorb)} i zostaje skopiowana. Kolejne E używa kopii z mocą ${pct(T.copy.scale)} (odnowienie ${s(T.copy.useCd)}). Aura: odnowienie ${s(T.copy.cd)}.`],
+        ["Q", "Rika", `Przyzywa Rikę: ${T.rika.hp} HP, ${s(T.rika.life)}, atakuje za <b>${n(T.rika.dmg)}</b> co ${s(T.rika.every)}. Gdy zniknie lub zginie — odnowienie ${s(T.rika.cd)}.`],
+        ["R", "Promień miłości", `Wymaga Riki. ${s(T.love.gather)} + ${s(T.love.charge)} ładowania, potem promień na ${s(T.love.beam)}: <b>${n(T.love.dmg)}</b> co ${s(T.love.tick)} (do ${Math.round(T.love.dmg * T.love.beam / T.love.tick)}), długość ${T.love.length}. Rika znika. Przerwany: ${s(T.love.failCd)}. Odnowienie ${s(T.love.cd)}.`],
+        ["X", "Przeklęta mowa", `Stożek przed sobą do ${T.speech.range}: ogłusza na ${s(T.speech.stun)} i zadaje ${n(T.speech.dmg)}. Kosztuje ${T.speech.self} HP. Odnowienie ${s(T.speech.cd)}.`],
+        ["F", "Authentic Mutual Love", `Domena na ${s(T.swords.time)}: co ${s(T.swords.every)} miecz leci w losowego wroga (<b>${n(T.swords.dmg)}</b>, Simple Domain go zatrzymuje). W domenie skopiowana technika nie znika (odnowienie 1,5 s). Wyrafinowanie ${T.domain.refine.yuta}.`],
+      ] },
+    { id: "hakari", name: "HAKARI", color: "#70ff99", role: "Hazardzista — jackpot zmienia go w potwora",
+      passive: `Najszybszy z bazowych wojowników (${T.speed.hakari}). Podczas <b>JACKPOTA</b> (${s(T.gamble.jackpot)}): regeneracja ${T.gamble.regen} HP/s, ciosy ×1,3 i szybsze, zerowe odnowienia, a E i Q zmieniają się w Szarżę i Cios energii.`,
+      skills: [
+        ["E", "Drzwi / Szarża", `Drzwi: po ${s(T.door.delay)} zatrzaskują się w punkcie (do ${T.door.maxDist}): ogłuszenie ${s(T.door.stun)} + ${n(T.door.dmg)}. Odnowienie ${s(T.door.cd)} (pudło ${s(T.door.missCd)}). Jackpot — Szarża: <b>${n(T.rush.dmg)}</b>, odnowienie ${s(T.rush.cd)}.`],
+        ["Q", "Kule / Cios energii", `3 kule po <b>${n(T.ball.dmg)}</b>, odnowienie ${s(T.ball.cd)}. Jackpot — Cios energii: <b>${n(T.energy.dmg)}</b> z bliska, odnowienie ${s(T.energy.cd)}.`],
+        ["R", "Cursed Strike", `Doskok z ciosem: <b>${n(T.strike.dmg)}</b> i odrzut. Odnowienie ${s(T.strike.cd)}.`],
+        ["X", "Grad ciosów", `${T.barrage.hits} błyskawicznych ciosów po <b>${n(T.barrage.dmg)}</b>. Odnowienie ${s(T.barrage.cd)} (jackpot: ${s(T.barrage.jackCd)} i ×1,3).`],
+        ["F", "Idle Death Gamble", `Domena na ${s(T.gamble.time)} bez obrażeń: co ${s(T.gamble.every)} losowanie — ${pct(T.gamble.chance)} szans na JACKPOT (${pct(T.gamble.simpleChance)}, gdy wszyscy wrogowie są w Simple Domain). Jackpot kończy domenę <b>bez wypalenia</b>; brak jackpota = wypalenie. Wyrafinowanie ${T.domain.refine.hakari}.`],
+      ] },
+    { id: "itadori", name: "ITADORI", color: "#ff5030", role: "Mistrz walki wręcz i Black Flasha",
+      passive: `Najwięcej HP z bazowych (${T.hp.itadori}) i największa szybkość (${T.speed.itadori}). Okno Black Flasha ${s(T.yujiBfWindow)} zamiast ${s(T.blackFlash.window)}. Trafia duszę: Mahito dostaje od niego ${pct(T.mahito.soulMul)} obrażeń.`,
+      skills: [
+        ["E", "Divergent Fist", `Cios za <b>${n(T.divergent.dmg)}</b>, a po ${s(T.divergent.delay)} drugie uderzenie energii za <b>${n(T.divergent.dmg2)}</b> (nie do uniknięcia, jeśli cel jest blisko). Odnowienie ${s(T.divergent.cd)} (pudło ${s(T.divergent.missCd)}).`],
+        ["Q", "Manji Kick", `Szarża z kopnięciem: <b>${n(T.rush.dmg * T.kick.scale)}</b> i odrzut. Odnowienie ${s(T.kick.cd)}.`],
+        ["R", "Skupienie", `Na ${s(T.focus.time)}: ciosy ×${n(T.focus.punch)}, a następny ciężki cios to <b>pewny Black Flash</b>. Odnowienie ${s(T.focus.cd)}.`],
+        ["X", "Dismantle", `Cięcie pożyczone od Sukuny z mocą ${pct(T.yujiSlash.scale)} (≈${n(T.slash.dmg * T.yujiSlash.scale)}). Odnowienie ${s(T.yujiSlash.cd)}.`],
+        ["F", "Domena Itadoriego", `Domena na ${s(T.soulDomain.time)}: co ${s(T.soulDomain.every)} <b>${n(T.soulDomain.dmg)}</b> i zachwianie każdemu wrogowi; w niej każdy ciężki cios Itadoriego to Black Flash. Wyrafinowanie ${T.domain.refine.itadori}.`],
+      ] },
+    { id: "megumi", name: "MEGUMI", color: "#3a4cff", role: "Przywoływacz shikigami",
+      passive: "W swojej domenie porusza się szybciej. Shikigami odciągają uwagę i przyjmują ciosy za niego.",
+      skills: [
+        ["E", "Pies", `Boski pies: ${T.dog.hp} HP, ${s(T.dog.life)}, gryzie za <b>${n(T.dog.dmg)}</b> co ${s(T.dog.every)}. Jeden naraz. Odnowienie ${s(T.dog.cd)}.`],
+        ["Q", "Nue", `Ptak-pocisk: <b>${n(T.nue.dmg)}</b> i zachwianie ${s(T.nue.stagger)}. Odnowienie ${s(T.nue.cd)}.`],
+        ["R", "Max Elephant", `Po ${s(T.elephant.delay)} słoń spada w punkt (promień ${T.elephant.r}): <b>${n(T.elephant.dmg)}</b> i podrzut. Odnowienie ${s(T.elephant.cd)}.`],
+        ["X", "Cień", `Nurkuje w cień na ${s(T.shadow.time)} (nietykalny, szybszy ×${n(T.shadow.speed)}), potem wyskakuje: <b>${n(T.shadow.dmg)}</b> w promieniu ${T.shadow.r} i podrzut. Odnowienie ${s(T.shadow.cd)}.`],
+        ["F", "Chimera Shadow Garden", `Domena na ${s(T.garden.time)}: co ${s(T.garden.every)} cienie uderzają spod ziemi (<b>${n(T.garden.dmg)}</b> + podrzut); Megumi ×${n(T.garden.speed)} szybszy. Wyrafinowanie ${T.domain.refine.megumi}.`],
+      ] },
+    { id: "jogo", name: "JOGO", color: "#ff7a1a", role: "Artyleria ognia",
+      passive: "Bije z daleka — najlepiej trzymać wroga na dystansie wybuchem (X) i zasypywać go owadami.",
+      skills: [
+        ["E", "Owady", `${T.ember.n} płonące owady (naprowadzane) po <b>${n(T.ember.dmg)}</b>. Odnowienie ${s(T.ember.cd)}.`],
+        ["Q", "Wulkan", `Po ${s(T.volcano.delay)} erupcja pod celem (promień ${T.volcano.r}): <b>${n(T.volcano.dmg)}</b> i wysoki podrzut. Odnowienie ${s(T.volcano.cd)}.`],
+        ["R", "Maximum: Meteor", `${s(T.meteor.charge)} ładowania, potem meteor spada w przewidywane miejsce celu: <b>${n(T.meteor.dmg)}</b> + wybuch ${n(T.meteor.splash)} (promień ${T.meteor.splashR}). Odnowienie ${s(T.meteor.cd)}.`],
+        ["X", "Wybuch", `Fala ognia wokół siebie (promień ${T.nova.r}): <b>${n(T.nova.dmg)}</b> i mocne odrzucenie. Odnowienie ${s(T.nova.cd)}.`],
+        ["F", "Coffin of the Iron Mountain", `Domena na ${s(T.coffin.time)}: <b>${n(T.coffin.dmg)}</b> co ${s(T.coffin.every)} każdemu wrogowi. Wyrafinowanie ${T.domain.refine.jogo}.`],
+      ] },
+    { id: "mahito", name: "MAHITO", color: "#8fe6ff", role: "Przemiana duszy i przetrwanie",
+      passive: `Ciało z duszy: otrzymuje tylko ${pct(T.mahito.armor)} obrażeń (ale od Itadoriego ${pct(T.mahito.soulMul)}). Po ${s(T.mahito.regenDelay)} bez obrażeń regeneruje ${n(T.mahito.regen)} HP/s.`,
+      skills: [
+        ["E", "Dotyk duszy", `Cios za <b>${n(T.touch.dmg)}</b> + przemiana duszy na ${s(T.touch.soul)}: spowolnienie do ${pct(T.touch.slow)} i ${n(T.touch.soulDmg)} co ${s(T.touch.soulEvery)} (nie do uniknięcia). Odnowienie ${s(T.touch.cd)} (pudło ${s(T.touch.missCd)}).`],
+        ["Q", "Przemienieni", `${T.husk.n} przemienieni ludzie: po ${T.husk.hp} HP, ${s(T.husk.life)}, ${n(T.husk.dmg)} co ${s(T.husk.every)}. Odnowienie ${s(T.husk.cd)}.`],
+        ["R", "Ostrze", `Ręka zmienia się w ostrze — zasięg ${T.blade.reach}: <b>${n(T.blade.dmg)}</b> i odrzut. Odnowienie ${s(T.blade.cd)}.`],
+        ["X", "Izomer", `Pocisk z przemienionego ciała: <b>${n(T.isomer.dmg)}</b>. Odnowienie ${s(T.isomer.cd)}.`],
+        ["F", "Self-Embodiment of Perfection", `Domena na ${s(T.perfection.time)}: ${n(T.perfection.dmg)} co ${s(T.perfection.every)}, a po ${s(T.perfection.burstAt)} <b>TRANSFIGURACJA</b>: ${n(T.perfection.burst)} obrażeń i dotyk duszy każdemu wrogowi. Wyrafinowanie ${T.domain.refine.mahito}.`],
+      ] },
+    { id: "todo", name: "TODO", color: "#ffb84a", role: "NOWY · Zapaśnik z Boogie Woogie — zamiany miejsc i odbijanie",
+      passive: `Najwięcej HP w grze (${T.hp.todo}), szybki (${T.speed.todo}) i ma ogromne pięści: ciosy combo ×${n(T.swap.punch)}. Każda udana zamiana otwiera okno Black Flasha.`,
+      skills: [
+        ["E", "Boogie Woogie (zamiana)", `Klaśnięcie — zamienia się miejscami z celem (do ${T.swap.range}). Cel dostaje ${n(T.swap.dmg)} i jest zdezorientowany (zachwianie ${s(T.swap.stagger)}), Todo ma ${s(T.swap.iframes)} nietykalności, następny cios to finisher, a ciężki cios od razu po zamianie = <b>Black Flash</b>. Nie działa na wroga w uniku. Odnowienie ${s(T.swap.cd)} (pudło ${s(T.swap.missCd)}).`],
+        ["Q", "Rzut kamieniem", `Kamień-pocisk: <b>${n(T.rock.dmg)}</b> i zachwianie ${s(T.rock.stagger)}. Odnowienie ${s(T.rock.cd)}.`],
+        ["R", "Suplex", `Chwyt z bliska (zasięg ${T.suplex.reach}): rzuca wroga za siebie i wysoko w górę — <b>${n(T.suplex.dmg)}</b>, nie do zablokowania (ale można go uniknąć dashem). Odnowienie ${s(T.suplex.cd)} (pudło ${s(T.suplex.missCd)}).`],
+        ["X", "Klaśnięcie odbicia", `Przez ${s(T.clap.window)} każdy wrogi pocisk w promieniu ${T.clap.r} zostaje <b>odwrócony</b> — leci z powrotem w strzelca jako pocisk Todo (+10% obrażeń). Nie odbija Hollow Purple, Meteoru ani pewnych trafień domeny. Odnowienie ${s(T.clap.cd)}.`],
+        ["F", "Boogie Woogie: Wielki Koncert", `Domena na ${s(T.boogie.time)}: co ${s(T.boogie.every)} <b>${n(T.boogie.dmg)}</b> i zachwianie każdemu wrogowi. Słabe wyrafinowanie (${T.domain.refine.todo}) — Todo przegrywa większość starć domen, więc lepiej używać jej, gdy wróg ma wypalenie.`],
+      ] },
+    { id: "nanami", name: "NANAMI", color: "#ffd75a", role: "NOWY · Precyzyjny wojownik — krytyki 7:3, kontra i nadgodziny",
+      passive: `Wytrzymały (${T.hp.nanami} HP) i szybki (${T.speed.nanami}). Po ${s(T.overtime.after)} rundy odblokowuje <b>Nadgodziny</b>.`,
+      skills: [
+        ["E", "Proporcja 7:3", `Cięcie tępym ostrzem: <b>${n(T.ratio.dmg)}</b> i oznacza słaby punkt wroga na ${s(T.ratio.mark)}. Następne trafienie E w oznaczonego wroga to <b>KRYTYK ×${n(T.ratio.crit)}</b> (${n(T.ratio.dmg * T.ratio.crit)}) z mocnym odrzutem. Rytm: znacz → krytyk → znacz… Odnowienie ${s(T.ratio.cd)} (pudło ${s(T.ratio.missCd)}).`],
+        ["Q", "Zawalenie", `Uderza w słaby punkt podłoża: po ${s(T.collapse.delay)} ziemia zapada się w punkcie (promień ${T.collapse.r}) — <b>${n(T.collapse.dmg)}</b> i podrzut. Odnowienie ${s(T.collapse.cd)}.`],
+        ["R", "Nadgodziny", `Dostępne dopiero od ${s(T.overtime.after)} rundy. Na ${s(T.overtime.time)}: wszystkie obrażenia ×${n(T.overtime.dmg)}, szybkość ×${n(T.overtime.speed)}, a <b>każde</b> trafienie E to krytyk. Odnowienie ${s(T.overtime.cd)}.`],
+        ["X", "Kontra", `Postawa obronna na ${s(T.counter.time)}: jeśli wróg trafi go wręcz (cios, ciężki cios, szarża, Cursed Strike, chwyt itp.), atak zostaje <b>sparowany</b> — wróg jest ogłuszony na ${s(T.counter.stun)} i dostaje ${n(T.counter.dmg)}. Udana kontra: odnowienie tylko ${s(T.counter.hitCd)}, nieudana: ${s(T.counter.cd)}. Nie działa na pociski.`],
+        ["F", "Nadgodziny: Zawalenie", `Domena na ${s(T.office.time)}: co ${s(T.office.every)} sypie się gruz — <b>${n(T.office.dmg)}</b> i zachwianie każdemu wrogowi. Wyrafinowanie ${T.domain.refine.nanami}.`],
+      ] },
+    { id: "choso", name: "CHOSO", color: "#d0102a", role: "NOWY · Manipulacja krwią — snajper, który płaci zdrowiem",
+      passive: `Krew to jego broń: Przebijająca Krew kosztuje ${T.blood.self} HP, ale Czerwona Łuska leczy i wzmacnia.`,
+      skills: [
+        ["E", "Przebijająca Krew", `Błyskawiczny strumień krwi (najszybszy pocisk w grze): <b>${n(T.blood.dmg)}</b>, przebija wszystkich na linii. Kosztuje ${T.blood.self} HP. Odnowienie ${s(T.blood.cd)}.`],
+        ["Q", "Ostrza Krwi", `${T.disc.n} wirujące dyski krwi mocno naprowadzane na cel, po <b>${n(T.disc.dmg)}</b>. Odnowienie ${s(T.disc.cd)}.`],
+        ["R", "Supernowa", `Kule krwi otaczają cel i po ${s(T.supernova.delay)} wybuchają (promień ${T.supernova.r}): <b>${n(T.supernova.dmg)}</b> i odrzut — trafia także wrogów w powietrzu. Odnowienie ${s(T.supernova.cd)}.`],
+        ["X", "Czerwona Łuska", `Na ${s(T.scale.time)}: szybkość ×${n(T.scale.speed)}, ciosy ×${n(T.scale.punch)} i regeneracja ${T.scale.regen} HP/s. Odnowienie ${s(T.scale.cd)}.`],
+        ["F", "Krwawa Rzeka", `Domena na ${s(T.bloodDomain.time)}: <b>${n(T.bloodDomain.dmg)}</b> co ${s(T.bloodDomain.every)} każdemu wrogowi. Wyrafinowanie ${T.domain.refine.choso}.`],
+      ] },
+    { id: "higuruma", name: "HIGURUMA", color: "#e8c25a", role: "NOWY · Sędzia — wyrok zamiast obrażeń",
+      passive: "Jego domena nie zadaje obrażeń — wydaje wyrok, który może odebrać wrogowi techniki albo dać Higurumie Miecz Kata.",
+      skills: [
+        ["E", "Młotek", `Uderzenie młotkiem sędziowskim (zasięg ${T.gavel.reach}): <b>${n(T.gavel.dmg)}</b> i odrzut. Odnowienie ${s(T.gavel.cd)} (pudło ${s(T.gavel.missCd)}).`],
+        ["Q", "Rzut młotkiem", `Młotek-pocisk: <b>${n(T.gavelThrow.dmg)}</b> i zachwianie. Odnowienie ${s(T.gavelThrow.cd)}.`],
+        ["R", "Judgeman", `Przyzywa Sędziego: ${T.judge.hp} HP, ${s(T.judge.life)}, uderza za <b>${n(T.judge.dmg)}</b> co ${s(T.judge.every)}. Jeden naraz. Odnowienie ${s(T.judge.cd)}.`],
+        ["X", "Sprzeciw! / Miecz Kata", `Sprzeciw!: fala wokół siebie (promień ${T.objection.r}) — ${n(T.objection.dmg)}, mocne odrzucenie i <b>przerwanie</b> ładowanych technik wroga (Fuga, Hollow Purple, Meteor, promień miłości). Odnowienie ${s(T.objection.cd)}. Z Mieczem Kata X to cięcie mieczem (zasięg ${T.sword.reach}): <b>${n(T.sword.dmg)}</b>, odnowienie ${s(T.sword.cd)}.`],
+        ["F", "Deadly Sentencing", `Domena-sala sądowa. Po ${s(T.trial.verdictAt)} każdy wróg poza Simple Domain dostaje wyrok: <b>${pct(T.trial.death)} KARA ŚMIERCI</b> — Higuruma dostaje Miecz Kata na ${s(T.sword.time)}; <b>${pct(T.trial.guilty)} KONFISKATA</b> — wróg traci wszystkie techniki (E/Q/R/X) i domenę na ${s(T.trial.confiscate)}; <b>${pct(1 - T.trial.death - T.trial.guilty)} NIEWINNY</b> — nic. Po wyroku Higuruma wychodzi z domeny <b>bez wypalenia</b>. Wyrafinowanie ${T.domain.refine.higuruma}.`],
+      ] },
+  ];
+
+  const GENERAL = [
+    { title: "Sterowanie", html: `
+      <p>${k("W")}${k("A")}${k("S")}${k("D")} ruch · ${k("SPACJA")} skok (w powietrzu drugi skok) · ${k("SHIFT")} unik · ${k("SHIFT")}+${k("SPACJA")} unik w górę</p>
+      <p>${k("LPM")} combo · ${k("PPM")}/${k("C")} ciężki cios · ${k("E")} ${k("Q")} ${k("R")} ${k("X")} techniki postaci</p>
+      <p>${k("F")} Domain Expansion · ${k("G")} Simple Domain · ${k("H")} leczenie RCT</p>
+      <p>${k("TAB")} zmiana celu · ${k("Z")} namierzanie · ${k("ESC")} pauza · ${k("M")} dźwięk</p>
+      <p>Na telefonie: lewy drążek do ruchu, przyciski po prawej, przeciąganie po ekranie obraca kamerę.</p>` },
+    { title: "Ruch i unik", html: `
+      <p><b>Unik</b> (${k("SHIFT")}): krótki zryw o długości ${s(T.dash.time)}, w trakcie którego jesteś <b>nietykalny</b> (pociski i ciosy przechodzą). Odnowienie ${s(T.dash.cd)}. Kierunek = kierunek ruchu; bez ruchu — w stronę celownika.</p>
+      <p>Z ${k("SPACJA")} unik leci w górę (×${n(T.dash.upBoost)} szybciej) — dobry na ucieczkę przed falami i strefami na ziemi.</p>
+      <p>W powietrzu masz jeden dodatkowy skok. Arena jest okrągła, nie da się z niej wypaść.</p>` },
+    { title: "Walka wręcz", html: `
+      <p><b>Combo</b> (${k("LPM")}, można trzymać): 3 ciosy — ${T.combo.dmg.join(" / ")} obrażeń; trzeci odrzuca. Przerwa dłuższa niż ${s(T.combo.window)} zeruje combo.</p>
+      <p><b>Ciężki cios</b> (${k("PPM")}): po ${s(T.heavy.windup)} zamachu — ${n(T.heavy.dmg)} obrażeń i podrzut w górę. Odnowienie ${s(T.heavy.cd)}.</p>
+      <p>W powietrzu ciężki cios to <b>uderzenie w ziemię</b>: ${n(T.heavy.slamDmg)} obrażeń w promieniu ${T.heavy.slamR}.</p>
+      <p><b style="color:#ff2a3d">BLACK FLASH</b>: ciężki cios wciśnięty najpóźniej ${s(T.blackFlash.window)} po trafieniu zwykłym ciosem (lub ${pct(T.blackFlash.chance)} szans losowo) zadaje <b>×${n(T.blackFlash.mult)}</b> obrażeń i daje +${T.blackFlash.awak} paska przemiany.</p>
+      <p>Trafiony wojownik na chwilę się <b>zachwiewa</b> (nie może atakować ani chodzić).</p>` },
+    { title: "Domeny", html: `
+      <p>${k("F")} — <b>Domain Expansion</b>. Rzucanie trwa ${s(T.domain.windup)}; w tym czasie każdy może odpowiedzieć własną domeną. Pierwsze odnowienie w rundzie ${s(T.domain.startCd)}, potem ${s(T.domain.cd)}.</p>
+      <p>Aktywna domena działa przez czas zależny od postaci i zwykle zadaje <b>pewne trafienia</b> (nie da się ich uniknąć dashem).</p>
+      <p>Po końcu domeny przychodzi <b>WYPALENIE</b> na ${s(T.burnout)}: techniki i domena są zablokowane. RCT leczy wypalenie. Wyjątki: Hakari z jackpotem i Higuruma po wyroku.</p>
+      <p><b>Starcie domen</b>: gdy rzuca więcej drużyn, przez ${s(T.domain.clash)} liczy się wynik = wyrafinowanie domeny + obrażenia zadane w trakcie starcia. Zwycięzca dostaje domenę na ${pct(T.domain.clashWinScale)} czasu, przegrani dostają wypalenie, remis = wszyscy wypaleni.</p>
+      <p>Domeny sojuszników <b>łączą się</b> (${pct(T.domain.fusion)} czasu). 3+ domeny naraz tworzą niestabilną przestrzeń: ${T.domain.chaosDmg} obrażeń co ${s(T.domain.chaosEvery)} wszystkim w starciu. Do trwającego starcia można dołączyć.</p>` },
+    { title: "Simple Domain i RCT", html: `
+      <p>${k("G")} <b>Simple Domain</b>: na ${s(T.simple.time)} chroni przed pewnymi trafieniami i paraliżem domen (ruch ×${n(T.simple.speedScale)}, bez technik). Odnowienie ${s(T.simple.cd)}.</p>
+      <p>${k("H")} <b>RCT (odwrócona technika)</b>: pojawia się pasek ze wskazówką — wciśnij ${k("H")} ponownie, gdy jest w zielonym polu: +${T.rct.heal} HP, w jasnym środku <b>PERFEKT</b> +${T.rct.perfect} HP. Leczy też wypalenie. Odnowienie ${s(T.rct.cd)}, pudło ${s(T.rct.failCd)}. Z pełnym HP nie zadziała.</p>` },
+    { title: "Przemiana i przebudzenie", html: `
+      <p>Pasek przemiany rośnie z zadanych obrażeń (techniki: ${n(T.awak.tech, 2)} pkt/obrażenie, wręcz: ${n(T.awak.melee, 2)}), otrzymanych (${n(T.awak.taken, 2)}) i za domenę (+${T.awak.domain}).</p>
+      <p>Na 33% i 66% zmienia się wygląd postaci. Na 100% — <b>PRZEBUDZENIE</b> na ${s(T.awak.time)}: obrażenia ×${n(T.awak.dmg)}, szybkość ×${n(T.awak.speed)}, odnowienia ×${n(T.awak.cdRate)} szybciej.</p>` },
+    { title: "Rundy, drużyny, przywołańce", html: `
+      <p>Runda trwa ${T.roundTime} s. Wygrywa ostatnia drużyna na nogach; po czasie — drużyna z większym % zdrowia. Mecz do ${T.roundsToWin} wygranych rund (do ustawienia w pokoju).</p>
+      <p>Tryby: 1v1, 2v2, 2v1, każdy na każdego (3–4), boty łatwe/średnie/trudne. Sojusznicy nie ranią się nawzajem.</p>
+      <p><b>Przywołańce</b> (Rika, pies, przemienieni, Judgeman) ścigają cel właściciela i przyjmują ciosy. Ciosy, które nie trafiły wojownika, ranią przywołańca w zasięgu.</p>` },
+  ];
+
+  // ---------- UI ----------
+  const css = document.createElement("style");
+  css.textContent = `
+  #book { position:absolute; inset:0; z-index:40; display:grid; place-items:center; padding:12px; background:#03050acc; backdrop-filter:blur(3px); }
+  .bk { position:relative; width:min(1080px,100%); height:min(680px,calc(100dvh - 24px)); display:grid; grid-template-columns:250px 1fr; background:#2a1a10; border-radius:14px; padding:10px; box-shadow:0 30px 80px #000c, inset 0 0 0 2px #6b4422; }
+  .bk-side, .bk-page { background:linear-gradient(90deg,#efe3c8,#f7eedb 12%,#f4ead2); color:#2a2016; border-radius:6px; overflow:auto; }
+  .bk-side { border-right:3px solid #c9b48a; border-radius:6px 0 0 6px; padding:14px 10px; box-shadow:inset -14px 0 18px -14px #0005; }
+  .bk-page { border-radius:0 6px 6px 0; padding:22px 28px 64px; box-shadow:inset 14px 0 18px -14px #0005; user-select:text; }
+  .bk-side h3 { margin:0 0 2px; font:900 20px Georgia, serif; letter-spacing:.06em; text-align:center; color:#5a2a10; }
+  .bk-side .sub { text-align:center; font:italic 12px Georgia, serif; color:#7a6040; margin-bottom:10px; }
+  .bk-side h4 { margin:12px 4px 4px; font:800 11px system-ui; letter-spacing:.12em; color:#8a6a40; }
+  .bk-toc { display:grid; gap:2px; }
+  .bk-toc button { display:flex; align-items:center; gap:8px; text-align:left; background:none; border:0; border-radius:6px; padding:5px 8px; color:#3a2a18; font:700 13px Georgia, serif; }
+  .bk-toc button:hover { background:#0000000d; }
+  .bk-toc button.on { background:#5a2a10; color:#fff3dc; }
+  .bk-toc i { width:10px; height:10px; border-radius:50%; flex:none; background:var(--c,#8a6a40); box-shadow:0 0 0 1px #0004; }
+  .bk-toc small { margin-left:auto; font:800 9px system-ui; color:#b0342a; letter-spacing:.05em; }
+  .bk-toc button.on small { color:#ffd27a; }
+  .bk-page h2 { margin:0; font:900 34px Georgia, serif; color:var(--c,#5a2a10); text-shadow:0 1px 0 #0003; letter-spacing:.03em; }
+  .bk-page .role { font:italic 15px Georgia, serif; color:#6a5030; margin:2px 0 12px; }
+  .bk-stats { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .bk-stats span { background:#0000000d; border:1px solid #0000001a; border-radius:20px; padding:3px 10px; font:700 12px system-ui; }
+  .bk-pass { background:#fff8e8; border-left:4px solid var(--c,#5a2a10); padding:8px 12px; border-radius:4px; margin-bottom:12px; font:14px/1.5 Georgia, serif; }
+  .bk-skill { display:grid; grid-template-columns:44px 1fr; gap:10px; padding:9px 0; border-top:1px dashed #b8a07a; }
+  .bk-skill .key { width:40px; height:40px; border-radius:9px; display:grid; place-items:center; background:#2a2016; color:#ffe9c0; font:900 17px system-ui; box-shadow:inset 0 -3px 0 #0008; }
+  .bk-skill b.t { display:block; font:900 16px Georgia, serif; color:#3a1a08; }
+  .bk-skill p, .bk-gen p { margin:2px 0 6px; font:14px/1.5 Georgia, serif; }
+  .bk-gen h2 { margin-bottom:10px; }
+  .bk-page kbd { background:#2a2016; color:#ffe9c0; border-color:#0008; }
+  .bk-nav { position:absolute; right:22px; bottom:20px; display:flex; gap:8px; align-items:center; }
+  .bk-nav button { background:#5a2a10; color:#fff3dc; border-color:#3a1a08; }
+  .bk-nav span { font:700 12px Georgia, serif; color:#7a6040; background:#f4ead2; padding:2px 8px; border-radius:8px; }
+  .bk-close { position:absolute; top:-6px; right:-6px; width:36px; height:36px; border-radius:50%; padding:0; background:#5a2a10; color:#fff; border:2px solid #f4ead2; z-index:2; }
+  .bk-menu { display:none; }
+  @media (max-width:760px) {
+    .bk { grid-template-columns:1fr; grid-template-rows:auto 1fr; height:calc(100dvh - 24px); padding:6px; }
+    .bk-side { border-right:0; border-bottom:3px solid #c9b48a; border-radius:6px 6px 0 0; padding:8px; max-height:30dvh; }
+    .bk-side h4, .bk-side .sub { display:none; }
+    .bk-toc { grid-template-columns:repeat(2,1fr); }
+    .bk-page { border-radius:0 0 6px 6px; padding:14px 14px 64px; }
+    .bk-page h2 { font-size:26px; }
+    .bk-nav { right:14px; bottom:14px; }
+    .bk-nav span { display:none; }
+  }`;
+  document.head.appendChild(css);
+
+  const pages = [
+    { id: "intro", title: "Wstęp", group: "gen" },
+    ...GENERAL.map((g, i) => ({ id: "g" + i, title: g.title, group: "gen", g })),
+    ...CLASSES.map((c) => ({ id: c.id, title: c.name, group: "cls", c })),
+  ];
+  const el = document.createElement("div");
+  el.id = "book"; el.className = "hidden";
+  el.innerHTML = `<div class="bk"><button class="bk-close" title="Zamknij (ESC)">✕</button>
+    <aside class="bk-side"><h3>KSIĘGA TECHNIK</h3><div class="sub">Stick Clash · wszystkie mechaniki</div>
+      <h4>MECHANIKI</h4><div class="bk-toc" data-g="gen"></div><h4>WOJOWNICY</h4><div class="bk-toc" data-g="cls"></div></aside>
+    <article class="bk-page"></article>
+    <div class="bk-nav"><button data-d="-1">← Poprzednia</button><span></span><button data-d="1">Następna →</button></div></div>`;
+  (document.querySelector("#app") || document.body).appendChild(el);
+  const pageEl = el.querySelector(".bk-page");
+  for (const grp of ["gen", "cls"]) {
+    el.querySelector(`.bk-toc[data-g="${grp}"]`).innerHTML = pages.filter((p) => p.group === grp).map((p) =>
+      `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : ""}</button>`).join("");
+  }
+  let cur = 0;
+  function render() {
+    const p = pages[cur];
+    if (p.id === "intro") {
+      pageEl.style.setProperty("--c", "#5a2a10");
+      pageEl.innerHTML = `<div class="bk-gen"><h2>Księga Technik</h2><p class="role">Zapis każdej mechaniki i każdej umiejętności wszystkich ${CLASSES.length} wojowników.</p>
+        <p>Po lewej znajdziesz spis treści: najpierw <b>mechaniki ogólne</b> (ruch, walka wręcz, Black Flash, domeny, RCT, przebudzenie), potem rozdział dla każdej postaci — jej pasywka, statystyki i wszystkie techniki pod klawiszami ${k("E")} ${k("Q")} ${k("R")} ${k("X")} oraz domena ${k("F")}.</p>
+        <p>Wszystkie liczby w tej księdze są pobierane wprost z zasad gry, więc zawsze są aktualne.</p>
+        <p><b>Nowi wojownicy:</b> ${CLASSES.filter((c) => /^NOWY/.test(c.role)).map((c) => `<a href="#" data-p="${c.id}" style="color:${c.color};font-weight:900">${c.name}</a>`).join(", ")}.</p>
+        <p>Księgę otworzysz w każdej chwili przyciskiem <b>📖 Księga technik</b> w menu i w pokoju.</p></div>`;
+    } else if (p.g) {
+      pageEl.style.setProperty("--c", "#5a2a10");
+      pageEl.innerHTML = `<div class="bk-gen"><h2>${p.g.title}</h2>${p.g.html}</div>`;
+    } else {
+      const c = p.c;
+      pageEl.style.setProperty("--c", c.color);
+      pageEl.innerHTML = `<h2>${c.name}</h2><div class="role">${c.role}</div>
+        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
+        <div class="bk-pass"><b>Pasywka:</b> ${c.passive}</div>
+        ${c.skills.map(([key, name, txt]) => `<div class="bk-skill"><div class="key">${key}</div><div><b class="t">${name}</b><p>${txt}</p></div></div>`).join("")}`;
+    }
+    pageEl.scrollTop = 0;
+    el.querySelectorAll(".bk-toc button").forEach((b) => b.classList.toggle("on", b.dataset.p === p.id));
+    el.querySelector(".bk-nav span").textContent = `${cur + 1} / ${pages.length}`;
+  }
+  function go(id) { const i = pages.findIndex((p) => p.id === id); if (i >= 0) { cur = i; render(); } }
+  el.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-p],[data-d],.bk-close");
+    if (!t) { if (e.target === el) close(); return; }
+    e.preventDefault();
+    if (t.classList.contains("bk-close")) close();
+    else if (t.dataset.d) { cur = (cur + Number(t.dataset.d) + pages.length) % pages.length; render(); }
+    else go(t.dataset.p);
+  });
+  addEventListener("keydown", (e) => {
+    if (el.classList.contains("hidden")) return;
+    if (e.code === "Escape") { e.stopImmediatePropagation(); close(); }
+    else if (e.code === "ArrowRight" || e.code === "PageDown") { cur = (cur + 1) % pages.length; render(); }
+    else if (e.code === "ArrowLeft" || e.code === "PageUp") { cur = (cur - 1 + pages.length) % pages.length; render(); }
+  }, true);
+  function open(id) { el.classList.remove("hidden"); if (id) go(id); else render(); }
+  function close() { el.classList.add("hidden"); try { localStorage.setItem("sc-book-seen", "1"); } catch { /* ignore */ } }
+  window.StickBook = { open, close, get isOpen() { return !el.classList.contains("hidden"); }, CLASSES };
+})();
 
 </script>
 <script>
@@ -56822,7 +57347,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_COL = TEAM_HEX.map((h) => new THREE.Color(h));
   const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE",
-    itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION" };
+    itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION",
+    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING" };
   // owners of the active domain (several when teammates fused their domains)
   const domOwners = (d) => (d && d.type === "active" ? (d.owners || [d.owner]) : []);
   const voidOn = (state, p) => p.simpleTime <= 0 && domOwners(state?.domain).some((o) => state.players[o] && state.players[o].team !== p.team && state.players[o].classId === "gojo");
@@ -57177,6 +57703,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     megumi: { hair: 0x0d0f16, shirt: 0x141a2c, eye: 0x1c3a4a },
     jogo: { hair: 0x4a3c36, shirt: 0xe9dcc0, eye: 0xfff2d0 },
     mahito: { hair: 0x6f8fb5, shirt: 0x39404f, eye: 0x7fd0c8 },
+    todo: { hair: 0x2a2018, shirt: 0xf2efe6, eye: 0x1a1208 },
+    nanami: { hair: 0xe9cf7a, shirt: 0xd9cfae, eye: 0x203040 },
+    choso: { hair: 0x161018, shirt: 0x5a3a2a, eye: 0x401018 },
+    higuruma: { hair: 0x1c1a20, shirt: 0x26232e, eye: 0x241e14 },
   };
   // per-class colours of the awakening ("przemiana") form
   const AWAKE = {
@@ -57188,6 +57718,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     megumi: { aura: 0x3a4cff, glow: 0x9fb0ff },
     jogo: { aura: 0xff7a1a, glow: 0xffc060 },
     mahito: { aura: 0x8fe6ff, glow: 0xd0f4ff },
+    todo: { aura: 0xffb84a, glow: 0xffe0a0 },
+    nanami: { aura: 0xffd75a, glow: 0xfff0b0 },
+    choso: { aura: 0xd0102a, glow: 0xff5a6a },
+    higuruma: { aura: 0xe8c25a, glow: 0xfff1c0 },
   };
   class Fighter {
     constructor(index) {
@@ -57367,10 +57901,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       this.eyeGlow.visible = eyeGlowOn && this.ko === 0;
       if (this.eyeGlow.visible) { this.eyeGlow.position.copy(this.eye.position); this.eyeGlow.scale.setScalar(0.35 + Math.sin(time * 0.01) * 0.04); this.eyeGlow.material.color.set(look.glow); }
       // marks: Sukuna's tattoos, Itadori's awakened marks, Mahito's stitches (always)
-      const marks = (cls === "duelist" && stage >= 1) || (cls === "itadori" && stage >= 2) || cls === "mahito";
-      this.markMat.color.set(cls === "mahito" ? 0x23262f : cls === "itadori" ? (stage === 3 ? 0x3a0600 : 0x140606) : stage === 3 ? 0x2a0006 : 0x0a0a0f);
+      const marks = (cls === "duelist" && stage >= 1) || (cls === "itadori" && stage >= 2) || cls === "mahito" || cls === "choso";
+      this.markMat.color.set(cls === "choso" ? 0x2a0006 : cls === "mahito" ? 0x23262f : cls === "itadori" ? (stage === 3 ? 0x3a0600 : 0x140606) : stage === 3 ? 0x2a0006 : 0x0a0a0f);
       this.marks.forEach((m, k) => {
-        m.visible = marks && (k < 2 || stage >= 2 || cls === "mahito");
+        m.visible = marks && (k < 2 || stage >= 2 || cls === "mahito") && !(cls === "choso" && k >= 2 && stage < 3);
         if (!m.visible) return;
         if (k < 2) m.position.copy(J(0.14 + lean, hy - 0.02 - k * 0.045, 0.1)); else m.position.copy(J(0.05, 0.75 - crouch, 0.0));
         m.scale.set(k < 2 ? 0.07 : 0.2, 0.012, k < 2 ? 0.02 : 0.32);
@@ -57380,8 +57914,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       this.blindfold.rotation.set(0, -yaw, a);
       this.hair.position.copy(J(lean, hy + 0.08, 0));
       this.hair.rotation.set(0, -yaw, a);
-      const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : cls === "megumi" ? 1.25 : cls === "jogo" ? 0.7 : cls === "mahito" ? 1.1 : 1;
-      this.hair.scale.set(cls === "jogo" ? 1.15 : 1, hairUp, cls === "jogo" ? 1.15 : 1);
+      const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : cls === "megumi" ? 1.25 : cls === "jogo" ? 0.7 : cls === "mahito" ? 1.1 : cls === "todo" ? 0.75 : cls === "choso" ? 1.2 : cls === "nanami" ? 0.85 : 1;
+      this.hair.scale.set(cls === "jogo" || cls === "todo" ? 1.15 : 1, hairUp, cls === "jogo" ? 1.15 : cls === "todo" ? 0.9 : 1);
       // Jogo's volcano head: smokes, glows with lava when awakened
       if (cls === "jogo") {
         this.hairMat.emissive.set(stage >= 1 ? 0xff5a10 : 0x4a3c36);
@@ -57404,18 +57938,19 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       this.elbow.position.copy(elbow); this.elbow.scale.setScalar(0.04);
       this.fist.position.copy(fistP); this.fist.scale.setScalar(windup || p.slamming ? 0.095 : 0.075);
       const cursed = p.cursedTime > 0 || (cls === "hakari" && stage >= 2);
-      const bf = p.bfTime > 0 || p.focusTime > 0;
+      const bf = p.bfTime > 0 || p.focusTime > 0 || p.scaleTime > 0;
       const fistC = bf ? 0xff1030 : cursed ? 0x70ff99 : windup || p.slamming ? look.glow : TEAM_COL[this.team % 4];
       this.fistMat.color.set(fistC);
       this.fistGlow.material.color.set(bf ? 0xff0022 : cursed ? 0x37ff77 : fistC);
       this.fistGlow.position.copy(fistP); this.fistGlow.scale.setScalar(bf ? 1.3 : cursed || windup ? 0.9 : 0.45);
       if (bf && !paused && Math.random() < 0.6) spawnP(fistP.x + rnd(-0.2, 0.2), fistP.y + rnd(-0.2, 0.2), fistP.z + rnd(-0.2, 0.2), rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), 0.25, Math.random() < 0.5 ? 0xff1030 : 0x220008);
+      if (cls === "higuruma") { this.katana.visible = this.tsuba.visible = p.swordTime > 0 && this.ko === 0; }
       if (this.katana.visible) {
         const k0 = v[vi++].set(sh.x + ax * (78 + punch) * U, sh.y + ay * (78 + punch) * U, sh.z + az * (78 + punch) * U);
         const k1 = v[vi++].set(sh.x + ax * (130 + punch) * U, sh.y + ay * (130 + punch) * U, sh.z + az * (130 + punch) * U);
         seg(this.katana, k0, k1, 0.018, 0.045);
         seg(this.tsuba, fistP, k0, 0.07, 0.07);
-        this.katanaMat.color.set(stage >= 2 ? 0xc89cff : 0xe9efff);
+        this.katanaMat.color.set(cls === "higuruma" ? 0xffe27a : stage >= 2 ? 0xc89cff : 0xe9efff);
       }
       this.ringGlow.visible = cls === "yuta" && stage >= 1 && this.ko === 0;
       if (this.ringGlow.visible) { this.ringGlow.position.copy(hand); this.ringGlow.scale.setScalar(0.3 + stage * 0.08); }
@@ -57563,6 +58098,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         spawnP(X0 - fx * 0.25, Y0 + 0.6, Z0 - fz * 0.25, -p.vx * U * 0.1 + rnd(-0.8, 0.8), rnd(-0.8, 0.8), -(p.vz || 0) * U * 0.1 + rnd(-0.8, 0.8), 0.18, p.rushTime > 0 ? 0x70ff99 : TEAM_COL[this.team % 4]);
       }
       if (p.slamming && !paused && Math.random() < 0.9) spawnP(X0 + rnd(-0.2, 0.2), Y0 + 0.4, Z0 + rnd(-0.2, 0.2), 0, 3, 0, 0.25, look.glow);
+      if (p.scaleTime > 0 && !paused && Math.random() < 0.5) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0.2, 1.3), Z0 + rnd(-0.3, 0.3), 0, 0.6, 0, 0.4, 0xd0102a);
+      if (p.overtimeTime > 0 && !paused && Math.random() < 0.3) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0, 1.2), Z0 + rnd(-0.4, 0.4), 0, 1, 0, 0.5, 0xffd75a);
+      if (p.counterTime > 0 && !paused && Math.random() < 0.7) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0.3, 1.2), Z0 + rnd(-0.4, 0.4), 0, 0, 0, 0.2, 0xffffff);
+      if (p.confiscTime > 0 && !paused && Math.random() < 0.2) spawnP(X0 + rnd(-0.3, 0.3), Y0 + 1.4, Z0 + rnd(-0.3, 0.3), 0, 0.4, 0, 0.5, 0x8b95a8);
       if (p.jackpotTime > 0 && !paused && Math.random() < 0.35) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0, 1.2), Z0 + rnd(-0.4, 0.4), 0, 1.2, 0, 0.6, 0xffdc58);
       // label
       const top = toScreen(X0, Y0 + 1.55 + lift + (rika ? 0.4 : 0), Z0);
@@ -57584,6 +58123,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       else if (purple && cls === "jogo") { status = "MAXIMUM: METEOR"; color = "#ffb070"; bar = 1 - p.purpleCharge / 1.2; barColor = "#ff7a1a"; }
       else if (purple) { status = "HOLLOW PURPLE"; color = "#d9b8ff"; bar = 1 - p.purpleCharge / 1.3; barColor = "#bd7bff"; }
       else if (p.shadowTime > 0) { status = "W CIENIU"; color = "#9fb0ff"; }
+      else if (p.counterTime > 0) { status = "KONTRA"; color = "#ffffff"; }
+      else if (p.swordTime > 0) { status = "MIECZ KATA " + p.swordTime.toFixed(0) + "s"; color = "#ffe27a"; }
+      else if (p.confiscTime > 0) { status = "KONFISKATA " + p.confiscTime.toFixed(0) + "s"; color = "#9aa4b8"; }
+      else if (p.overtimeTime > 0) { status = "NADGODZINY " + p.overtimeTime.toFixed(0) + "s"; color = "#ffd75a"; }
+      else if (p.scaleTime > 0) { status = "CZERWONA ŁUSKA " + p.scaleTime.toFixed(1) + "s"; color = "#ff5a6a"; }
       else if (p.focusTime > 0) { status = `SKUPIENIE ${p.focusTime.toFixed(1)}s`; color = "#ff6a6a"; }
       else if (p.soulTime > 0) { status = "PRZEMIANA DUSZY"; color = "#8fe6ff"; }
       else if (fireC) { status = "FIRE ARROW"; color = "#ffbd6a"; bar = 1 - p.fireCharge / 2.3; }
@@ -57652,6 +58196,16 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const tail = add(coneGeo, black, 0.05, 0.28, 0.05, -0.38, 0.55, 0); tail.rotation.z = 1.1; body.add(tail);
       for (const [lx, lz] of [[0.2, 0.1], [0.2, -0.1], [-0.2, 0.1], [-0.2, -0.1]]) legs.push(add(cylGeo, black, 0.04, 0.32, 0.04, lx, 0.16, lz));
       const glow = glowSprite(0x3a4cff, 0.3); glow.scale.set(1.6, 1.2, 1); glow.position.y = 0.4; g.add(glow);
+    } else if (kind === "judge") {
+      const robe = new THREE.MeshLambertMaterial({ color: 0x14121a, emissive: 0x0a0810 });
+      const gold = new THREE.MeshLambertMaterial({ color: 0xe8c25a, emissive: 0x403010 });
+      body.add(add(coneGeo, robe, 0.36, 1.1, 0.36, 0, 0.55, 0));
+      body.add(add(sphGeo, robe, 0.2, 0.22, 0.2, 0, 1.2, 0));
+      body.add(add(boxGeo, gold, 0.06, 0.12, 0.3, 0.17, 1.22, 0));
+      for (const sz of [-1, 1]) body.add(add(lowSph, new THREE.MeshBasicMaterial({ color: 0xfff1c0 }), 0.03, 0.03, 0.03, 0.18, 1.25, sz * 0.07));
+      body.add(add(boxGeo, gold, 0.04, 0.04, 0.7, 0.1, 1.55, 0));
+      for (const sz of [-1, 1]) body.add(add(cylGeo, gold, 0.1, 0.02, 0.1, 0.1, 1.42, sz * 0.33));
+      const glow = glowSprite(0xe8c25a, 0.25); glow.scale.set(1.4, 2, 1); glow.position.y = 0.8; g.add(glow);
     } else {
       const skin = new THREE.MeshLambertMaterial({ color: 0x8c8790, emissive: 0x1a1a24 });
       const stitch = new THREE.MeshBasicMaterial({ color: 0x22242c });
@@ -57680,11 +58234,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       m.g.position.set(x, 0, z);
       const enemy = state.players[r.target] || state.players.find((p) => p.team !== r.team && !p.dead);
       if (enemy) m.g.rotation.y = Math.atan2(WX(enemy.x) - x, WZ(enemy.z || 0) - z) - Math.PI / 2;
-      const every = m.beast === "dog" ? 0.9 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
+      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
       m.body.position.set(lunge * 0.25, Math.abs(Math.sin(time * 0.02)) * Math.min(0.08, sp * 2), 0);
       m.body.rotation.z = m.beast === "husk" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
       m.legs.forEach((l, k) => { l.rotation.z = Math.sin(time * 0.025 + k * Math.PI) * Math.min(0.7, sp * 15); });
-      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : 1.2), z);
+      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : m.beast === "judge" ? 1.9 : 1.2), z);
       m.bar.style.display = s.ok ? "" : "none";
       m.bar.style.left = `${s.x}px`; m.bar.style.top = `${s.y}px`;
       m.bi.style.width = `${Math.max(0, r.health) / r.maxHealth * 100}%`;
@@ -57759,6 +58313,21 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       for (let k = 0; k < 5; k += 1) { const b = add(sphGeo, skin, 0.18, 0.18, 0.18); b.position.set(rnd(-0.35, 0.35), rnd(-0.3, 0.3), rnd(-0.35, 0.35)); }
       g.userData.spin = [g.children[0]];
       glow(0x8fe6ff, 2, 0.4); light = { color: 0x8fe6ff, i: 3 };
+    } else if (type === "rock") {
+      add(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x7a7068, emissive: 0x1a1410 }), 0.2);
+      g.userData.spin = [g.children[0]];
+    } else if (type === "blood") {
+      const b = add(cylGeo, new THREE.MeshBasicMaterial({ color: 0xd0102a }), 0.05, 1.6, 0.05); b.rotation.z = Math.PI / 2; b.position.x = -0.6;
+      add(sphGeo, new THREE.MeshBasicMaterial({ color: 0xff3a4a }), 0.08);
+      glow(0xff1030, 1.2, 0.6); light = { color: 0xff1030, i: 4 };
+    } else if (type === "disc") {
+      const d = add(new THREE.TorusGeometry(0.22, 0.05, 6, 20), new THREE.MeshBasicMaterial({ color: 0xc0102a }), 1); d.rotation.x = Math.PI / 2;
+      g.userData.spin = [d]; glow(0xff1030, 0.8, 0.5); light = { color: 0xff1030, i: 1.5 };
+    } else if (type === "gavel") {
+      const wood = new THREE.MeshLambertMaterial({ color: 0x8a5a2a, emissive: 0x2a1a08 });
+      add(cylGeo, wood, 0.12, 0.34, 0.12).rotation.x = Math.PI / 2;
+      const h = add(cylGeo, wood, 0.03, 0.4, 0.03); h.position.x = -0.2; h.rotation.z = Math.PI / 2;
+      g.userData.spin = [g.children[0]]; glow(0xffe27a, 1, 0.4); light = { color: 0xffe27a, i: 2 };
     } else if (type === "slash" || type === "web") {
       const s = type === "web" ? 0.6 : 1;
       const arc = add(new THREE.TorusGeometry(0.45 * s, 0.035 * s, 6, 24, Math.PI), new THREE.MeshBasicMaterial({ color: type === "web" ? 0xffd0d5 : 0xffffff }), 1); arc.rotation.z = -Math.PI / 2;
@@ -57783,7 +58352,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     const x = WX(pr.x + pr.vx * elapsed), y = WY(pr.y + pr.vy * elapsed), z = WZ((pr.z || 0) + (pr.vz || 0) * elapsed);
     g.position.set(x, y, z);
     pdir.set(pr.vx, -pr.vy, pr.vz || 0);
-    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pdir.lengthSq() > 1) {
+    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pr.type !== "rock" && pr.type !== "disc" && pr.type !== "gavel" && pdir.lengthSq() > 1) {
       g.quaternion.setFromUnitVectors(XAX, pdir.normalize());
       if (g.userData.roll) g.rotateX(Math.PI / 2);
     }
@@ -57797,6 +58366,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     if (pr.type === "blue" && Math.random() < 0.8) { const a = Math.random() * Math.PI * 2, b = Math.acos(rnd(-1, 1)); const dx = Math.cos(a) * Math.sin(b), dy = Math.cos(b), dz = Math.sin(a) * Math.sin(b); spawnP(x + dx * 1.4, y + dy * 1.4, z + dz * 1.4, -dx * 4, -dy * 4, -dz * 4, 0.3, 0x9cecff); }
     if (pr.type === "red" && Math.random() < 0.6) spawnP(x, y, z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0.25, 0xff5060);
     if ((pr.type === "meteor" || pr.type === "ember") && Math.random() < (pr.type === "meteor" ? 1 : 0.5)) spawnP(x + rnd(-0.3, 0.3), y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), rnd(-0.6, 0.6), rnd(0, 1.5), rnd(-0.6, 0.6), pr.type === "meteor" ? 0.7 : 0.3, Math.random() < 0.5 ? 0xff6a00 : 0x3a3030, 0);
+    if ((pr.type === "blood" || pr.type === "disc") && Math.random() < 0.7) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.25, 0xb0001a, -3);
     if (pr.type === "nue" && Math.random() < 0.5) spawnP(x, y, z, rnd(-0.8, 0.8), rnd(-0.8, 0.8), rnd(-0.8, 0.8), 0.15, 0xd8ecff);
     if ((pr.type === "slash" || pr.type === "web") && Math.random() < 0.4) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.2, 0xffffff);
   }
@@ -57812,6 +58382,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     megumi: { wall: 0x020206, edge: 0x4a5cff, floor: 0x04040a },
     jogo: { wall: 0x1c0700, edge: 0xff7a1a, floor: 0x3a1000 },
     mahito: { wall: 0x0c1218, edge: 0x9fd8ff, floor: 0x18222c },
+    todo: { wall: 0x1a1206, edge: 0xffb84a, floor: 0x2a1c08 },
+    nanami: { wall: 0x14140e, edge: 0xffd75a, floor: 0x22221a },
+    choso: { wall: 0x160206, edge: 0xd0102a, floor: 0x2a0008 },
+    higuruma: { wall: 0x0a0a10, edge: 0xe8c25a, floor: 0x16141c },
   };
   const DOME_R = 9.2;
   class DomainVis {
@@ -57913,6 +58487,24 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         }
         const lava = new THREE.Mesh(new THREE.RingGeometry(ARENA_R + 0.3, R - 0.2, 48), M(new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.85 })));
         lava.rotation.x = -Math.PI / 2; lava.position.y = 0.02; g.add(lava); this.lava = lava;
+      } else if (classId === "todo" || classId === "nanami") {
+        // Todo: a concert hall with stage pillars · Nanami: an office block with grey pillars
+        const pillar = M(new THREE.MeshLambertMaterial({ color: classId === "todo" ? 0x3a2a10 : 0x4a4a44, emissive: classId === "todo" ? 0x201000 : 0x101010 }));
+        for (let k = 0; k < 12; k += 1) {
+          const a = (k / 12) * Math.PI * 2, r = R - 1.1, h = rnd(3.5, 6);
+          const c = new THREE.Mesh(boxGeo, pillar); c.scale.set(0.7, h, 0.7); c.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); g.add(c);
+        }
+      } else if (classId === "choso") {
+        const blood = new THREE.Mesh(new THREE.RingGeometry(ARENA_R + 0.3, R - 0.2, 48), M(new THREE.MeshBasicMaterial({ color: 0x8a0010, transparent: true, opacity: 0.85 })));
+        blood.rotation.x = -Math.PI / 2; blood.position.y = 0.02; g.add(blood); this.lava = blood;
+      } else if (classId === "higuruma") {
+        // a courtroom: the judge's bench, two lecterns and the scales
+        const wood = M(new THREE.MeshLambertMaterial({ color: 0x3a2414, emissive: 0x140a04 }));
+        const bench = new THREE.Mesh(boxGeo, wood); bench.scale.set(5, 2, 1.2); bench.position.set(0, 1, -7.6); g.add(bench);
+        for (const sx of [-1, 1]) { const l = new THREE.Mesh(boxGeo, wood); l.scale.set(1.2, 1.2, 0.8); l.position.set(sx * 5.5, 0.6, -5.5); g.add(l); }
+        const tex = labelTex("⚖", "#e8c25a");
+        const sc = new THREE.Mesh(planeGeo, M(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+        sc.scale.set(4, 2, 1); sc.position.set(0, 4.2, -7.9); g.add(sc);
       } else if (classId === "mahito") {
         // inside a giant palm: huge fingers arching over the arena
         const skin = M(new THREE.MeshLambertMaterial({ color: 0x6c7686, emissive: 0x141a24 }));
@@ -57975,6 +58567,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         });
         this.spikes.instanceMatrix.needsUpdate = true;
         if (Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(0, 7); spawnP(Math.cos(a) * r, 0.05, Math.sin(a) * r, 0, rnd(0.2, 0.6), 0, 1.2, 0x05050c, 0, 0.97); }
+      } else if (this.classId === "choso") {
+        this.lava.material.opacity = 0.75 + Math.sin(vtime * 2) * 0.1;
+        if (Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(2, 5), Math.sin(a) * r, 0, -2, 0, 1.2, 0xb0001a, 3, 0.99); }
+      } else if (this.classId === "todo" || this.classId === "nanami" || this.classId === "higuruma") {
+        if (Math.random() < 0.35) { const a = Math.random() * Math.PI * 2, r = rnd(1, 7); spawnP(Math.cos(a) * r, rnd(0.2, 3), Math.sin(a) * r, 0, rnd(0.1, 0.4), 0, 1.5, AWAKE[this.classId].glow, 0, 0.98); }
       } else if (this.classId === "jogo") {
         this.lava.material.opacity = 0.7 + Math.sin(vtime * 3) * 0.15;
         if (Math.random() < 0.8) { const a = Math.random() * Math.PI * 2, r = rnd(6.2, 8.8); spawnP(Math.cos(a) * r, 0.1, Math.sin(a) * r, rnd(-0.3, 0.3), rnd(1.5, 3.5), rnd(-0.3, 0.3), 1.2, Math.random() < 0.6 ? 0xff7a1a : 0xffd060, 1.5, 0.98); }
@@ -58307,6 +58904,44 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "meteorImpact":
         spawnPillar(x, z, 0xff5a10, 1.0); spawnRing(x, 0, z, 0xff5a10, (e.r || 200) * U / 1.9 * 1.3, 0.7, true); burst(x, 0.3, z, 110, 0xff6a00, 9, 0.9, 3); burst(x, 0.3, z, 40, 0x3a3030, 5, 1.2, 1);
         cam.shake = Math.max(cam.shake, 0.4); cam.flash = Math.max(cam.flash, 0.2); cam.flashColor = "#ffb070"; break;
+      case "clap":
+        spawnRing(x, y, z, 0xffb84a, e.reflect ? 2.4 : 0.8, e.reflect ? 0.45 : 0.3); burst(x, y, z, e.reflect ? 24 : 10, 0xffe0a0, 3, 0.3);
+        if (e.swap) { spawnRing(WX(e.tx), WY(e.ty), WZ(e.tz), 0xffb84a, 1.2, 0.35); spawnLine(new THREE.Vector3(x, y, z), new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz)), 0xffe0a0, 0.04, 0.25); floatText("KLAP!", x, y + 0.5, z, "word"); cam.shake = Math.max(cam.shake, 0.08); }
+        else if (e.reflect) floatText("KLAP!", x, y + 0.6, z, "word");
+        break;
+      case "reflect": spawnRing(x, y, z, 0xffb84a, 0.8, 0.3); burst(x, y, z, 12, 0xffe0a0, 3, 0.3); floatText("ODBITE", x, y + 0.4, z, "word"); break;
+      case "rockThrow": burst(x, y, z, 6, 0x9a9088, 2, 0.3); break;
+      case "suplex": if (!e.miss) { spawnRing(x, 0, z, 0xffb84a, 1.4, 0.45, true); burst(x, y, z, 30, 0xffe0a0, 5, 0.5); cam.shake = Math.max(cam.shake, 0.2); floatText("SUPLEX", x, y + 0.6, z, "big"); } break;
+      case "ratio":
+        spawnCut(x, y, z, e.crit ? 0xffd75a : 0xffffff, e.crit ? 1.3 : 0.8, 0.25);
+        if (e.crit) { spawnRing(x, y, z, 0xffd75a, 1.1, 0.35); burst(x, y, z, 26, 0xffe9a0, 4.5, 0.4); floatText("7:3 KRYTYK", x, y + 0.5, z, "big"); cam.shake = Math.max(cam.shake, 0.16); }
+        break;
+      case "collapseWarn": case "supernovaWarn": spawnWarn(x, z, (e.r || 150) * U, e.type === "supernovaWarn" ? 0xd0102a : 0xffd75a, e.delay || 0.5); break;
+      case "collapseHit":
+        spawnRing(x, 0, z, 0xffd75a, (e.r || 150) * U / 1.9 * 1.2, 0.5, true); burst(x, 0.3, z, 50, 0x8a8478, 6, 0.7, 6); burst(x, 2.8, z, 25, 0x6a645c, 2, 0.6, 9);
+        cam.shake = Math.max(cam.shake, 0.2); break;
+      case "supernovaHit":
+        for (let k = 0; k < 6; k += 1) { const a = k / 6 * Math.PI * 2; burst(x + Math.cos(a) * 0.9, 1, z + Math.sin(a) * 0.9, 12, 0xd0102a, 4, 0.4); }
+        spawnRing(x, 1, z, 0xff3a4a, (e.r || 150) * U / 1.2, 0.45); cam.shake = Math.max(cam.shake, 0.18); break;
+      case "overtime": spawnRing(x, y, z, 0xffd75a, 1.5, 0.6); burst(x, y, z, 30, 0xffe9a0, 3, 0.6); floatText("NADGODZINY", x, y + 0.8, z, "big", 1.2); break;
+      case "counterStance": spawnRing(x, y, z, 0xffffff, 0.8, 0.3); break;
+      case "counterHit": spawnRing(x, y, z, 0xffffff, 1.2, 0.35); burst(x, y, z, 24, 0xffd75a, 4, 0.35); floatText("KONTRA!", x, y + 0.5, z, "big"); cam.shake = Math.max(cam.shake, 0.15); break;
+      case "bloodShot": spawnTrail(x, y, z, ...ad(), 0xd0102a, 3.2, 0.08, 0.2); burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
+      case "discLaunch": burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
+      case "redScale": spawnRing(x, y, z, 0xd0102a, 1.2, 0.5); burst(x, y, z, 30, 0xff3a4a, 3, 0.6, -2); floatText("CZERWONA ŁUSKA", x, y + 0.8, z, "word"); break;
+      case "bloodStrike": spawnCut(x, y, z, 0xd0102a, rnd(0.4, 0.8), 0.22); burst(x, y, z, 5, 0xb0001a, 2, 0.3); break;
+      case "boogieStrike": spawnRing(x, y, z, 0xffb84a, 0.5, 0.2); burst(x, y, z, 5, 0xffe0a0, 2, 0.3); break;
+      case "officeStrike": burst(x, y + 0.8, z, 10, 0x8a8478, 3, 0.4, 8); spawnCut(x, y, z, 0xffd75a, 0.7, 0.2); break;
+      case "gavel": spawnRing(x, y, z, 0xe8c25a, 0.7, 0.25); burst(x, y, z, 10, 0xfff1c0, 3, 0.3); break;
+      case "gavelThrow": burst(x, y, z, 6, 0xe8c25a, 2, 0.25); break;
+      case "execSword": spawnCut(x, y, z, 0xffe27a, 1.8, 0.35); spawnRing(x, y, z, 0xe8c25a, 1.3, 0.4); cam.shake = Math.max(cam.shake, 0.22); cam.flash = Math.max(cam.flash, 0.12); cam.flashColor = "#fff1c0"; break;
+      case "objection": spawnRing(x, y, z, 0xe8c25a, (e.r || 170) * U / 1.1, 0.4); burst(x, y, z, 30, 0xfff1c0, 5, 0.4); floatText("SPRZECIW!", x, y + 0.8, z, "big"); break;
+      case "judgeSummon": spawnRing(x, 0, z, 0xe8c25a, 1.2, 0.5, true); burst(x, y, z, 24, 0xe8c25a, 3, 0.5); break;
+      case "verdict": {
+        const t = { death: "WINNY: KARA ŚMIERCI", confiscate: "WINNY: KONFISKATA", innocent: "NIEWINNY" }[e.verdict] || "";
+        floatText(t, x, y + 0.9, z, "big", 2); spawnRing(x, y, z, e.verdict === "innocent" ? 0x9fd8ff : 0xe8c25a, 1.6, 0.6);
+        cam.flash = Math.max(cam.flash, 0.2); cam.flashColor = "#fff1c0"; break;
+      }
       case "nova": spawnRing(x, y, z, 0xff7a1a, (e.r || 175) * U / 1.1, 0.4); burst(x, y, z, 50, 0xff8a20, 6, 0.45); cam.shake = Math.max(cam.shake, 0.15); break;
       case "lavaStrike": burst(x, y - 0.4, z, 5, 0xff6a00, 2.5, 0.35, 3); break;
       case "touch": spawnRing(x, y, z, 0x8fe6ff, 0.5, 0.3); burst(x, y, z, 8, 0xbff2ff, 2, 0.3); break;
@@ -58463,7 +59098,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   const canvas = $("#arena");
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_NAME = ["Turkusowi", "Różowi", "Złoci", "Zieloni"];
-  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO" };
+  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA" };
   const CLASS_DESC = {
     duelist: "Cięcia na dystans, ognista strzała, chwyt Cleave",
     gojo: "Blue przyciąga, Red odpycha, Purple niszczy, teleport",
@@ -58473,6 +59108,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     megumi: "Shikigami: pies, Nue, Max Elephant z góry, nurkowanie w cieniu",
     jogo: "Ogień: owady, wulkan pod wrogiem, Meteor z nieba, wybuch wokół siebie",
     mahito: "Dusza: dotyk spowalnia i rani, przemienieni ludzie, ostrze; sam się leczy",
+    todo: "Boogie Woogie: zamiana miejsc, kamień, suplex, klaśnięcie odbija pociski",
+    nanami: "7:3: znacz i trafiaj krytykiem, zawalenie, kontra, nadgodziny po 20 s",
+    choso: "Krew: przebijający strumień (kosztuje HP), dyski, Supernowa, Czerwona Łuska",
+    higuruma: "Sędzia: młotek, Judgeman, Sprzeciw!; domena wydaje wyrok (konfiskata / miecz)",
   };
   const KIT = {
     duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Sieć cięć", F: "Malevolent Shrine" },
@@ -58483,6 +59122,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     megumi: { E: "Pies", Q: "Nue", R: "Max Elephant", X: "Cień", F: "Chimera Shadow Garden" },
     jogo: { E: "Owady", Q: "Wulkan", R: "Meteor", X: "Wybuch", F: "Coffin of the Iron Mountain" },
     mahito: { E: "Dotyk duszy", Q: "Przemienieni", R: "Ostrze", X: "Izomer", F: "Self-Embodiment" },
+    todo: { E: "Zamiana", Q: "Kamień", R: "Suplex", X: "Klaśnięcie", F: "Boogie Woogie" },
+    nanami: { E: "7:3", Q: "Zawalenie", R: "Nadgodziny", X: "Kontra", F: "Zawalenie" },
+    choso: { E: "Krew", Q: "Dyski", R: "Supernowa", X: "Łuska", F: "Krwawa Rzeka" },
+    higuruma: { E: "Młotek", Q: "Rzut", R: "Judgeman", X: "Sprzeciw!", F: "Deadly Sentencing" },
   };
   const LEVEL_NAME = { easy: "Łatwy", normal: "Średni", hard: "Trudny" };
   const touch = matchMedia("(any-pointer: coarse)").matches;
@@ -58549,6 +59192,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
 
   // ---------- small UI helpers ----------
   const screens = ["menu", "online", "room", "howto", "settings"];
+  const Book = window.StickBook;
   function show(id) {
     for (const s of screens) $("#" + s).classList.toggle("hidden", s !== id);
     $("#ui").classList.toggle("hidden", !id);
@@ -58658,7 +59302,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         if (!inMatch) { show("room"); renderRoom(); }
         break;
       case "start":
-        me = m.me; inMatch = true; snaps = []; lastSnap = null; matchEndShown = false; lockT = -1; focus = -1; comboN = 0;
+        me = m.me; inMatch = true; Book?.close(); snaps = []; lastSnap = null; matchEndShown = false; lockT = -1; focus = -1; comboN = 0;
         R3.clearFx();
         setMatchUi(true);
         show(null);
@@ -58761,6 +59405,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   $("#btn-offline").addEventListener("click", () => { Sound.play("ui"); startOffline(); });
   $("#btn-online").addEventListener("click", () => { Sound.play("ui"); show("online"); refreshRooms(); });
   $("#btn-howto").addEventListener("click", () => { Sound.play("ui"); show("howto"); });
+  document.querySelectorAll(".btn-book").forEach((b) => b.addEventListener("click", () => { Sound.play("ui"); Book?.open(b.dataset.page || null); }));
+  $("#slots").addEventListener("contextmenu", (e) => { const b = e.target.closest(".cls"); if (b) { e.preventDefault(); Book?.open(b.dataset.v); } });
   $("#btn-settings").addEventListener("click", () => { Sound.play("ui"); show("settings"); });
   document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => { Sound.play("ui"); show("menu"); }));
   $("#server").value = settings.server || "";
@@ -58808,6 +59454,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     if (inMatch && e.code === "KeyZ" && !e.repeat) { settings.lockOn = !settings.lockOn; R3.opts.lockOn = settings.lockOn; saveSettings(); toast(settings.lockOn ? "Namierzanie: WŁ (celujesz w wroga automatycznie)" : "Namierzanie: WYŁ (celujesz myszą)"); return; }
     if (inMatch && e.code === "KeyV" && !e.repeat && camMode === "spectate") { focus = focus === -1 ? 0 : -1; return; }
     if (e.code === "KeyM" && !e.repeat) { toast(Sound.toggleMute() ? "Dźwięk wyłączony" : "Dźwięk włączony"); return; }
+    if (Book?.isOpen) return;
     if (e.code === "Escape" && inMatch) { togglePause(); return; }
     const k = KEYMAP[e.code];
     if (k && inMatch) { e.preventDefault(); if (!e.repeat) setKey(k, true); }
@@ -58960,7 +59607,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     { k: "E", f: "slashCooldown", name: (p) => p.classId === "hakari" && p.jackpotTime > 0 ? "Szarża" : p.classId === "yuta" && p.copiedTechnique ? "Użyj kopii" : KIT[p.classId].E, key: "slash" },
     { k: "Q", f: "fireCooldown", name: (p) => p.classId === "hakari" && p.jackpotTime > 0 ? "Energia" : KIT[p.classId].Q, key: "fire" },
     { k: "R", f: "purpleCooldown", name: (p) => KIT[p.classId].R, key: "purple" },
-    { k: "X", f: "extraCooldown", name: (p) => KIT[p.classId].X, key: "extra" },
+    { k: "X", f: "extraCooldown", name: (p) => p.classId === "higuruma" && p.swordTime > 0 ? "Miecz kata" : KIT[p.classId].X, key: "extra" },
     { k: "F", f: "domainCooldown", name: () => "Domena", key: "domain" },
     { k: "G", f: "simpleCooldown", name: () => "Simple", key: "simple" },
     { k: "H", f: "rctCooldown", name: () => "Leczenie", key: "rct" },
@@ -59111,6 +59758,22 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "rctFull": if (mine) toast("Masz pełne HP — RCT leczy rany i wypalenie."); break;
       case "rctUnavailable": if (mine) toast(e.cd > 0 ? `RCT gotowe za ${e.cd} s` : "Nie możesz teraz użyć RCT"); break;
       case "burnout": if (mine) toast("WYPALENIE: techniki zablokowane. Ulecz się RCT (H)!", 2800); break;
+      case "clap": if (e.swap && (mine || e.target === me)) Sound.play("whoosh"); else if (mine) Sound.play("magic"); break;
+      case "reflect": case "counterHit": Sound.play("hit", true); break;
+      case "suplex": case "execSword": if (!e.miss) Sound.play("heavy"); break;
+      case "ratio": if (e.crit) Sound.play("bf"); else if (mine) Sound.play("slash"); break;
+      case "rockThrow": case "gavelThrow": case "bloodShot": case "discLaunch": if (mine) Sound.play("whoosh"); break;
+      case "collapseHit": case "supernovaHit": case "objection": Sound.play("boom"); break;
+      case "overtime": case "redScale": case "judgeSummon": case "counterStance": Sound.play("magic"); if (e.type === "overtime" && mine) announce("NADGODZINY!", "gold", 1300); break;
+      case "overtimeLocked": if (mine) toast(`Nadgodziny dostępne za ${e.left} s — dopiero po 20 s rundy`); break;
+      case "confiscated": if (mine) toast(`KONFISKATA: techniki zablokowane jeszcze ${e.left} s`); break;
+      case "verdict": {
+        Sound.play("domain");
+        const V = { death: "KARA ŚMIERCI — Higuruma dostaje Miecz Kata", confiscate: "KONFISKATA technik", innocent: "NIEWINNY" };
+        if (e.target === me) announce(e.verdict === "innocent" ? "NIEWINNY" : "WINNY!", e.verdict === "innocent" ? "green" : "red", 1600);
+        killFeed(`⚖ ${pname(s, e.target)}: ${V[e.verdict] || ""}`);
+        break;
+      }
       case "copyCaptured": if (e.player === me) toast(`Skopiowano: ${e.technique.toUpperCase()} — użyj pod E`); break;
       default: break;
     }
@@ -59151,6 +59814,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
 
   // ---------- start ----------
   show("menu");
+  try { if (!localStorage.getItem("sc-book-seen")) Book?.open(); } catch { /* ignore */ }
   const qRoom = new URLSearchParams(location.search).get("room");
   if (qRoom && /^https?:$/.test(location.protocol)) startOnline(qRoom.toUpperCase(), false);
   window.__sc = { get net() { return net; }, get lobby() { return lobby; }, get me() { return me; }, get keys() { return keys; }, get snap() { return lastSnap; }, startOffline, setKey, get camMode() { return camMode; } };

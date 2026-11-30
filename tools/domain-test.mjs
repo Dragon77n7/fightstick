@@ -72,7 +72,7 @@ const cast = (g, i, ev) => { g.input(i, { domain: true }); const e = g.step(1 / 
     run(1.5);
     const ok = g.state.domain?.type === "active" && g.state.domain.owners[0] === 0;
     run(8);
-    check(ok && g.state.players[1].health < 9999 || c === "hakari" || c === "gojo" || c === "yuta", `${c}: domain opens and works`);
+    check(ok && (c === "higuruma" ? ev.some((e) => e.type === "verdict") : g.state.players[1].health < 9999 || c === "hakari" || c === "gojo" || c === "yuta"), `${c}: domain opens and works`);
   }
 }
 { // 6: random chaos — many bot matches with domains spammed, no NaN / crash

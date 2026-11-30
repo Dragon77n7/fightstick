@@ -15,7 +15,7 @@ Sterowanie: WASD ruch, SPACJA skok, SHIFT unik, LPM combo, PPM/C ciężki cios (
 E/Q/R/X techniki, F domena, G simple domain, H dwa razy = leczenie (RCT), TAB następny cel, Z namierzanie, ESC pauza.
 Na telefonie są przyciski dotykowe i joystick.
 
-## Postacie (8)
+## Postacie (12)
 
 | Postać | E | Q | R | X | Domena (F) |
 |---|---|---|---|---|---|
@@ -27,6 +27,12 @@ Na telefonie są przyciski dotykowe i joystick.
 | **Megumi** | Pies cienia | Nue | Max Elephant (spada z góry) | Nurkowanie w cień + podcięcie | Chimera Shadow Garden |
 | **Jogo** | Żarzące owady | Wulkan pod wrogiem | Maximum: Meteor | Ognisty wybuch wokół | Coffin of the Iron Mountain |
 | **Mahito** | Dotyk duszy (spowalnia + rani) | Przemienieni ludzie | Ostrze z ręki | Izomer | Self-Embodiment of Perfection |
+| **Todo** | Boogie Woogie (zamiana miejsc) | Rzut kamieniem | Suplex | Klaśnięcie (odbija pociski) | Boogie Woogie: Wielki Koncert |
+| **Nanami** | Proporcja 7:3 (znak → krytyk) | Zawalenie | Nadgodziny (od 20 s rundy) | Kontra (paruje ciosy wręcz) | Nadgodziny: Zawalenie |
+| **Choso** | Przebijająca Krew (kosztuje HP) | Ostrza Krwi | Supernowa | Czerwona Łuska | Krwawa Rzeka |
+| **Higuruma** | Młotek | Rzut młotkiem | Judgeman | Sprzeciw! / Miecz Kata | Deadly Sentencing (wyrok: konfiskata / miecz / niewinny) |
+
+Pełny opis każdej techniki i mechaniki jest w grze: **📖 Księga technik** (menu główne, pokój, prawy klik na postać; otwiera się sama przy pierwszym uruchomieniu). Liczby w księdze są brane wprost z `src/sim.js`.
 
 Itadori łatwiej robi Black Flash i zadaje Mahito więcej obrażeń (uderza w duszę); Mahito sam się regeneruje, gdy nikt go nie bije.
 
@@ -75,6 +81,9 @@ Uwaga: darmowy Render usypia serwer po ~15 min bez ruchu — pierwsze wejście t
 | `tools/build.mjs` | skleja wszystko w jeden plik `dist/index.html` |
 | `tools/balance.mjs` | balans: `node tools/balance.mjs 40 normal 1v1` (tryby: 1v1, 2v2, 2v1, ffa3, ffa4) |
 | `tools/online-test.mjs` | test serwera: 2 graczy + boty + obserwator |
+| `tools/new-classes-test.mjs` | testy zasad Todo, Nanami, Choso, Higurumy |
+| `tools/balance-new.mjs` | szybki balans wybranych postaci na tle wszystkich |
+| `tools/browser-test-book.mjs` | zrzuty księgi i walki nowych postaci (Edge headless) |
 | `tools/domain-test.mjs` | testy domen: starcie 4 domen, połączona domena, 2 na 1, dołączanie do starcia |
 | `tools/browser-test-domains.mjs` | zrzuty ekranu nowych postaci i domen w przeglądarce |
 | `tools/browser-test.mjs` | test w przeglądarce (Edge headless) ze zrzutami ekranu |

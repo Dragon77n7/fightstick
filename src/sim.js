@@ -4,18 +4,18 @@
 (function (root) {
   "use strict";
   const GROUND = 590, CX = 640, CZ = 0, RADIUS = 600, CEIL = 150, GRAVITY = 2100, JUMP_V = 790;
-  const CLASS_IDS = ["duelist", "gojo", "yuta", "hakari", "itadori", "megumi", "jogo", "mahito"];
+  const CLASS_IDS = ["duelist", "gojo", "yuta", "hakari", "itadori", "megumi", "jogo", "mahito", "todo", "nanami", "choso", "higuruma"];
 
   const T = {
-    hp: { duelist: 258, gojo: 270, yuta: 265, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258 },
-    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350 },
+    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265 },
+    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345 },
     combo: { dmg: [6, 6, 10], cd: [0.26, 0.28, 0.5], window: 0.8, knock: [150, 150, 560], up: [-60, -60, -320], reach: 72, yutaReach: 98, radius: 54, yutaMul: 1.2 },
     heavy: { windup: 0.17, dmg: 13, reach: 82, radius: 64, cd: 1.6, launch: -760, knock: 260, slamSpeed: 1500, slamDmg: 12, slamR: 165, slamKnock: 520 },
     blackFlash: { window: 0.32, mult: 2.5, chance: 0.04, awak: 25 },
     stagger: 0.2,
     dash: { speed: 1020, time: 0.16, cd: 0.85, upBoost: 1.2, upKeep: 0.75, upDiag: -0.9 },
     home: { slash: 1.9, red: 0.7, ball: 0.5, fire: 1.4, sword: 2.6, web: 0.6, ember: 2.4, nue: 2.0, isomer: 0.6 },
-    slash: { dmg: 14, speed: 1300, radius: 36, life: 0.8, cd: 2.2, knock: 260 },
+    slash: { dmg: 13.5, speed: 1300, radius: 36, life: 0.8, cd: 2.2, knock: 260 },
     fireCharge: 2.3,
     fire: { dmg: 40, speed: 1050, radius: 30, life: 1.4, cd: 13, knock: 750, splash: 14, splashR: 120 },
     cleave: { range: 175, time: 0.9, pulse: 0.1, dmg: 3.4, cd: 10, missCd: 2.5 },
@@ -29,7 +29,7 @@
     void: { time: 4.5 },
     infinity: { melee: 0.85, awakMelee: 0.7 },
     copy: { aura: 3.5, cd: 8, useCd: 6, scale: 0.8, absorb: 0.5 },
-    rika: { hp: 170, speed: 340, range: 125, dmg: 12, every: 1.1, life: 15, cd: 14 },
+    rika: { hp: 170, speed: 340, range: 125, dmg: 13, every: 1.1, life: 15, cd: 14 },
     love: { gather: 0.5, charge: 0.9, beam: 1.0, tick: 0.1, dmg: 7, width: 56, length: 850, cd: 22, failCd: 8 },
     speech: { cd: 15, range: 560, cone: 0.45, stun: 0.8, dmg: 6, self: 6 },
     swords: { time: 7, every: 0.45, dmg: 5, speed: 950 },
@@ -48,13 +48,13 @@
     yujiBfWindow: 0.45,
     soulDomain: { time: 6, every: 0.5, dmg: 4.5 },
     // Megumi: Divine Dog, Nue, Max Elephant, shadow dive
-    dog: { hp: 65, speed: 520, range: 95, dmg: 4.5, every: 0.9, life: 7.5, cd: 9.5 },
+    dog: { hp: 65, speed: 520, range: 95, dmg: 4.2, every: 0.9, life: 7.5, cd: 9.5 },
     nue: { dmg: 13, speed: 950, radius: 36, life: 1.2, cd: 5, knock: 200, stagger: 0.45 },
     elephant: { delay: 0.5, r: 140, dmg: 21, cd: 8, maxDist: 600 },
     shadow: { time: 0.8, cd: 9, dmg: 11, r: 125, speed: 1.45 },
     garden: { time: 6, every: 0.7, dmg: 5, speed: 1.25 },
     // Jogo: ember insects, volcano, Maximum: Meteor, flame nova
-    ember: { n: 3, dmg: 7.5, speed: 700, radius: 20, life: 1.6, cd: 3, spread: 0.25 },
+    ember: { n: 3, dmg: 8, speed: 700, radius: 20, life: 1.6, cd: 3, spread: 0.25 },
     volcano: { delay: 0.55, r: 125, dmg: 20, cd: 5.5, maxDist: 650, launch: -820 },
     meteor: { charge: 1.2, dmg: 28, splash: 18, splashR: 210, cd: 20, failCd: 5, radius: 75, speed: 1100 },
     nova: { r: 180, dmg: 12, knock: 700, cd: 6 },
@@ -64,12 +64,37 @@
     husk: { hp: 30, speed: 380, range: 85, dmg: 3, every: 1.1, life: 7, cd: 13, n: 2 },
     blade: { reach: 150, radius: 85, dmg: 15, cd: 6, knock: 520 },
     isomer: { dmg: 22, speed: 700, radius: 48, life: 1.4, cd: 12, knock: 700 },
-    mahito: { regenDelay: 3.5, regen: 1.5, armor: 0.93, soulMul: 1.25 },
+    mahito: { regenDelay: 3.5, regen: 1.5, armor: 0.95, soulMul: 1.25 },
     perfection: { time: 5, every: 0.5, dmg: 2.5, burstAt: 1.8, burst: 22 },
+    // Todo: Boogie Woogie swap, thrown rock, suplex grab, clap that turns enemy projectiles around
+    swap: { cd: 4, punch: 1.15, missCd: 1.5, range: 750, stagger: 0.5, iframes: 0.2, dmg: 6 },
+    rock: { dmg: 12, speed: 1300, radius: 26, life: 0.8, cd: 2, knock: 300, stagger: 0.3 },
+    suplex: { reach: 120, dmg: 24, cd: 6, missCd: 1.5, launch: -900 },
+    clap: { cd: 9, window: 0.45, r: 260 },
+    boogie: { time: 6, every: 0.55, dmg: 4.2 },
+    // Nanami: Ratio 7:3 (mark -> critical), Collapse, Overtime, counter stance
+    ratio: { reach: 115, radius: 76, dmg: 13, crit: 2.2, mark: 4, cd: 2, missCd: 1 },
+    collapse: { delay: 0.45, r: 160, dmg: 22, cd: 5.5, maxDist: 600, launch: -600 },
+    overtime: { time: 10, cd: 24, dmg: 1.2, speed: 1.1, after: 20 },
+    counter: { time: 0.7, cd: 8, hitCd: 3, dmg: 15, stun: 0.6 },
+    office: { time: 6, every: 0.8, dmg: 6 },
+    // Choso: Piercing Blood (costs HP), Slicing Exorcism discs, Supernova, Flowing Red Scale
+    blood: { dmg: 17, speed: 2300, radius: 17, life: 0.45, cd: 4, self: 3 },
+    disc: { n: 2, dmg: 8, speed: 900, radius: 22, life: 1.2, cd: 3, spread: 0.18 },
+    supernova: { delay: 0.6, r: 150, dmg: 18, cd: 9, maxDist: 650 },
+    scale: { time: 5, cd: 15, speed: 1.22, punch: 1.25, regen: 3 },
+    bloodDomain: { time: 6, every: 0.4, dmg: 3.1 },
+    // Higuruma: gavel, thrown gavel, Judgeman, executioner's sword; domain = trial (verdict instead of damage)
+    gavel: { reach: 120, radius: 78, dmg: 11, cd: 3.4, missCd: 1.4, knock: 420 },
+    gavelThrow: { dmg: 11, speed: 1100, radius: 28, life: 1, cd: 4.5, knock: 350 },
+    judge: { hp: 75, speed: 300, range: 105, dmg: 6, every: 1.2, life: 8, cd: 15 },
+    sword: { time: 10, reach: 150, radius: 90, dmg: 34, cd: 2.5 },
+    objection: { r: 170, dmg: 8, knock: 650, cd: 7 },
+    trial: { time: 5, verdictAt: 1.6, confiscate: 12, guilty: 0.5, death: 0.25 },
     // domains: any number of casters. Allies casting together fuse their domains; 3+ sides = big clash with an unstable space
     domain: { windup: 1.0, settle: 0.35, cd: 45, startCd: 12, clash: 5, clashWinScale: 0.6, perSide: 1.5, join: 1.5, fusion: 0.75, dominate: 1.3,
       chaosEvery: 1, chaosDmg: 3,
-      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15 } },
+      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15, todo: 6, nanami: 8, choso: 10, higuruma: 13 } },
     simple: { time: 4, cd: 18, speedScale: 0.75 },
     burnout: 18,
     rct: { heal: 45, perfect: 65, cd: 18, failCd: 4, dur: 1.15, zoneW: 0.28, perfectW: 0.08 },
@@ -78,18 +103,20 @@
     roundsToWin: 2,
     buffer: 0.2,
   };
-  const DOMAIN_TIME = { duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time };
-  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk };
+  const DOMAIN_TIME = { duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time,
+    todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time };
+  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk, judge: T.judge };
   const LEVELS = {
     easy:   { react: 0.34, aimErr: 0.16, dodge: 0.12, techRate: 0.35, rctOk: 0.5, punchRate: 0.5, lead: 0,   domainRate: 0.03, counter: 0.15, strafe: 0.3, heavy: 0.08, bf: 0.05 },
     normal: { react: 0.20, aimErr: 0.07, dodge: 0.40, techRate: 0.60, rctOk: 0.8, punchRate: 0.8, lead: 0.6, domainRate: 0.06, counter: 0.45, strafe: 0.55, heavy: 0.18, bf: 0.3 },
     hard:   { react: 0.11, aimErr: 0.025, dodge: 0.75, techRate: 0.85, rctOk: 0.93, punchRate: 1, lead: 1,  domainRate: 0.10, counter: 0.80, strafe: 0.75, heavy: 0.28, bf: 0.7 },
   };
-  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120 };
+  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120, todo: 100, nanami: 95, choso: 330, higuruma: 110 };
   const BOOL_KEYS = ["jump", "dash", "punch", "heavy", "slash", "fire", "purple", "extra", "simple", "domain", "rct"];
   const CDS = ["dashCooldown", "punchCooldown", "heavyCooldown", "slashCooldown", "fireCooldown", "purpleCooldown", "extraCooldown", "simpleCooldown", "rctCooldown", "domainCooldown"];
   const TIMERS = ["dashTime", "rushTime", "attackTime", "cursedTime", "slashTime", "hurtTime", "stunTime", "staggerTime",
-    "invincibleTime", "simpleTime", "copyTime", "jackpotTime", "loveHitCooldown", "blinkTime", "bfTime", "speechTime", "focusTime", "soulTime"];
+    "invincibleTime", "simpleTime", "copyTime", "jackpotTime", "loveHitCooldown", "blinkTime", "bfTime", "speechTime", "focusTime", "soulTime",
+    "clapTime", "ratioMark", "overtimeTime", "counterTime", "scaleTime", "swordTime", "confiscTime"];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const fin = (v) => typeof v === "number" && Number.isFinite(v);
   const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
@@ -141,7 +168,8 @@
         loveAimY: 0, loveAimZ: 0, loveHitCooldown: 0, simpleCooldown: 0, simpleTime: 0, burnout: false, rct: null,
         rctCooldown: 0, domainCooldown: T.domain.startCd, dashTime: 0, attackTime: 0, cursedTime: 0, slashTime: 0, hurtTime: 0, stunTime: 0, stunX: 0,
         stunY: 0, stunZ: 0, staggerTime: 0, invincibleTime: 0, heavyTime: 0, slamming: false, combo: 0, blinkTime: 0, bfTime: 0, speechTime: 0,
-        awak: 0, awakTime: 0, focusTime: 0, soulTime: 0, soulBy: -1, shadowTime: 0, target: -1, dead: false };
+        awak: 0, awakTime: 0, focusTime: 0, soulTime: 0, soulBy: -1, shadowTime: 0, target: -1, dead: false,
+        clapTime: 0, ratioMark: 0, overtimeTime: 0, counterTime: 0, scaleTime: 0, swordTime: 0, confiscTime: 0, verdict: null };
     }
     for (let i = 0; i < N; i += 1) {
       const f = roster[i], s = spawnPos(i);
@@ -244,11 +272,22 @@
         t.copyTime = 0;
         emit({ type: "copyCaptured", player: ti, technique: o.technique, x: t.x, y: t.y - 60, z: t.z });
       }
-      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow"].includes(o.technique);
+      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow", "ratio", "suplex", "gavel", "sword"].includes(o.technique);
+      // Nanami's counter stance: a melee hit is parried and answered
+      if (t.counterTime > 0 && melee && ai >= 0 && ai !== ti && alive(P[ai])) {
+        t.counterTime = 0; t.extraCooldown = T.counter.hitCd;
+        const a = P[ai];
+        a.stunTime = Math.max(a.stunTime, T.counter.stun); a.stunX = a.x; a.stunY = a.y; a.stunZ = a.z; a.vx = a.vy = a.vz = 0;
+        a.heavyTime = 0; a.rushTime = 0; a.dashTime = 0; aux[ai].strikeTime = 0; aux[ai].barrage = 0; aux[ai].slam = false; a.slamming = false;
+        emit(ev("counterHit", ti, a.x, a.y - 60, a.z, { target: ai }));
+        hurt(ai, T.counter.dmg, ti, Object.assign({ technique: "counter", unblockable: true, stagger: 0.3 }, knock(t, ai, 300, -200)));
+        return -1;
+      }
       if (t.classId === "gojo" && melee && !ownsDomain(ai)) amount *= t.awakTime > 0 ? T.infinity.awakMelee : T.infinity.melee;
       // Mahito reshapes his soul: hard to hurt, except for Itadori who strikes the soul
       if (t.classId === "mahito" && ai >= 0 && ai !== ti) amount *= P[ai].classId === "itadori" ? T.mahito.soulMul : T.mahito.armor;
       if (ai >= 0 && ai !== ti && P[ai].awakTime > 0) amount *= T.awak.dmg;
+      if (ai >= 0 && ai !== ti && P[ai].overtimeTime > 0) amount *= T.overtime.dmg;
       amount = Math.round(amount * 10) / 10;
       t.health = Math.max(0, Math.round((t.health - amount) * 10) / 10);
       if (o.fx !== "none") {
@@ -560,6 +599,122 @@
         const pr = spawn(i, "isomer", { speed: T.isomer.speed, radius: T.isomer.radius, dmg: T.isomer.dmg, life: T.isomer.life, technique: "isomer", knock: T.isomer.knock, home: T.home.isomer });
         emit(ev("isomerLaunch", i, pr.x, pr.y, pr.z));
       },
+      // ----- Todo -----
+      swap(i) {
+        const p = P[i], ti = targetOf(i);
+        if (ti < 0 || horiz(p, P[ti]) > T.swap.range) { emit(ev("clap", i, p.x, p.y - 80, p.z, { miss: true })); return false; }
+        const t = P[ti];
+        if (t.dashTime > 0 || t.invincibleTime > 0 || t.grabbedBy !== null) { emit(ev("clap", i, p.x, p.y - 80, p.z, { miss: true })); return false; }
+        const fx = p.x, fy = p.y, fz = p.z;
+        p.x = t.x; p.y = t.y; p.z = t.z; t.x = fx; t.y = fy; t.z = fz;
+        if (t.stunTime > 0) { t.stunX = t.x; t.stunY = t.y; t.stunZ = t.z; }
+        p.vx = p.vz = 0; t.vx = t.vz = 0;
+        const [dx, dz] = hdir(p, t);
+        p.aimX = dx; p.aimZ = dz; p.aimY = 0; aux[i].input.aimX = dx; aux[i].input.aimZ = dz; aux[i].input.aimY = 0;
+        t.staggerTime = Math.max(t.staggerTime, T.swap.stagger); t.fireCharge = 0;
+        hurt(ti, T.swap.dmg, i, { technique: "swap", fx: "none", unblockable: true });
+        p.invincibleTime = T.swap.iframes;
+        aux[i].combo = 2; aux[i].comboT = 0; aux[i].lastHitT = 0; // a swap opens a Black Flash window
+        emit(ev("clap", i, fx, fy - 80, fz, { swap: true, tx: p.x, ty: p.y - 80, tz: p.z, target: ti }));
+        return true;
+      },
+      rock(i) {
+        const p = P[i];
+        p.slashTime = 0.24;
+        const pr = spawn(i, "rock", { speed: T.rock.speed, radius: T.rock.radius, dmg: T.rock.dmg, life: T.rock.life, technique: "rock", knock: T.rock.knock, stagger: T.rock.stagger, home: 0.8 });
+        emit(ev("rockThrow", i, pr.x, pr.y, pr.z));
+      },
+      suplex(i) {
+        const p = P[i];
+        p.attackTime = 0.3;
+        const ti = enemyNear(i, p.x + p.aimX * 60, p.y - 70, p.z + p.aimZ * 60, T.suplex.reach, (t) => t.dashTime <= 0 && t.invincibleTime <= 0 && t.grabbedBy === null);
+        if (ti < 0) { emit(ev("suplex", i, p.x + p.aimX * 60, p.y - 70, p.z + p.aimZ * 60, { miss: true })); return false; }
+        const t = P[ti];
+        emit(ev("suplex", i, t.x, t.y - 60, t.z));
+        hurt(ti, T.suplex.dmg, i, { technique: "suplex", unblockable: true, stagger: 0.5, kx: -p.aimX * 200, kz: -p.aimZ * 200, ky: T.suplex.launch });
+        return true;
+      },
+      clap(i) {
+        const p = P[i];
+        p.clapTime = T.clap.window;
+        emit(ev("clap", i, p.x, p.y - 80, p.z, { reflect: true }));
+      },
+      // ----- Nanami -----
+      ratio(i) {
+        const p = P[i];
+        p.attackTime = 0.24; p.slashTime = 0.2;
+        const hx = p.x + p.aimX * T.ratio.reach, hy = p.y - 78 + p.aimY * T.ratio.reach, hz = p.z + p.aimZ * T.ratio.reach;
+        const ti = enemyNear(i, hx, hy, hz, T.ratio.radius);
+        if (ti < 0) {
+          emit(ev("ratio", i, hx, hy, hz, { aimX: p.aimX, aimY: p.aimY, aimZ: p.aimZ }));
+          const r = enemyRika(i, hx, hy, hz, T.ratio.radius + 30); if (r) hurtRika(r, T.ratio.dmg * 1.5, i);
+          return false;
+        }
+        const t = P[ti], crit = t.ratioMark > 0 || p.overtimeTime > 0;
+        emit(ev("ratio", i, hx, hy, hz, { aimX: p.aimX, aimY: p.aimY, aimZ: p.aimZ, crit, target: ti }));
+        const res = hurt(ti, T.ratio.dmg * (crit ? T.ratio.crit : 1), i, Object.assign({ technique: "ratio", x: hx, y: hy, z: hz, stagger: crit ? 0.45 : 0.25 }, knock(p, ti, crit ? 520 : 150, crit ? -300 : -60)));
+        if (res > 0) t.ratioMark = crit ? 0 : T.ratio.mark;
+        return true;
+      },
+      collapse(i) {
+        const [tx, , tz] = aimPoint(i, T.collapse.maxDist);
+        aux[i].areas.push({ kind: "collapse", t: T.collapse.delay, x: tx, z: tz, r: T.collapse.r, dmg: T.collapse.dmg, up: T.collapse.launch, power: 200 });
+        emit(ev("collapseWarn", i, tx, GROUND, tz, { r: T.collapse.r, delay: T.collapse.delay }));
+      },
+      // ----- Choso -----
+      blood(i) {
+        const p = P[i];
+        p.slashTime = 0.3;
+        const pr = spawn(i, "blood", { speed: T.blood.speed, radius: T.blood.radius, dmg: T.blood.dmg, life: T.blood.life, technique: "blood", pierce: true, knock: 250, home: 1.2 });
+        p.health = Math.max(1, p.health - T.blood.self);
+        emit(ev("bloodShot", i, pr.x, pr.y, pr.z, { aimX: p.aimX, aimY: p.aimY, aimZ: p.aimZ }));
+      },
+      discs(i) {
+        const p = P[i];
+        p.slashTime = 0.26;
+        const yaw = Math.atan2(p.aimZ, p.aimX), h = Math.hypot(p.aimX, p.aimZ) || 1;
+        for (let k = 0; k < T.disc.n; k += 1) {
+          const off = (k - (T.disc.n - 1) / 2) * T.disc.spread;
+          spawn(i, "disc", { dirX: Math.cos(yaw + off) * h, dirY: p.aimY, dirZ: Math.sin(yaw + off) * h, speed: T.disc.speed, radius: T.disc.radius, dmg: T.disc.dmg, life: T.disc.life, technique: "disc", knock: 120, home: 2.2 });
+        }
+        emit(ev("discLaunch", i, p.x + p.aimX * 50, p.y - 80, p.z + p.aimZ * 50));
+      },
+      supernova(i) {
+        const p = P[i], ti = targetOf(i);
+        let tx, tz;
+        if (ti >= 0 && horiz(p, P[ti]) < T.supernova.maxDist) { tx = P[ti].x; tz = P[ti].z; } else { const a = aimPoint(i, T.supernova.maxDist); tx = a[0]; tz = a[2]; }
+        aux[i].areas.push({ kind: "supernova", t: T.supernova.delay, x: tx, z: tz, r: T.supernova.r, dmg: T.supernova.dmg, up: -350, power: 380, high: true });
+        emit(ev("supernovaWarn", i, tx, GROUND, tz, { r: T.supernova.r, delay: T.supernova.delay }));
+      },
+      // ----- Higuruma -----
+      gavel(i) {
+        const p = P[i];
+        p.attackTime = 0.26;
+        return meleeHit(i, T.gavel.reach, T.gavel.radius, T.gavel.dmg, { technique: "gavel", stagger: 0.35, power: T.gavel.knock, up: -180 }, "gavel") >= 0;
+      },
+      gavelThrow(i) {
+        const p = P[i];
+        p.slashTime = 0.24;
+        const pr = spawn(i, "gavel", { speed: T.gavelThrow.speed, radius: T.gavelThrow.radius, dmg: T.gavelThrow.dmg, life: T.gavelThrow.life, technique: "gavelThrow", knock: T.gavelThrow.knock, stagger: 0.3, home: 1.0 });
+        emit(ev("gavelThrow", i, pr.x, pr.y, pr.z));
+      },
+      sword(i) {
+        const p = P[i];
+        p.attackTime = 0.3; p.slashTime = 0.3;
+        meleeHit(i, T.sword.reach, T.sword.radius, T.sword.dmg, { technique: "sword", stagger: 0.5, power: 650, up: -260 }, "execSword");
+      },
+      objection(i) {
+        const p = P[i];
+        p.cursedTime = 0.35;
+        emit(ev("objection", i, p.x, p.y - 60, p.z, { r: T.objection.r }));
+        for (const j of enemies(i)) {
+          const t = P[j];
+          if (horiz(p, t) > T.objection.r || Math.abs(t.y - p.y) > 160) continue;
+          t.fireCharge = 0; t.purpleCharge = 0; if (t.loveStage && t.loveStage !== "beam") t.loveStage = null;
+          hurt(j, T.objection.dmg, i, Object.assign({ technique: "objection", stagger: 0.3 }, knock(p, j, T.objection.knock, -250)));
+          if (G.phase !== "fighting") return;
+        }
+      },
     };
     // one melee strike in front of i: returns the enemy hit (or -1); minions in reach take the hit otherwise
     function meleeHit(i, reach, radius, dmg, o, evName) {
@@ -622,6 +777,11 @@
         return true;
       }
       if (p.simpleTime > 0 || p.fireCharge > 0) return false;
+      // Higuruma's verdict: techniques confiscated
+      if (p.confiscTime > 0) {
+        if (a.burnoutNag <= 0) { emit({ type: "confiscated", player: i, left: Math.ceil(p.confiscTime) }); a.burnoutNag = 2; }
+        return true;
+      }
       const ownDomain = ownsDomain(i);
       const jackpot = p.jackpotTime > 0;
       switch (p.classId) {
@@ -695,6 +855,38 @@
           if (key === "R" && p.purpleCooldown <= 0) { TECH.blade(i); p.purpleCooldown = T.blade.cd; return true; }
           if (key === "X" && p.extraCooldown <= 0) { TECH.isomer(i); p.extraCooldown = T.isomer.cd; return true; }
           break;
+        case "todo":
+          if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.swap(i) ? T.swap.cd : T.swap.missCd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.rock(i); p.fireCooldown = T.rock.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { p.purpleCooldown = TECH.suplex(i) ? T.suplex.cd : T.suplex.missCd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) { TECH.clap(i); p.extraCooldown = T.clap.cd; return true; }
+          break;
+        case "nanami":
+          if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.ratio(i) ? T.ratio.cd : T.ratio.missCd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.collapse(i); p.fireCooldown = T.collapse.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) {
+            if (G.roundClock < T.overtime.after) { if (a.burnoutNag <= 0) { emit({ type: "overtimeLocked", player: i, left: Math.ceil(T.overtime.after - G.roundClock) }); a.burnoutNag = 1.5; } return true; }
+            p.overtimeTime = T.overtime.time; p.purpleCooldown = T.overtime.cd;
+            emit(ev("overtime", i, p.x, p.y - 70, p.z));
+            return true;
+          }
+          if (key === "X" && p.extraCooldown <= 0) { p.counterTime = T.counter.time; p.extraCooldown = T.counter.cd; p.vx *= 0.2; p.vz *= 0.2; emit(ev("counterStance", i, p.x, p.y - 70, p.z)); return true; }
+          break;
+        case "choso":
+          if (key === "E" && p.slashCooldown <= 0) { TECH.blood(i); p.slashCooldown = T.blood.cd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.discs(i); p.fireCooldown = T.disc.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { TECH.supernova(i); p.purpleCooldown = T.supernova.cd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) { p.scaleTime = T.scale.time; p.extraCooldown = T.scale.cd; emit(ev("redScale", i, p.x, p.y - 70, p.z)); return true; }
+          break;
+        case "higuruma":
+          if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.gavel(i) ? T.gavel.cd : T.gavel.missCd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.gavelThrow(i); p.fireCooldown = T.gavelThrow.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0 && !myMinions(i, "judge").length) { summonMinion(i, "judge", 1); p.purpleCooldown = T.judge.cd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) {
+            if (p.swordTime > 0) { TECH.sword(i); p.extraCooldown = T.sword.cd; } else { TECH.objection(i); p.extraCooldown = T.objection.cd; }
+            return true;
+          }
+          break;
       }
       return false;
     }
@@ -713,7 +905,7 @@
       const hx = p.x + p.aimX * reach, hy = p.y - 78 + p.aimY * reach, hz = p.z + p.aimZ * reach;
       p.vx += p.aimX * (step === 2 ? 220 : 120); p.vz += p.aimZ * (step === 2 ? 220 : 120); // step in so combos keep contact
       emit(ev("punch", i, hx, hy, hz, { aimX: p.aimX, aimY: p.aimY, aimZ: p.aimZ, step }));
-      const dmg = T.combo.dmg[step] * (yuta ? T.combo.yutaMul : 1) * (p.jackpotTime > 0 ? 1.3 : 1) * (p.focusTime > 0 ? T.focus.punch : 1);
+      const dmg = T.combo.dmg[step] * (yuta ? T.combo.yutaMul : 1) * (p.jackpotTime > 0 ? 1.3 : 1) * (p.focusTime > 0 ? T.focus.punch : 1) * (p.scaleTime > 0 ? T.scale.punch : 1) * (p.classId === "todo" ? T.swap.punch : 1);
       const ti = enemyNear(i, hx, hy, hz, T.combo.radius);
       if (ti >= 0) {
         const res = hurt(ti, dmg, i, Object.assign({ x: hx, y: hy, z: hz, src: "punch", stagger: step === 2 ? 0.32 : T.stagger }, knock(p, ti, T.combo.knock[step], T.combo.up[step])));
@@ -810,7 +1002,7 @@
     const refineOf = (i) => T.domain.refine[P[i].classId] || 0;
     function tryDomain(i) {
       const p = P[i];
-      if (p.domainCooldown > 0 || p.burnout || p.rct || !alive(p) || p.grabbedBy !== null || p.stunTime > 0 || voidStunned(i)) return false;
+      if (p.domainCooldown > 0 || p.burnout || p.confiscTime > 0 || p.rct || !alive(p) || p.grabbedBy !== null || p.stunTime > 0 || voidStunned(i)) return false;
       if (!enemies(i).length) return false;
       const d = G.domain;
       const cast = () => ({ player: i, elapsed: 0, impacted: false });
@@ -973,6 +1165,7 @@
       if (p.awakTime > 0) { p.awakTime = Math.max(0, p.awakTime - dt); if (p.awakTime <= 0) { p.awak = 0; emit({ type: "awakenEnd", player: i }); } }
       if (p.jackpotTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.gamble.regen * dt);
       a.calm += dt;
+      if (p.scaleTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.scale.regen * dt);
       if (p.classId === "mahito" && alive(p) && a.calm > T.mahito.regenDelay && p.health < p.maxHealth) p.health = Math.min(p.maxHealth, p.health + T.mahito.regen * dt);
     }
     function setAim(p, inp) { p.aimX = inp.aimX; p.aimY = inp.aimY; p.aimZ = inp.aimZ; p.aim = Math.atan2(p.aimZ, p.aimX); }
@@ -1031,7 +1224,8 @@
       let mx = 0, mz = 0;
       if (!isDisabled(i) && !isBusy(i) && p.staggerTime <= 0) { mx = inp.moveX; mz = inp.moveZ; }
       const speed = T.speed[p.classId] * (p.fireCharge > 0 ? 0.55 : 1) * (p.simpleTime > 0 ? T.simple.speedScale : 1) * (p.awakTime > 0 ? T.awak.speed : 1)
-        * (p.soulTime > 0 ? T.touch.slow : 1) * (p.shadowTime > 0 ? T.shadow.speed : 1) * (p.classId === "megumi" && ownsDomain(i) ? T.garden.speed : 1);
+        * (p.soulTime > 0 ? T.touch.slow : 1) * (p.shadowTime > 0 ? T.shadow.speed : 1) * (p.classId === "megumi" && ownsDomain(i) ? T.garden.speed : 1)
+        * (p.scaleTime > 0 ? T.scale.speed : 1) * (p.overtimeTime > 0 ? T.overtime.speed : 1);
       const accel = Math.min(1, (!alive(p) ? 4 : p.hurtTime > 0 ? 5 : p.onGround ? 18 : 8) * dt);
       p.vx += (mx * speed - p.vx) * accel;
       p.vz += (mz * speed - p.vz) * accel;
@@ -1081,7 +1275,7 @@
             emit(ev(ar.kind + "Hit", i, ar.x, GROUND, ar.z, { r: ar.r }));
             for (const j of enemies(i)) {
               const t = P[j];
-              if (Math.hypot(t.x - ar.x, t.z - ar.z) > ar.r || t.y < GROUND - 220) continue;
+              if (Math.hypot(t.x - ar.x, t.z - ar.z) > ar.r || t.y < GROUND - (ar.high ? 420 : 220)) continue;
               const [kx, kz] = hdir({ x: ar.x, z: ar.z }, t);
               hurt(j, ar.dmg, i, { technique: ar.kind, kx: kx * ar.power, kz: kz * ar.power, ky: ar.up, stagger: 0.35 });
               if (G.phase !== "fighting") return;
@@ -1285,6 +1479,16 @@
           continue;
         }
         if (voidStunned(pr.owner)) continue;
+        if (!pr.sureHit && pr.type !== "purple" && pr.type !== "meteor") {
+          const cj = P.findIndex((q) => q.clapTime > 0 && q.team !== pr.team && alive(q) && Math.hypot(q.x - pr.x, (q.y - 70) - pr.y, q.z - pr.z) < T.clap.r);
+          if (cj >= 0) {
+            const from = pr.owner;
+            pr.owner = cj; pr.team = P[cj].team; pr.vx = -pr.vx; pr.vy = -pr.vy; pr.vz = -pr.vz; pr.hitIds = []; pr.life = Math.max(pr.life, 0.8);
+            pr.target = isEnemy(cj, from) ? from : targetOf(cj); pr.home = Math.max(pr.home, 1.5); pr.damage *= 1.1;
+            emit(ev("reflect", cj, pr.x, pr.y, pr.z));
+            continue;
+          }
+        }
         steer(pr, dt);
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
         if (Math.hypot(pr.x - CX, pr.z - CZ) > RADIUS + 400 || pr.y < -150) { remove(); continue; }
@@ -1333,7 +1537,7 @@
         }
       }
     }
-    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every };
+    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every, todo: T.boogie.every, nanami: T.office.every, choso: T.bloodDomain.every, higuruma: 0.25 };
     function makeActive(owners, time, visualTime) {
       const nd = makeDomain("active", owners[0]);
       nd.owners = owners.slice(); nd.time = time; nd.visualTime = visualTime;
@@ -1381,6 +1585,33 @@
         }
       } else if (cls === "jogo") {
         sureHitAll(ow, T.coffin.dmg, "lavaStrike");
+      } else if (cls === "todo") {
+        sureHitAll(ow, T.boogie.dmg, "boogieStrike", { stagger: 0.2 });
+      } else if (cls === "nanami") {
+        sureHitAll(ow, T.office.dmg, "officeStrike", { stagger: 0.25 });
+      } else if (cls === "choso") {
+        sureHitAll(ow, T.bloodDomain.dmg, "bloodStrike");
+      } else if (cls === "higuruma") {
+        if (d.ages[ow] < T.trial.verdictAt) return;
+        // the verdict: no damage, but a sentence for every defendant outside a simple domain
+        const me = P[ow];
+        let judged = 0;
+        for (const oi of enemies(ow)) {
+          const t = P[oi];
+          if (t.simpleTime > 0) continue;
+          judged += 1;
+          const roll = rand();
+          let verdict;
+          if (roll < T.trial.death) { verdict = "death"; me.swordTime = T.sword.time; me.extraCooldown = 0; }
+          else if (roll < T.trial.death + T.trial.guilty) { verdict = "confiscate"; t.confiscTime = T.trial.confiscate; t.fireCharge = 0; t.purpleCharge = 0; if (t.loveStage) t.loveStage = null; t.copiedTechnique = null; }
+          else verdict = "innocent";
+          t.verdict = verdict;
+          emit(ev("verdict", ow, t.x, t.y - 60, t.z, { target: oi, verdict }));
+        }
+        if (!judged) return;
+        // the trial is over: Higuruma leaves his domain without burnout
+        d.owners = d.owners.filter((o) => o !== ow);
+        if (!d.owners.length) G.domain = null; else d.owner = d.owners[0];
       } else if (cls === "mahito") {
         if (!sureHitAll(ow, T.perfection.dmg, "soulStrike")) return;
         if (!d.burst[ow] && d.ages[ow] >= T.perfection.burstAt) {
@@ -1627,6 +1858,9 @@
       const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam");
       const door = foes.some((j) => { const dp = aux[j].doorPending; return (dp && Math.hypot(dp.x - p.x, dp.z - p.z) < T.door.hitR + 40) || aux[j].areas.some((ar) => ar.r && Math.hypot(ar.x - p.x, ar.z - p.z) < ar.r + 40); });
       const heavyIncoming = foes.some((j) => P[j].heavyTime > 0 && horiz(p, P[j]) < 130);
+      if (p.classId === "todo" && threat && p.extraCooldown <= 0 && !p.burnout && p.confiscTime <= 0 && rand() < L.dodge) { press("extra"); return; }
+      const meleeIncoming = foes.some((j) => horiz(p, P[j]) < 140 && (P[j].heavyTime > 0 || P[j].attackTime > 0.1 || aux[j].barrage > 0 || aux[j].strikeTime > 0 || P[j].rushTime > 0));
+      if (p.classId === "nanami" && meleeIncoming && p.extraCooldown <= 0 && !p.burnout && p.confiscTime <= 0 && rand() < L.dodge) { press("extra"); b.mf = b.ms = 0; return; }
       if ((threat || blue || lovebeam || door || heavyIncoming) && rand() < L.dodge) {
         if (blue) { const [ux, uz] = hdir(blue, p); const [fx, fz] = hdir(p, o); b.mf = ux * fx + uz * fz; b.ms = ux * -fz + uz * fx; }
         else { b.strafeSign = rand() < 0.5 ? 1 : -1; b.mf = heavyIncoming ? -1 : 0; b.ms = b.strafeSign; }
@@ -1637,7 +1871,7 @@
       if (p.classId === "yuta" && myRika(i)) pref = 130;
       if (p.jackpotTime > 0) pref = 110;
       if ((ownsDomain(i) && p.classId === "gojo") || o.stunTime > 0 || o.grabbedBy !== null) pref = 70;
-      if (p.focusTime > 0) pref = 70;
+      if (p.focusTime > 0 || p.swordTime > 0 || p.scaleTime > 0 || p.overtimeTime > 0) pref = 80;
       if (p.burnout) pref = p.rctCooldown <= 0 ? 380 : 80;
       if (p.fireCharge > 0 || p.purpleCharge > 0) pref = 420;
       if (p.awakTime > 0) pref = Math.min(pref, 160);
@@ -1703,6 +1937,29 @@
           else if (p.slashCooldown <= 0 && dist < 800) press("slash");
           else if (p.fireCooldown <= 0 && dist < 650 && o.onGround) press("fire");
           else if (p.purpleCooldown <= 0 && dist > 200 && dist < 850 && (o.stunTime > 0 || voidStunned(o.index) || rand() < 0.4)) press("purple");
+          break;
+        case "todo":
+          if (p.purpleCooldown <= 0 && dist < 120) press("purple");
+          else if (p.slashCooldown <= 0 && dist > 200 && dist < 700) press("slash");
+          else if (p.fireCooldown <= 0 && dist > 150 && dist < 800) press("fire");
+          break;
+        case "nanami":
+          if (p.purpleCooldown <= 0 && G.roundClock >= T.overtime.after && dist < 400) press("purple");
+          else if (p.slashCooldown <= 0 && dist < 120) press("slash");
+          else if (p.fireCooldown <= 0 && dist < 600 && o.onGround) press("fire");
+          break;
+        case "choso":
+          if (p.slashCooldown <= 0 && dist < 900 && level && p.health > 25) press("slash");
+          else if (p.purpleCooldown <= 0 && dist < 650) press("purple");
+          else if (p.fireCooldown <= 0 && dist < 800) press("fire");
+          else if (p.extraCooldown <= 0 && (dist < 200 || p.health < p.maxHealth * 0.5)) press("extra");
+          break;
+        case "higuruma":
+          if (p.extraCooldown <= 0 && p.swordTime > 0 && dist < 165) press("extra");
+          else if (p.purpleCooldown <= 0 && !myMinions(i, "judge").length && dist < 800) press("purple");
+          else if (p.slashCooldown <= 0 && dist < 135) press("slash");
+          else if (p.extraCooldown <= 0 && p.swordTime <= 0 && dist < 160) press("extra");
+          else if (p.fireCooldown <= 0 && dist > 140 && dist < 750 && level) press("fire");
           break;
         case "mahito":
           if (p.slashCooldown <= 0 && dist < 115) press("slash");

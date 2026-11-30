@@ -7,7 +7,7 @@
   const canvas = $("#arena");
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_NAME = ["Turkusowi", "Różowi", "Złoci", "Zieloni"];
-  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO" };
+  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA" };
   const CLASS_DESC = {
     duelist: "Cięcia na dystans, ognista strzała, chwyt Cleave",
     gojo: "Blue przyciąga, Red odpycha, Purple niszczy, teleport",
@@ -17,6 +17,10 @@
     megumi: "Shikigami: pies, Nue, Max Elephant z góry, nurkowanie w cieniu",
     jogo: "Ogień: owady, wulkan pod wrogiem, Meteor z nieba, wybuch wokół siebie",
     mahito: "Dusza: dotyk spowalnia i rani, przemienieni ludzie, ostrze; sam się leczy",
+    todo: "Boogie Woogie: zamiana miejsc, kamień, suplex, klaśnięcie odbija pociski",
+    nanami: "7:3: znacz i trafiaj krytykiem, zawalenie, kontra, nadgodziny po 20 s",
+    choso: "Krew: przebijający strumień (kosztuje HP), dyski, Supernowa, Czerwona Łuska",
+    higuruma: "Sędzia: młotek, Judgeman, Sprzeciw!; domena wydaje wyrok (konfiskata / miecz)",
   };
   const KIT = {
     duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Sieć cięć", F: "Malevolent Shrine" },
@@ -27,6 +31,10 @@
     megumi: { E: "Pies", Q: "Nue", R: "Max Elephant", X: "Cień", F: "Chimera Shadow Garden" },
     jogo: { E: "Owady", Q: "Wulkan", R: "Meteor", X: "Wybuch", F: "Coffin of the Iron Mountain" },
     mahito: { E: "Dotyk duszy", Q: "Przemienieni", R: "Ostrze", X: "Izomer", F: "Self-Embodiment" },
+    todo: { E: "Zamiana", Q: "Kamień", R: "Suplex", X: "Klaśnięcie", F: "Boogie Woogie" },
+    nanami: { E: "7:3", Q: "Zawalenie", R: "Nadgodziny", X: "Kontra", F: "Zawalenie" },
+    choso: { E: "Krew", Q: "Dyski", R: "Supernowa", X: "Łuska", F: "Krwawa Rzeka" },
+    higuruma: { E: "Młotek", Q: "Rzut", R: "Judgeman", X: "Sprzeciw!", F: "Deadly Sentencing" },
   };
   const LEVEL_NAME = { easy: "Łatwy", normal: "Średni", hard: "Trudny" };
   const touch = matchMedia("(any-pointer: coarse)").matches;
@@ -93,6 +101,7 @@
 
   // ---------- small UI helpers ----------
   const screens = ["menu", "online", "room", "howto", "settings"];
+  const Book = window.StickBook;
   function show(id) {
     for (const s of screens) $("#" + s).classList.toggle("hidden", s !== id);
     $("#ui").classList.toggle("hidden", !id);
@@ -202,7 +211,7 @@
         if (!inMatch) { show("room"); renderRoom(); }
         break;
       case "start":
-        me = m.me; inMatch = true; snaps = []; lastSnap = null; matchEndShown = false; lockT = -1; focus = -1; comboN = 0;
+        me = m.me; inMatch = true; Book?.close(); snaps = []; lastSnap = null; matchEndShown = false; lockT = -1; focus = -1; comboN = 0;
         R3.clearFx();
         setMatchUi(true);
         show(null);
@@ -305,6 +314,8 @@
   $("#btn-offline").addEventListener("click", () => { Sound.play("ui"); startOffline(); });
   $("#btn-online").addEventListener("click", () => { Sound.play("ui"); show("online"); refreshRooms(); });
   $("#btn-howto").addEventListener("click", () => { Sound.play("ui"); show("howto"); });
+  document.querySelectorAll(".btn-book").forEach((b) => b.addEventListener("click", () => { Sound.play("ui"); Book?.open(b.dataset.page || null); }));
+  $("#slots").addEventListener("contextmenu", (e) => { const b = e.target.closest(".cls"); if (b) { e.preventDefault(); Book?.open(b.dataset.v); } });
   $("#btn-settings").addEventListener("click", () => { Sound.play("ui"); show("settings"); });
   document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => { Sound.play("ui"); show("menu"); }));
   $("#server").value = settings.server || "";
@@ -352,6 +363,7 @@
     if (inMatch && e.code === "KeyZ" && !e.repeat) { settings.lockOn = !settings.lockOn; R3.opts.lockOn = settings.lockOn; saveSettings(); toast(settings.lockOn ? "Namierzanie: WŁ (celujesz w wroga automatycznie)" : "Namierzanie: WYŁ (celujesz myszą)"); return; }
     if (inMatch && e.code === "KeyV" && !e.repeat && camMode === "spectate") { focus = focus === -1 ? 0 : -1; return; }
     if (e.code === "KeyM" && !e.repeat) { toast(Sound.toggleMute() ? "Dźwięk wyłączony" : "Dźwięk włączony"); return; }
+    if (Book?.isOpen) return;
     if (e.code === "Escape" && inMatch) { togglePause(); return; }
     const k = KEYMAP[e.code];
     if (k && inMatch) { e.preventDefault(); if (!e.repeat) setKey(k, true); }
@@ -504,7 +516,7 @@
     { k: "E", f: "slashCooldown", name: (p) => p.classId === "hakari" && p.jackpotTime > 0 ? "Szarża" : p.classId === "yuta" && p.copiedTechnique ? "Użyj kopii" : KIT[p.classId].E, key: "slash" },
     { k: "Q", f: "fireCooldown", name: (p) => p.classId === "hakari" && p.jackpotTime > 0 ? "Energia" : KIT[p.classId].Q, key: "fire" },
     { k: "R", f: "purpleCooldown", name: (p) => KIT[p.classId].R, key: "purple" },
-    { k: "X", f: "extraCooldown", name: (p) => KIT[p.classId].X, key: "extra" },
+    { k: "X", f: "extraCooldown", name: (p) => p.classId === "higuruma" && p.swordTime > 0 ? "Miecz kata" : KIT[p.classId].X, key: "extra" },
     { k: "F", f: "domainCooldown", name: () => "Domena", key: "domain" },
     { k: "G", f: "simpleCooldown", name: () => "Simple", key: "simple" },
     { k: "H", f: "rctCooldown", name: () => "Leczenie", key: "rct" },
@@ -655,6 +667,22 @@
       case "rctFull": if (mine) toast("Masz pełne HP — RCT leczy rany i wypalenie."); break;
       case "rctUnavailable": if (mine) toast(e.cd > 0 ? `RCT gotowe za ${e.cd} s` : "Nie możesz teraz użyć RCT"); break;
       case "burnout": if (mine) toast("WYPALENIE: techniki zablokowane. Ulecz się RCT (H)!", 2800); break;
+      case "clap": if (e.swap && (mine || e.target === me)) Sound.play("whoosh"); else if (mine) Sound.play("magic"); break;
+      case "reflect": case "counterHit": Sound.play("hit", true); break;
+      case "suplex": case "execSword": if (!e.miss) Sound.play("heavy"); break;
+      case "ratio": if (e.crit) Sound.play("bf"); else if (mine) Sound.play("slash"); break;
+      case "rockThrow": case "gavelThrow": case "bloodShot": case "discLaunch": if (mine) Sound.play("whoosh"); break;
+      case "collapseHit": case "supernovaHit": case "objection": Sound.play("boom"); break;
+      case "overtime": case "redScale": case "judgeSummon": case "counterStance": Sound.play("magic"); if (e.type === "overtime" && mine) announce("NADGODZINY!", "gold", 1300); break;
+      case "overtimeLocked": if (mine) toast(`Nadgodziny dostępne za ${e.left} s — dopiero po 20 s rundy`); break;
+      case "confiscated": if (mine) toast(`KONFISKATA: techniki zablokowane jeszcze ${e.left} s`); break;
+      case "verdict": {
+        Sound.play("domain");
+        const V = { death: "KARA ŚMIERCI — Higuruma dostaje Miecz Kata", confiscate: "KONFISKATA technik", innocent: "NIEWINNY" };
+        if (e.target === me) announce(e.verdict === "innocent" ? "NIEWINNY" : "WINNY!", e.verdict === "innocent" ? "green" : "red", 1600);
+        killFeed(`⚖ ${pname(s, e.target)}: ${V[e.verdict] || ""}`);
+        break;
+      }
       case "copyCaptured": if (e.player === me) toast(`Skopiowano: ${e.technique.toUpperCase()} — użyj pod E`); break;
       default: break;
     }
@@ -695,6 +723,7 @@
 
   // ---------- start ----------
   show("menu");
+  try { if (!localStorage.getItem("sc-book-seen")) Book?.open(); } catch { /* ignore */ }
   const qRoom = new URLSearchParams(location.search).get("room");
   if (qRoom && /^https?:$/.test(location.protocol)) startOnline(qRoom.toUpperCase(), false);
   window.__sc = { get net() { return net; }, get lobby() { return lobby; }, get me() { return me; }, get keys() { return keys; }, get snap() { return lastSnap; }, startOffline, setKey, get camMode() { return camMode; } };
