@@ -48,8 +48,13 @@
     let lobbyDirty = true;
     const botName = () => "Bot " + BOT_NAMES[Math.floor(rand() * BOT_NAMES.length)];
 
-    // the hidden fighter may only sit in the human slot of a client who entered the code (never bots, never someone else)
-    function secretOk(sl) { return sl.kind === "human" && !!clients.get(sl.client)?.unlocked; }
+    // the hidden fighter: the human slot of a client who entered the code, or a bot that such a client set up
+    // (it reverts as soon as that client leaves or someone without the code takes the slot)
+    function secretOk(sl) {
+      if (sl.kind === "human") return !!clients.get(sl.client)?.unlocked;
+      if (sl.kind === "bot") return !!sl.secretBy && !!clients.get(sl.secretBy)?.unlocked;
+      return false;
+    }
     function sanitizeSecret() {
       for (const sl of slots) if (sl.classId === Sim.SECRET_ID && !secretOk(sl)) { sl.classId = "duelist"; lobbyDirty = true; }
     }
@@ -170,7 +175,7 @@
           const s = m.slot | 0;
           if (game || !canEdit(c, s)) return;
           const sl = slots[s];
-          if (CLASS_IDS.includes(m.classId) || (m.classId === Sim.SECRET_ID && c.unlocked && sl.kind === "human" && sl.client === id)) sl.classId = m.classId;
+          if (CLASS_IDS.includes(m.classId) || (m.classId === Sim.SECRET_ID && c.unlocked && ((sl.kind === "human" && sl.client === id) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
           if (Number.isInteger(m.team) && m.team >= 0 && m.team < 4) sl.team = m.team;
           if (LEVELS.includes(m.level) && sl.kind === "bot") sl.level = m.level;
           lobbyDirty = true;

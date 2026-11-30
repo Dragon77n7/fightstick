@@ -272,7 +272,7 @@
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && own) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && (own || (s.kind === "bot" && host))) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];

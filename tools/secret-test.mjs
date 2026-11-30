@@ -38,11 +38,14 @@ if (code) {
   const bot = room.info().slots.find((s) => s.kind === "bot" || s.kind === "empty").i;
   room.message("a", { t: "slotKind", slot: bot, kind: "bot" });
   room.message("a", { t: "cfg", slot: bot, classId: SECRET_ID });
-  check(room.info().slots[bot].classId !== SECRET_ID, "the code owner cannot give the god to a bot");
+  check(room.info().slots[bot].classId === SECRET_ID, "the code owner can give the god to a bot");
+
   const aSlot = slotOf();
   room.message("a", { t: "spectate" });
   room.message("b", { t: "take", slot: aSlot });
   check(room.info().slots[aSlot].client === "b" && room.info().slots[aSlot].classId !== SECRET_ID, "taking over the code owner's slot does not keep the god");
+  room.leave("a");
+  check(room.info().slots[bot].classId !== SECRET_ID, "when the code owner leaves, the god bot turns back into a normal fighter");
 }
 console.log(failed ? `${failed} FAILED` : "ALL OK");
 process.exit(failed ? 1 : 0);

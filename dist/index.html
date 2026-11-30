@@ -57327,8 +57327,13 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     let lobbyDirty = true;
     const botName = () => "Bot " + BOT_NAMES[Math.floor(rand() * BOT_NAMES.length)];
 
-    // the hidden fighter may only sit in the human slot of a client who entered the code (never bots, never someone else)
-    function secretOk(sl) { return sl.kind === "human" && !!clients.get(sl.client)?.unlocked; }
+    // the hidden fighter: the human slot of a client who entered the code, or a bot that such a client set up
+    // (it reverts as soon as that client leaves or someone without the code takes the slot)
+    function secretOk(sl) {
+      if (sl.kind === "human") return !!clients.get(sl.client)?.unlocked;
+      if (sl.kind === "bot") return !!sl.secretBy && !!clients.get(sl.secretBy)?.unlocked;
+      return false;
+    }
     function sanitizeSecret() {
       for (const sl of slots) if (sl.classId === Sim.SECRET_ID && !secretOk(sl)) { sl.classId = "duelist"; lobbyDirty = true; }
     }
@@ -57449,7 +57454,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           const s = m.slot | 0;
           if (game || !canEdit(c, s)) return;
           const sl = slots[s];
-          if (CLASS_IDS.includes(m.classId) || (m.classId === Sim.SECRET_ID && c.unlocked && sl.kind === "human" && sl.client === id)) sl.classId = m.classId;
+          if (CLASS_IDS.includes(m.classId) || (m.classId === Sim.SECRET_ID && c.unlocked && ((sl.kind === "human" && sl.client === id) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
           if (Number.isInteger(m.team) && m.team >= 0 && m.team < 4) sl.team = m.team;
           if (LEVELS.includes(m.level) && sl.kind === "bot") sl.level = m.level;
           lobbyDirty = true;
@@ -59666,7 +59671,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && own) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && (own || (s.kind === "bot" && host))) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];

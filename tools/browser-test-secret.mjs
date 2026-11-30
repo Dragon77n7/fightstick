@@ -52,6 +52,8 @@ report.unlockedButtons = await ev(`document.querySelectorAll('[data-act="class"]
 await ev(`document.querySelector('[data-act="class"][data-slot="0"][data-v="chaos"]').click()`); await sleep(200);
 await shot("s2-room.png");
 report.mySlotClass = await ev(`window.__sc.net.room.info().slots[0].classId`);
+await ev(`document.querySelector('[data-act="class"][data-slot="1"][data-v="chaos"]')?.click()`); await sleep(200);
+report.botSlotClass = await ev(`window.__sc.net.room.info().slots[1].classId`);
 await click("#btn-start");
 for (let t = 0; t < 80; t += 1) { if ((await ev(`${S}?.phase`)) === "fighting") break; await sleep(100); }
 await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 640, y: 360 });
