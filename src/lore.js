@@ -10,7 +10,7 @@
     brawler: "Czarownik-zabijaka",
     salaryman: "Czarownik w garniturze",
     painting: "Obraz Śmierci",
-    god: "Ukryty bóg",
+    god: "Ukryty Bóg Klątw",
   };
   const LORE = {
     duelist: { role: "king", title: "Najsilniejsza klątwa w historii", start: "Znaj swoje miejsce, głupcze.", domain: "Rozszerzenie domeny… Malevolent Shrine.", win: "Nudy. Następny." },
@@ -25,7 +25,7 @@
     nanami: { role: "salaryman", title: "Czarownik pierwszej klasy", start: "Nie lubię nadgodzin.", domain: "Stosunek 7:3. Teraz.", win: "Koniec zmiany. Idę do domu." },
     choso: { role: "painting", title: "Najstarszy z braci", start: "Jestem starszym bratem!", domain: "Krew mojej krwi — Krwawa Rzeka.", win: "Starszy brat zawsze chroni młodszych." },
     higuruma: { role: "salaryman", title: "Adwokat, który został czarownikiem", start: "Sąd rozpoczyna obrady.", domain: "Deadly Sentencing. Proszę wstać.", win: "Sprawa zamknięta." },
-    chaos: { role: "god", title: "Bóg Chaosu", start: "Klęknij przed bogiem.", domain: "Apokalipsa. Niech umarli powstaną.", win: "Nikt nie dorównuje bogu." },
+    chaos: { role: "god", title: "Bóg Klątw — starszy niż Heian", start: "Klęknij przed bogiem.", domain: "Apokalipsa. Niech umarli powstaną.", win: "Nikt nie dorównuje bogu." },
   };
   root.StickLore = { LORE, ROLES, of: (id) => LORE[id] || LORE.duelist, roleName: (id) => ROLES[(LORE[id] || LORE.duelist).role] };
 })(typeof window !== "undefined" ? window : globalThis);

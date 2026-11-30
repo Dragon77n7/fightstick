@@ -16,7 +16,7 @@
   const TEAM_COL = TEAM_HEX.map((h) => new THREE.Color(h));
   const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE",
     itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION",
-    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING", chaos: "APOKALIPSA" };
+    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING", chaos: "APOKALIPSA UMARŁYCH" };
   // owners of the active domain (several when teammates fused their domains)
   const domOwners = (d) => (d && d.type === "active" ? (d.owners || [d.owner]) : []);
   const voidOn = (state, p) => p.simpleTime <= 0 && domOwners(state?.domain).some((o) => state.players[o] && state.players[o].team !== p.team && state.players[o].classId === "gojo");
@@ -533,7 +533,7 @@
       this.hairMat.emissiveIntensity = 0.12;
       this.shirtMat.color.set(look.shirt);
       this.eyeMat.color.set(look.eye);
-      this.katana.visible = this.tsuba.visible = id === "yuta";
+      this.katana.visible = this.tsuba.visible = id === "yuta" || id === "nanami";
       const o = this.outfit = OUTFIT[id] || {};
       this.sleeveMat.color.set(o.sleeve || 0xffffff);
       this.armU.material = o.sleeve ? this.sleeveMat : this.armMat;
@@ -622,15 +622,15 @@
       this.eye.position.copy(J(0.1 + lean, hy + 0.015, 0.05)); this.eye.scale.setScalar(0.085);
       this.eyeShine.position.copy(J(0.165 + lean, hy + 0.04, 0.07)); this.eyeShine.scale.setScalar(0.02);
       this.eye.visible = this.eyeShine.visible = cls !== "gojo" || gojoEyes;
-      this.eye2.visible = cls === "duelist" && stage >= 2;
+      this.eye2.visible = (cls === "duelist" && stage >= 2) || cls === "chaos";
       if (this.eye2.visible) { this.eye2.position.copy(J(0.12 + lean, hy - 0.05, 0.06)); this.eye2.scale.setScalar(0.05); }
       this.eyeMat.color.set(gojoEyes ? 0x9fe8ff : stage >= 1 && cls === "duelist" ? 0xff2b3d : stage === 3 && cls === "yuta" ? 0xc89cff : (CLASS_LOOK[cls] || CLASS_LOOK.duelist).eye);
-      const eyeGlowOn = gojoEyes || (cls === "duelist" && stage >= 1) || (cls === "yuta" && stage === 3);
+      const eyeGlowOn = gojoEyes || (cls === "duelist" && stage >= 1) || (cls === "yuta" && stage === 3) || cls === "chaos";
       this.eyeGlow.visible = eyeGlowOn && this.ko === 0;
       if (this.eyeGlow.visible) { this.eyeGlow.position.copy(this.eye.position); this.eyeGlow.scale.setScalar(0.35 + Math.sin(time * 0.01) * 0.04); this.eyeGlow.material.color.set(look.glow); }
       // marks: Sukuna's tattoos, Itadori's awakened marks, Mahito's stitches (always)
-      const marks = (cls === "duelist" && stage >= 1) || (cls === "itadori" && stage >= 2) || cls === "mahito" || cls === "choso";
-      this.markMat.color.set(cls === "choso" ? 0x2a0006 : cls === "mahito" ? 0x23262f : cls === "itadori" ? (stage === 3 ? 0x3a0600 : 0x140606) : stage === 3 ? 0x2a0006 : 0x0a0a0f);
+      const marks = cls === "duelist" || cls === "chaos" || (cls === "itadori" && stage >= 2) || cls === "mahito" || cls === "choso";
+      this.markMat.color.set(cls === "choso" || cls === "chaos" ? 0x2a0006 : cls === "mahito" ? 0x23262f : cls === "itadori" ? (stage === 3 ? 0x3a0600 : 0x140606) : stage === 3 ? 0x2a0006 : 0x0a0a0f);
       this.marks.forEach((m, k) => {
         m.visible = marks && (k < 2 || stage >= 2 || cls === "mahito") && !(cls === "choso" && k >= 2 && stage < 3);
         if (!m.visible) return;
@@ -642,7 +642,7 @@
       this.blindfold.rotation.set(0, -yaw, a);
       this.hair.position.copy(J(lean, hy + 0.08, 0));
       this.hair.rotation.set(0, -yaw, a);
-      const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : cls === "megumi" ? 1.25 : cls === "jogo" ? 0.7 : cls === "mahito" ? 1.1 : cls === "todo" ? 0.75 : cls === "choso" ? 1.2 : cls === "nanami" ? 0.85 : 1;
+      const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : cls === "megumi" ? 1.25 : cls === "jogo" ? 0.7 : cls === "mahito" ? 1.1 : cls === "todo" ? 0.75 : cls === "choso" ? 1.2 : cls === "nanami" ? 0.85 : cls === "hakari" ? 1.3 : 1;
       this.hair.scale.set(cls === "jogo" || cls === "todo" ? 1.15 : 1, hairUp, cls === "jogo" ? 1.15 : cls === "todo" ? 0.9 : 1);
       {
         const o = this.outfit || {}, up = this.ko === 0;
@@ -703,7 +703,7 @@
         const k1 = v[vi++].set(sh.x + ax * (130 + punch) * U, sh.y + ay * (130 + punch) * U, sh.z + az * (130 + punch) * U);
         seg(this.katana, k0, k1, 0.018, 0.045);
         seg(this.tsuba, fistP, k0, 0.07, 0.07);
-        this.katanaMat.color.set(cls === "higuruma" ? 0xffe27a : stage >= 2 ? 0xc89cff : 0xe9efff);
+        this.katanaMat.color.set(cls === "higuruma" ? 0xffe27a : cls === "nanami" ? 0xe8dcb0 : stage >= 2 ? 0xc89cff : 0xe9efff);
       }
       this.ringGlow.visible = cls === "yuta" && stage >= 1 && this.ko === 0;
       if (this.ringGlow.visible) { this.ringGlow.position.copy(hand); this.ringGlow.scale.setScalar(0.3 + stage * 0.08); }
@@ -878,11 +878,11 @@
       else if (purple) { status = "HOLLOW PURPLE"; color = "#d9b8ff"; bar = 1 - p.purpleCharge / 1.3; barColor = "#bd7bff"; }
       else if (p.shadowTime > 0) { status = "W CIENIU"; color = "#9fb0ff"; }
       else if (p.counterTime > 0) { status = "KONTRA"; color = "#ffffff"; }
-      else if (p.swordTime > 0) { status = "MIECZ KATA " + p.swordTime.toFixed(0) + "s"; color = "#ffe27a"; }
+      else if (p.swordTime > 0) { status = "EXECUTIONER'S SWORD " + p.swordTime.toFixed(0) + "s"; color = "#ffe27a"; }
       else if (p.confiscTime > 0) { status = "KONFISKATA " + p.confiscTime.toFixed(0) + "s"; color = "#9aa4b8"; }
       else if (p.overtimeTime > 0) { status = "NADGODZINY " + p.overtimeTime.toFixed(0) + "s"; color = "#ffd75a"; }
       else if (p.scaleTime > 0) { status = "CZERWONA ŁUSKA " + p.scaleTime.toFixed(1) + "s"; color = "#ff5a6a"; }
-      else if (p.laserTime > 0) { status = "LASERY Z OCZU"; color = "#ff4a5a"; }
+      else if (p.laserTime > 0) { status = "OCZY ZAGŁADY"; color = "#ff4a5a"; }
       else if (cls === "chaos" && !p.onGround) { status = "LOT"; color = "#ffd0d8"; }
       else if (p.focusTime > 0) { status = `SKUPIENIE ${p.focusTime.toFixed(1)}s`; color = "#ff6a6a"; }
       else if (p.soulTime > 0) { status = "PRZEMIANA DUSZY"; color = "#8fe6ff"; }
@@ -1697,13 +1697,13 @@
       case "redScale": spawnRing(x, y, z, 0xd0102a, 1.2, 0.5); burst(x, y, z, 30, 0xff3a4a, 3, 0.6, -2); floatText("CZERWONA ŁUSKA", x, y + 0.8, z, "word"); break;
       case "chaosFlash": case "chaosTele": {
         const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
-        if (e.type === "chaosFlash") { spawnLine(a, b, 0xffd0d8, 0.12, 0.25); for (let k = 0; k < 5; k += 1) { const t = k / 4; spawnP(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 0, 0.5, 0, 0.3, 0xff1a3a); } floatText("SUPERSZYBKOŚĆ", b.x, b.y + 0.7, b.z, "word"); }
-        else { spawnRing(a.x, a.y, a.z, 0xff1a3a, 1.2, 0.35); burst(a.x, a.y, a.z, 18, 0x200008, 3, 0.4); floatText("TELEPORT", b.x, b.y + 0.7, b.z, "word"); }
+        if (e.type === "chaosFlash") { spawnLine(a, b, 0xffd0d8, 0.12, 0.25); for (let k = 0; k < 5; k += 1) { const t = k / 4; spawnP(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 0, 0.5, 0, 0.3, 0xff1a3a); } floatText("BOSKA PRĘDKOŚĆ", b.x, b.y + 0.7, b.z, "word"); }
+        else { spawnRing(a.x, a.y, a.z, 0xff1a3a, 1.2, 0.35); burst(a.x, a.y, a.z, 18, 0x200008, 3, 0.4); floatText("SHUNKAN IDŌ", b.x, b.y + 0.7, b.z, "word"); }
         spawnRing(b.x, b.y, b.z, 0xff1a3a, 1.4, 0.35); burst(b.x, b.y, b.z, 22, 0xffd0d8, 3.5, 0.4);
         cam.shake = Math.max(cam.shake, 0.1);
         break;
       }
-      case "chaosLaserStart": spawnRing(x, y, z, 0xff1a3a, 0.9, 0.3); floatText("LASERY!", x, y + 0.6, z, "word"); break;
+      case "chaosLaserStart": spawnRing(x, y, z, 0xff1a3a, 0.9, 0.3); floatText("OCZY ZAGŁADY!", x, y + 0.6, z, "word"); break;
       case "chaosLaser": {
         const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
         spawnLine(a, b, 0xff1a3a, 0.16, 0.12); spawnLine(a, b, 0xffffff, 0.05, 0.12);

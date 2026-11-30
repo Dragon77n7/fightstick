@@ -7,7 +7,7 @@
   const canvas = $("#arena");
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_NAME = ["Turkusowi", "Różowi", "Złoci", "Zieloni"];
-  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA", chaos: "BÓG CHAOSU" };
+  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA", chaos: "BÓG KLĄTW" };
   const CLASS_DESC = {
     duelist: "Cięcia na dystans, ognista strzała, chwyt Cleave",
     gojo: "Blue przyciąga, Red odpycha, Purple niszczy, teleport",
@@ -21,22 +21,22 @@
     nanami: "7:3: znacz i trafiaj krytykiem, zawalenie, kontra, nadgodziny po 20 s",
     choso: "Krew: przebijający strumień (kosztuje HP), dyski, Supernowa, Czerwona Łuska",
     higuruma: "Sędzia: młotek, Judgeman, Sprzeciw!; domena wydaje wyrok (konfiskata / miecz)",
-    chaos: "UKRYTY BÓG: superszybkość, teleportacja, lot, lasery z oczu, armia zombie",
+    chaos: "UKRYTY BÓG KLĄTW: boska prędkość, Shunkan Idō, lot, oczy zagłady, armia umarłych",
   };
   const KIT = {
-    duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Sieć cięć", F: "Malevolent Shrine" },
+    duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Pajęcza sieć", F: "Malevolent Shrine" },
     gojo: { E: "Blue", Q: "Red", R: "Hollow Purple", X: "Teleport", F: "Unlimited Void" },
-    yuta: { E: "Kopia", Q: "Rika", R: "Promień miłości", X: "Przeklęta mowa", F: "Mutual Love" },
-    hakari: { E: "Drzwi", Q: "Kule", R: "Cursed Strike", X: "Grad ciosów", F: "Idle Death Gamble" },
-    itadori: { E: "Divergent Fist", Q: "Manji Kick", R: "Skupienie", X: "Dismantle", F: "Domena Itadoriego" },
-    megumi: { E: "Pies", Q: "Nue", R: "Max Elephant", X: "Cień", F: "Chimera Shadow Garden" },
-    jogo: { E: "Owady", Q: "Wulkan", R: "Meteor", X: "Wybuch", F: "Coffin of the Iron Mountain" },
-    mahito: { E: "Dotyk duszy", Q: "Przemienieni", R: "Ostrze", X: "Izomer", F: "Self-Embodiment" },
-    todo: { E: "Zamiana", Q: "Kamień", R: "Suplex", X: "Klaśnięcie", F: "Boogie Woogie" },
-    nanami: { E: "7:3", Q: "Zawalenie", R: "Nadgodziny", X: "Kontra", F: "Zawalenie" },
-    choso: { E: "Krew", Q: "Dyski", R: "Supernowa", X: "Łuska", F: "Krwawa Rzeka" },
-    higuruma: { E: "Młotek", Q: "Rzut", R: "Judgeman", X: "Sprzeciw!", F: "Deadly Sentencing" },
-    chaos: { E: "Szybkość", Q: "Teleport", R: "Lasery z oczu", X: "Zombie", F: "Apokalipsa" },
+    yuta: { E: "Kopiowanie", Q: "Rika", R: "Pure Love", X: "Cursed Speech", F: "Authentic Mutual Love" },
+    hakari: { E: "Shutter Doors", Q: "Pachinko", R: "Cursed Strike", X: "Rough Energy", F: "Idle Death Gamble" },
+    itadori: { E: "Divergent Fist", Q: "Manji Kick", R: "Black Flash", X: "Dismantle", F: "Ryōiki Tenkai" },
+    megumi: { E: "Psy Demony", Q: "Nue", R: "Max Elephant", X: "Cienie", F: "Chimera Shadow Garden" },
+    jogo: { E: "Ember Insects", Q: "Disaster Flames", R: "Maximum: Meteor", X: "Erupcja", F: "Coffin of the Iron Mountain" },
+    mahito: { E: "Idle Transfiguration", Q: "Przemienieni ludzie", R: "Ostrze duszy", X: "Polymorphic Isomer", F: "Self-Embodiment of Perfection" },
+    todo: { E: "Boogie Woogie", Q: "Kamień", R: "Suplex", X: "Klaśnięcie", F: "Wielki Koncert" },
+    nanami: { E: "Ratio 7:3", Q: "Collapse", R: "Overtime", X: "Kontra", F: "Overtime: Collapse" },
+    choso: { E: "Piercing Blood", Q: "Slicing Exorcism", R: "Supernova", X: "Flowing Red Scale", F: "Krwawa Rzeka" },
+    higuruma: { E: "Młot sędziego", Q: "Rzut młotem", R: "Judgeman", X: "Sprzeciw!", F: "Deadly Sentencing" },
+    chaos: { E: "Boska Prędkość", Q: "Shunkan Idō", R: "Oczy Zagłady", X: "Armia Umarłych", F: "Apokalipsa" },
   };
   const LEVEL_NAME = { easy: "Łatwy", normal: "Średni", hard: "Trudny" };
   const touch = matchMedia("(any-pointer: coarse)").matches;
@@ -105,7 +105,7 @@
   const screens = ["menu", "online", "room", "howto", "settings"];
   let secretOn = false, pendingCode = null;
   const setSecretMsg = (t, c) => { const e = document.getElementById("set-secret-msg"); if (e) { e.textContent = t; e.style.color = c; } };
-  try { const sv = localStorage.getItem("sc-secret"); if (sv) window.StickRoom.verifySecret(sv).then((ok) => { if (ok) { secretOn = true; window.StickBook?.unlockSecret?.(); setSecretMsg("✔ BÓG CHAOSU odblokowany.", "#8dff5a"); } }); } catch { /* ignore */ }
+  try { const sv = localStorage.getItem("sc-secret"); if (sv) window.StickRoom.verifySecret(sv).then((ok) => { if (ok) { secretOn = true; window.StickBook?.unlockSecret?.(); setSecretMsg("✔ BÓG KLĄTW odblokowany.", "#8dff5a"); } }); } catch { /* ignore */ }
   const Book = window.StickBook;
   function show(id) {
     for (const s of screens) $("#" + s).classList.toggle("hidden", s !== id);
@@ -211,9 +211,9 @@
         if (m.ok) {
           const first = !secretOn;
           secretOn = true; Book?.unlockSecret?.();
-          if (!m.silent || first) { if (!m.silent) { Sound.play("domain"); announce("BÓG CHAOSU ODBLOKOWANY", "gold", 1800); } }
+          if (!m.silent || first) { if (!m.silent) { Sound.play("domain"); announce("BÓG KLĄTW ODBLOKOWANY", "gold", 1800); } }
           if (pendingCode) { try { localStorage.setItem("sc-secret", pendingCode); } catch { /* ignore */ } pendingCode = null; }
-          setSecretMsg("✔ Odblokowano: BÓG CHAOSU — wybierz go w pokoju.", "#8dff5a");
+          setSecretMsg("✔ Odblokowano: BÓG KLĄTW — wybierz go w pokoju.", "#8dff5a");
           if (lobby && !inMatch) renderRoom();
         } else if (!m.silent) setSecretMsg(m.wait ? "Za szybko — poczekaj chwilę i spróbuj ponownie." : "✖ Zły kod.", "#ff6a7a");
         else if (!m.wait) { try { localStorage.removeItem("sc-secret"); } catch { /* ignore */ } }
@@ -272,7 +272,7 @@
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && edit) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && own) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];
@@ -369,7 +369,7 @@
     try { localStorage.setItem("sc-secret", code); } catch { /* ignore */ }
     $("#set-secret").value = "";
     if (net) { pendingCode = code; net.send({ t: "unlock", code }); }
-    else { secretOn = true; Book?.unlockSecret?.(); Sound.play("domain"); setSecretMsg("✔ Odblokowano: BÓG CHAOSU — wybierz go w pokoju.", "#8dff5a"); }
+    else { secretOn = true; Book?.unlockSecret?.(); Sound.play("domain"); setSecretMsg("✔ Odblokowano: BÓG KLĄTW — wybierz go w pokoju.", "#8dff5a"); }
   });
   $("#set-sens").value = settings.sens; $("#set-vol").value = settings.vol; $("#set-lock").checked = settings.lockOn;
   $("#set-sens").addEventListener("input", () => { settings.sens = Number($("#set-sens").value); R3.opts.sens = settings.sens; saveSettings(); });
@@ -549,7 +549,7 @@
     { k: "E", f: "slashCooldown", name: (p) => p.classId === "hakari" && p.jackpotTime > 0 ? "Szarża" : p.classId === "yuta" && p.copiedTechnique ? "Użyj kopii" : KIT[p.classId].E, key: "slash" },
     { k: "Q", f: "fireCooldown", name: (p) => p.classId === "hakari" && p.jackpotTime > 0 ? "Energia" : KIT[p.classId].Q, key: "fire" },
     { k: "R", f: "purpleCooldown", name: (p) => KIT[p.classId].R, key: "purple" },
-    { k: "X", f: "extraCooldown", name: (p) => p.classId === "higuruma" && p.swordTime > 0 ? "Miecz kata" : KIT[p.classId].X, key: "extra" },
+    { k: "X", f: "extraCooldown", name: (p) => p.classId === "higuruma" && p.swordTime > 0 ? "Executioner's Sword" : KIT[p.classId].X, key: "extra" },
     { k: "F", f: "domainCooldown", name: () => "Domena", key: "domain" },
     { k: "G", f: "simpleCooldown", name: () => "Simple", key: "simple" },
     { k: "H", f: "rctCooldown", name: () => "Leczenie", key: "rct" },

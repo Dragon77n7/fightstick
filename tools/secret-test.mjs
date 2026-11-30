@@ -30,6 +30,19 @@ if (code) {
   check(inbox.some((m) => m.t === "unlock" && m.ok === true), "correct code unlocks");
   room.message("a", { t: "cfg", slot: slotOf(), classId: SECRET_ID });
   check(room.info().slots[slotOf()].classId === SECRET_ID, "unlocked: the hidden fighter can be picked");
+  // only the code owner may use the god: not bots, not other players, not whoever takes the slot over
+  room.join("b", "Bartek");
+  const slotB = () => room.info().slots.find((s) => s.client === "b").i;
+  room.message("b", { t: "cfg", slot: slotB(), classId: SECRET_ID });
+  check(room.info().slots[slotB()].classId !== SECRET_ID, "another player without the code cannot pick the god");
+  const bot = room.info().slots.find((s) => s.kind === "bot" || s.kind === "empty").i;
+  room.message("a", { t: "slotKind", slot: bot, kind: "bot" });
+  room.message("a", { t: "cfg", slot: bot, classId: SECRET_ID });
+  check(room.info().slots[bot].classId !== SECRET_ID, "the code owner cannot give the god to a bot");
+  const aSlot = slotOf();
+  room.message("a", { t: "spectate" });
+  room.message("b", { t: "take", slot: aSlot });
+  check(room.info().slots[aSlot].client === "b" && room.info().slots[aSlot].classId !== SECRET_ID, "taking over the code owner's slot does not keep the god");
 }
 console.log(failed ? `${failed} FAILED` : "ALL OK");
 process.exit(failed ? 1 : 0);
