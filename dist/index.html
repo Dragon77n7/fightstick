@@ -158,7 +158,9 @@
     .panel { padding:16px; }
   }
   @media (any-pointer: coarse) { #mybar { top:auto; right:auto; bottom:10px; left:50%; transform:translateX(-50%); width:30vw; } #feed { top:auto; bottom:46vh; right:auto; left:8px; } #announce { top:28%; } #spec { bottom:auto; top:64px; } }
-  </style>
+    .lore-row { font-size:12px; line-height:1.35; color:#cfd6ea; margin:4px 0 2px; padding:4px 8px; border-left:3px solid var(--c); background:rgba(255,255,255,.04); border-radius:4px; }
+  .lore-row i { color:#fff; }
+</style>
 </head>
 <body>
 <div id="app">
@@ -56953,6 +56955,40 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
 
 </script>
 <script>
+// Stick-Clash — nawiązania do serialu: tytuły, rola (decyduje o stroju), okrzyki na start rundy, przy domenie i po wygranej.
+(function (root) {
+  "use strict";
+  // role -> outfit family used by the renderer
+  const ROLES = {
+    king: "Król Klątw",
+    teacher: "Nauczyciel Jujutsu High",
+    student: "Uczeń Jujutsu High",
+    curse: "Klątwa specjalnej klasy",
+    brawler: "Czarownik-zabijaka",
+    salaryman: "Czarownik w garniturze",
+    painting: "Obraz Śmierci",
+    god: "Ukryty bóg",
+  };
+  const LORE = {
+    duelist: { role: "king", title: "Najsilniejsza klątwa w historii", start: "Znaj swoje miejsce, głupcze.", domain: "Rozszerzenie domeny… Malevolent Shrine.", win: "Nudy. Następny." },
+    gojo: { role: "teacher", title: "Najsilniejszy czarownik", start: "Spokojnie. Jestem najsilniejszy.", domain: "Ryōiki Tenkai — Unlimited Void.", win: "Przecież mówiłem, że jestem najsilniejszy." },
+    yuta: { role: "student", title: "Czarownik specjalnej klasy", start: "Rika, pomóż mi.", domain: "Prawdziwa i wzajemna miłość.", win: "Rika… już po wszystkim." },
+    hakari: { role: "brawler", title: "Hazardzista z trzeciego roku", start: "Czujesz to? Gorączkę hazardu!", domain: "Idle Death Gamble — kręcimy!", win: "JACKPOT!" },
+    itadori: { role: "student", title: "Naczynie Sukuny", start: "Nie przegram tu!", domain: "Rozszerzenie domeny!", win: "Każdy zasługuje na właściwą śmierć." },
+    megumi: { role: "student", title: "Władca Dziesięciu Cieni", start: "Psy Demony!", domain: "Chimera Shadow Garden.", win: "Ratuję ludzi wybiórczo. Ciebie nie." },
+    jogo: { role: "curse", title: "Klątwa wulkanu", start: "To my, klątwy, jesteśmy prawdziwymi ludźmi!", domain: "Coffin of the Iron Mountain!", win: "Ludzie to tylko fałszywe istoty." },
+    mahito: { role: "curse", title: "Klątwa ludzkiej nienawiści", start: "Dusza poprzedza ciało.", domain: "Self-Embodiment of Perfection.", win: "Przemieniłem cię… na zawsze." },
+    todo: { role: "brawler", title: "Najlepszy przyjaciel (tak twierdzi)", start: "Jaki typ kobiet lubisz?", domain: "Mój najlepszy przyjaciel… BOOGIE WOOGIE!", win: "Nudny typ. Żegnaj." },
+    nanami: { role: "salaryman", title: "Czarownik pierwszej klasy", start: "Nie lubię nadgodzin.", domain: "Stosunek 7:3. Teraz.", win: "Koniec zmiany. Idę do domu." },
+    choso: { role: "painting", title: "Najstarszy z braci", start: "Jestem starszym bratem!", domain: "Krew mojej krwi — Krwawa Rzeka.", win: "Starszy brat zawsze chroni młodszych." },
+    higuruma: { role: "salaryman", title: "Adwokat, który został czarownikiem", start: "Sąd rozpoczyna obrady.", domain: "Deadly Sentencing. Proszę wstać.", win: "Sprawa zamknięta." },
+    chaos: { role: "god", title: "Bóg Chaosu", start: "Klęknij przed bogiem.", domain: "Apokalipsa. Niech umarli powstaną.", win: "Nikt nie dorównuje bogu." },
+  };
+  root.StickLore = { LORE, ROLES, of: (id) => LORE[id] || LORE.duelist, roleName: (id) => ROLES[(LORE[id] || LORE.duelist).role] };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
 // Stick-Clash — "Księga Technik": an in-game book with every general mechanic and every fighter's full kit.
 // All numbers are read from StickSim.TUNING, so the book always matches the real rules.
 (() => {
@@ -57211,6 +57247,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       pageEl.style.setProperty("--c", c.color);
       pageEl.innerHTML = `<h2>${c.name}</h2><div class="role">${c.role}</div>
         <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: C.apoc.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
+        ${(() => { const L = window.StickLore?.of(c.id); return L ? `<div class="bk-pass" style="font-style:italic">📺 <b>${L.title}</b> · ${window.StickLore.roleName(c.id)} — „${L.start}” · w domenie: „${L.domain}”</div>` : ""; })()}
         <div class="bk-pass"><b>Pasywka:</b> ${c.passive}</div>
         ${c.skills.map(([key, name, txt]) => `<div class="bk-skill"><div class="key">${key}</div><div><b class="t">${name}</b><p>${txt}</p></div></div>`).join("")}`;
     }
@@ -57774,6 +57811,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   .dmg3d.me { color:#ff6b7d; }
   .dmg3d.heal { color:#6dff9c; }
   .dmg3d.word { font-size:20px; color:#e8d6ff; font-style:italic; }
+  .dmg3d.quote { font:italic 800 15px system-ui; color:#fff; background:rgba(8,10,20,.72); border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:4px 10px; text-shadow:none; }
   #fx3d-flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:1; }
   #fx3d-vignette { position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0; background:radial-gradient(ellipse at center, transparent 35%, #000c 100%); transition:opacity .25s; }
   #fx3d-hurt { position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0; background:radial-gradient(ellipse at center, transparent 50%, #ff1d3dcc 120%); }
@@ -57797,7 +57835,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   }
   const banners = [0, 1, 2, 3].map(() => {
     const el = document.createElement("div"); el.className = "ban3d"; el.style.display = "none";
-    el.innerHTML = `DOMAIN EXPANSION<em></em><small></small>`;
+    el.innerHTML = `領域展開 · DOMAIN EXPANSION<em></em><small></small>`;
     labelsEl.appendChild(el);
     return el;
   });
@@ -57832,7 +57870,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
 
   // ---------- fighters ----------
   const CLASS_LOOK = {
-    duelist: { hair: 0xf0a6b4, shirt: 0x101421, eye: 0xff2b3d },
+    duelist: { hair: 0xf0a6b4, shirt: 0xf2ece0, eye: 0xff2b3d },
     gojo: { hair: 0xf5f8ff, shirt: 0x101421, eye: 0x7fd7ff },
     yuta: { hair: 0x171922, shirt: 0xe6e9f1, eye: 0x0a0f18 },
     hakari: { hair: 0xa8d8b4, shirt: 0x63385f, eye: 0x0a0f18 },
@@ -57861,6 +57899,24 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     choso: { aura: 0xd0102a, glow: 0xff5a6a },
     higuruma: { aura: 0xe8c25a, glow: 0xfff1c0 },
     chaos: { aura: 0xff1a3a, glow: 0xffd0d8 },
+  };
+  // outfits by role (lore.js): uniforms for Jujutsu High students/teachers, kimono for the King of Curses and curses,
+  // suits for the salarymen, a tank top for brawlers, robes for the Death Paintings, a cape and crown for the god.
+  // skirt = [colour, length, width] (kimono / long coat), sleeve = upper-arm colour (null = bare arms)
+  const OUTFIT = {
+    duelist: { sleeve: 0xf2ece0, collar: 0x14080a, belt: 0x14080a, skirt: [0xf2ece0, 0.4, 0.21] },
+    gojo: { sleeve: 0x101421, collar: 0x101421, button: 0xd8dce8, belt: 0x101421, skirt: [0x101421, 0.26, 0.19] },
+    yuta: { sleeve: 0xe6e9f1, collar: 0xe6e9f1, button: 0x2a2433, belt: 0xd0d4de, skirt: [0xe6e9f1, 0.28, 0.19] },
+    hakari: { sleeve: 0x1a1a24, collar: 0x1a1a24, belt: 0x1a1a24, skirt: [0x1a1a24, 0.24, 0.19] },
+    itadori: { sleeve: 0x1b2440, collar: 0x1b2440, button: 0xe8c25a, belt: 0x10141f, hood: 0xc8303a },
+    megumi: { sleeve: 0x141a2c, collar: 0x141a2c, button: 0xe8c25a, belt: 0x0c0f18, skirt: [0x141a2c, 0.16, 0.19] },
+    jogo: { sleeve: 0xe9dcc0, collar: 0x8a2a1a, belt: 0x3a2a20, skirt: [0xe9dcc0, 0.44, 0.22] },
+    mahito: { sleeve: 0x39404f, belt: 0x23262f, skirt: [0x2c323e, 0.18, 0.19] },
+    todo: { sleeve: null, belt: 0x1a1208, topknot: true },
+    nanami: { sleeve: 0xd9cfae, collar: 0xf4f4f0, tie: 0x8a6a2a, goggles: true, belt: 0x5a4a2a },
+    choso: { sleeve: 0x2a1c18, collar: 0xe8e0d0, belt: 0x2a1c18, skirt: [0x3a2418, 0.26, 0.2], buns: true },
+    higuruma: { sleeve: 0x26232e, collar: 0xf4f4f0, tie: 0x7a1a1a, badge: true, belt: 0x111016 },
+    chaos: { sleeve: 0x1a0a2a, collar: 0x1a0a2a, button: 0xffd75a, belt: 0xffd75a, cape: 0xb0102a, crown: true },
   };
   class Fighter {
     constructor(index) {
@@ -57910,6 +57966,29 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       this.aura = glowSprite(0xffffff, 0.0); g.add(this.aura);
       this.fistGlow = glowSprite(c, 0.6); g.add(this.fistGlow);
       this.halo = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 6, 32), additive(0xffe36b, 0.9)); g.add(this.halo);
+      // role outfit pieces
+      this.sleeveMat = new THREE.MeshLambertMaterial({ color: 0x101421 });
+      this.clothMat = new THREE.MeshLambertMaterial({ color: 0x101421, side: THREE.DoubleSide });
+      this.collarMat = new THREE.MeshLambertMaterial({ color: 0x101421 });
+      this.trimMat = new THREE.MeshLambertMaterial({ color: 0xe8c25a, emissive: 0x302008 });
+      this.tieMat = new THREE.MeshLambertMaterial({ color: 0x8a6a2a });
+      this.hoodMat = new THREE.MeshLambertMaterial({ color: 0xc8303a });
+      this.capeMat = new THREE.MeshLambertMaterial({ color: 0xb0102a, emissive: 0x300008, side: THREE.DoubleSide });
+      this.collar = mk(cylGeo, this.collarMat);
+      this.button = mk(lowSph, this.trimMat);
+      this.tie = mk(boxGeo, this.tieMat);
+      this.hood = mk(sphGeo, this.hoodMat);
+      this.goggles = mk(boxGeo, new THREE.MeshLambertMaterial({ color: 0xd8dde6, emissive: 0x303540 }));
+      this.badge = mk(lowSph, new THREE.MeshLambertMaterial({ color: 0xffd75a, emissive: 0x504010 }));
+      this.skirt = mk(new THREE.CylinderGeometry(0.62, 1, 1, 14, 1, true), this.clothMat);
+      this.cape = mk(boxGeo, this.capeMat);
+      this.crown = new THREE.Group(); g.add(this.crown);
+      for (let k = 0; k < 7; k += 1) {
+        const a = (k / 7) * Math.PI * 2, c = new THREE.Mesh(coneGeo, new THREE.MeshLambertMaterial({ color: 0xffd75a, emissive: 0x604000 }));
+        c.position.set(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12); c.scale.set(0.022, k % 2 ? 0.07 : 0.11, 0.022); this.crown.add(c);
+      }
+      this.buns = [0, 1].map(() => mk(sphGeo, this.hairMat));
+      this.topknot = mk(sphGeo, this.hairMat);
       this.shadow = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
       this.shadow.rotation.x = -Math.PI / 2; scene.add(this.shadow);
       this.teamRing = new THREE.Mesh(ringGeo, additive(c, 0.55)); this.teamRing.rotation.x = -Math.PI / 2; scene.add(this.teamRing);
@@ -57961,6 +58040,22 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       this.shirtMat.color.set(look.shirt);
       this.eyeMat.color.set(look.eye);
       this.katana.visible = this.tsuba.visible = id === "yuta";
+      const o = this.outfit = OUTFIT[id] || {};
+      this.sleeveMat.color.set(o.sleeve || 0xffffff);
+      this.armU.material = o.sleeve ? this.sleeveMat : this.armMat;
+      this.backU.material = o.sleeve ? this.sleeveMat : this.limbMat;
+      this.belt.material.color.set(o.belt ?? 0xf4d29c);
+      this.collar.visible = !!o.collar; if (o.collar) this.collarMat.color.set(o.collar);
+      this.button.visible = !!o.button; if (o.button) this.trimMat.color.set(o.button);
+      this.tie.visible = !!o.tie; if (o.tie) this.tieMat.color.set(o.tie);
+      this.hood.visible = !!o.hood; if (o.hood) this.hoodMat.color.set(o.hood);
+      this.goggles.visible = !!o.goggles;
+      this.badge.visible = !!o.badge;
+      this.skirt.visible = !!o.skirt; if (o.skirt) this.clothMat.color.set(o.skirt[0]);
+      this.cape.visible = !!o.cape; if (o.cape) this.capeMat.color.set(o.cape);
+      this.crown.visible = !!o.crown;
+      this.buns.forEach((b) => { b.visible = !!o.buns; });
+      this.topknot.visible = !!o.topknot;
     }
     update(p, pos, ctx) {
       const { time, dt, state } = ctx;
@@ -58055,6 +58150,31 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       this.hair.rotation.set(0, -yaw, a);
       const hairUp = cls === "gojo" && stage === 3 ? 1.35 : cls === "duelist" && stage === 3 ? 1.15 : cls === "megumi" ? 1.25 : cls === "jogo" ? 0.7 : cls === "mahito" ? 1.1 : cls === "todo" ? 0.75 : cls === "choso" ? 1.2 : cls === "nanami" ? 0.85 : 1;
       this.hair.scale.set(cls === "jogo" || cls === "todo" ? 1.15 : 1, hairUp, cls === "jogo" ? 1.15 : cls === "todo" ? 0.9 : 1);
+      {
+        const o = this.outfit || {}, up = this.ko === 0;
+        if (o.collar) seg(this.collar, J(lean * 0.8, 0.9 - crouch, 0), J(lean, 1.0 - crouch, 0), 0.075);
+        if (o.button) { this.button.position.copy(J(0.1 + lean * 0.8, 0.82 - crouch, 0)); this.button.scale.setScalar(0.024); }
+        if (o.badge) { this.badge.position.copy(J(0.098 + lean * 0.8, 0.86 - crouch, 0.075)); this.badge.scale.setScalar(0.022); }
+        if (o.hood) { this.hood.position.copy(J(-0.11 + lean, 0.97 - crouch, 0)); this.hood.scale.set(0.08, 0.075, 0.15); }
+        this.tie.visible = !!o.tie && up;
+        if (this.tie.visible) { this.tie.position.copy(J(0.097 + lean * 0.8, 0.79 - crouch, 0)); this.tie.scale.set(0.012, 0.18, 0.045); this.tie.quaternion.copy(this.qYaw); }
+        this.goggles.visible = !!o.goggles && up;
+        if (this.goggles.visible) { this.goggles.position.copy(J(0.13 + lean, hy + 0.02, 0)); this.goggles.scale.set(0.07, 0.055, 0.27); this.goggles.quaternion.copy(this.qYaw); }
+        if (o.skirt) {
+          const [, len, w] = o.skirt, sw = air ? -0.06 : walk * 0.04;
+          seg(this.skirt, J(-0.01 + sw, 0.68 - crouch - len, 0), J(lean * 0.5, 0.7 - crouch, 0), w);
+        }
+        this.cape.visible = !!o.cape && up;
+        if (this.cape.visible) {
+          const flow = Math.min(1, speed / 500) * 0.5 + (air ? 0.35 : 0) + Math.sin(time * 0.004 + this.index) * 0.05;
+          this.cape.position.copy(J(-0.17 - flow * 0.12, 0.62 - crouch, 0)); this.cape.scale.set(0.02, 0.62, 0.38);
+          this.cape.quaternion.copy(this.qYaw).multiply(tq.setFromAxisAngle(ZAX, -(0.12 + flow * 0.6)));
+        }
+        this.crown.visible = !!o.crown && up;
+        if (this.crown.visible) { this.crown.position.copy(J(lean, hy + 0.16, 0)); this.crown.rotation.set(0, -yaw + time * 0.0005, 0); }
+        if (o.buns) this.buns.forEach((b, k) => { b.position.copy(J(-0.03 + lean, hy + 0.05, k ? -0.15 : 0.15)); b.scale.setScalar(0.065); });
+        if (o.topknot) { this.topknot.position.copy(J(-0.04 + lean, hy + 0.2, 0)); this.topknot.scale.set(0.075, 0.065, 0.075); }
+      }
       // Jogo's volcano head: smokes, glows with lava when awakened
       if (cls === "jogo") {
         this.hairMat.emissive.set(stage >= 1 ? 0xff5a10 : 0x4a3c36);
@@ -59122,6 +59242,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "domainChaos": cam.shake = Math.max(cam.shake, 0.18); cam.flash = Math.max(cam.flash, 0.08); cam.flashColor = "#fff"; break;
       case "domainFusion": case "clashJoin": cam.shake = 0.3; cam.flash = 0.25; cam.flashColor = "#fff"; break;
       case "domainStart": cam.shake = Math.max(cam.shake, 0.06); break;
+      case "round":
+        for (const p of state?.players || []) {
+          const lore = window.StickLore?.of(p.classId);
+          if (lore && !p.dead) floatText(lore.start, WX(p.x), WY(p.y) + 1.75, WZ(p.z || 0), "quote", 2.8);
+        }
+        break;
       case "domainImpact": cam.shake = 0.3; cam.flash = 0.28; cam.flashColor = "#fff"; break;
       case "clashStart": cam.shake = 0.35; cam.flash = 0.3; cam.flashColor = "#fff"; break;
       case "clashWin": case "clashTie": cam.shake = 0.25; cam.flash = 0.22; break;
@@ -59226,7 +59352,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       el.style.opacity = reveal;
       el.style.setProperty("--c", hexOf(state, cast.player));
       setTxt(el.querySelector("em"), DOMAIN_NAMES[players[cast.player].classId] || "");
-      setTxt(el.querySelector("small"), String(players[cast.player].name || "").toUpperCase());
+      const lore = window.StickLore?.of(players[cast.player].classId);
+      setTxt(el.querySelector("small"), String(players[cast.player].name || "").toUpperCase() + (lore ? " — „" + lore.domain + "”" : ""));
       el.querySelector("small").style.color = hexOf(state, cast.player);
     });
     vignetteEl.style.opacity = paused ? "1" : domain?.type === "active" ? "0.45" : "0";
@@ -59542,7 +59669,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         if (host && s.kind === "bot") actions.push(`<button data-act="empty" data-slot="${s.i}">Usuń</button>`);
         if (own) actions.push(`<button data-act="spectate">Obserwuj</button>`);
       }
-      return `<div class="slot ${s.kind}" style="--c:${TEAM_HEX[s.team]}"><div class="slot-top"><span class="slot-n">${s.i + 1}</span>${head}</div>${classes}${teams}${level}<div class="slot-act">${actions.join("")}</div></div>`;
+      const lore = s.kind === "empty" ? null : window.StickLore?.of(s.classId);
+      const loreRow = lore ? `<div class="lore-row"><b>${esc(lore.title)}</b> · ${esc(window.StickLore.roleName(s.classId))}<br><i>„${esc(lore.start)}”</i></div>` : "";
+      return `<div class="slot ${s.kind}" style="--c:${TEAM_HEX[s.team]}"><div class="slot-top"><span class="slot-n">${s.i + 1}</span>${head}</div>${classes}${loreRow}${teams}${level}<div class="slot-act">${actions.join("")}</div></div>`;
     }).join("");
     $("#slots").innerHTML = html;
     const specs = lobby.clients.filter((c) => c.slot < 0);
@@ -59778,7 +59907,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     const winners = (stats || []).filter((p) => p.team === w);
     const myTeam = me >= 0 && s ? s.players[me].team : -2;
     $("#results-title").textContent = w === myTeam ? "ZWYCIĘSTWO!" : me >= 0 ? "PORAŻKA" : "KONIEC WALKI";
-    $("#results-sub").innerHTML = winners.length ? `Wygrywa: <b style="color:${TEAM_HEX[w]}">${winners.map((p) => esc(p.name)).join(" + ")}</b>` : "";
+    const winLore = winners.length ? window.StickLore?.of(winners[0].classId) : null;
+    $("#results-sub").innerHTML = (winners.length ? `Wygrywa: <b style="color:${TEAM_HEX[w]}">${winners.map((p) => esc(p.name)).join(" + ")}</b>` : "") +
+      (winLore ? `<div style="font-style:italic;opacity:.85;margin-top:4px">${CLASS_NAME[winners[0].classId]}: „${esc(winLore.win)}”</div>` : "");
     $("#results-table").innerHTML = `<tr><th>Wojownik</th><th>Klasa</th><th>Obrażenia</th><th>KO</th><th>Black Flash</th><th>Domeny</th><th>Przebudzenia</th></tr>` +
       (stats || []).map((p) => `<tr style="--c:${TEAM_HEX[p.team]}"><td><i class="dot"></i>${p.bot ? "🤖 " : ""}${esc(p.name)}</td><td>${CLASS_NAME[p.classId]}</td><td>${p.dmg}</td><td>${p.kos ?? 0}</td><td>${p.bf}</td><td>${p.domains}</td><td>${p.awak}</td></tr>`).join("");
     $("#results-rematch").classList.toggle("hidden", !isHost());

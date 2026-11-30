@@ -9,7 +9,7 @@ let three = read("vendor", "three.module.js");
 const exp = three.lastIndexOf("\nexport {");
 const names = three.slice(exp + "\nexport {".length, three.indexOf("};", exp));
 three = `(function () {\n${three.slice(0, exp)}\nwindow.THREE = {${names}};\n})();`;
-const parts = { three, sim: read("src", "sim.js"), book: read("src", "book.js"), room: read("src", "room.js"), render: read("src", "render.js"), client: read("src", "client.js") };
+const parts = { three, sim: read("src", "sim.js"), lore: read("src", "lore.js"), book: read("src", "book.js"), room: read("src", "room.js"), render: read("src", "render.js"), client: read("src", "client.js") };
 for (const [n, s] of Object.entries(parts)) if (/<\/script/i.test(s)) throw new Error(n + " contains </script");
 // online server address baked into the page (for static hosts like Netlify): SC_SERVER=https://x.onrender.com npm run build
 const server = (process.env.SC_SERVER || "").trim().replace(/\/+$/, "");

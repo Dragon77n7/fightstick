@@ -282,7 +282,9 @@
         if (host && s.kind === "bot") actions.push(`<button data-act="empty" data-slot="${s.i}">Usuń</button>`);
         if (own) actions.push(`<button data-act="spectate">Obserwuj</button>`);
       }
-      return `<div class="slot ${s.kind}" style="--c:${TEAM_HEX[s.team]}"><div class="slot-top"><span class="slot-n">${s.i + 1}</span>${head}</div>${classes}${teams}${level}<div class="slot-act">${actions.join("")}</div></div>`;
+      const lore = s.kind === "empty" ? null : window.StickLore?.of(s.classId);
+      const loreRow = lore ? `<div class="lore-row"><b>${esc(lore.title)}</b> · ${esc(window.StickLore.roleName(s.classId))}<br><i>„${esc(lore.start)}”</i></div>` : "";
+      return `<div class="slot ${s.kind}" style="--c:${TEAM_HEX[s.team]}"><div class="slot-top"><span class="slot-n">${s.i + 1}</span>${head}</div>${classes}${loreRow}${teams}${level}<div class="slot-act">${actions.join("")}</div></div>`;
     }).join("");
     $("#slots").innerHTML = html;
     const specs = lobby.clients.filter((c) => c.slot < 0);
@@ -518,7 +520,9 @@
     const winners = (stats || []).filter((p) => p.team === w);
     const myTeam = me >= 0 && s ? s.players[me].team : -2;
     $("#results-title").textContent = w === myTeam ? "ZWYCIĘSTWO!" : me >= 0 ? "PORAŻKA" : "KONIEC WALKI";
-    $("#results-sub").innerHTML = winners.length ? `Wygrywa: <b style="color:${TEAM_HEX[w]}">${winners.map((p) => esc(p.name)).join(" + ")}</b>` : "";
+    const winLore = winners.length ? window.StickLore?.of(winners[0].classId) : null;
+    $("#results-sub").innerHTML = (winners.length ? `Wygrywa: <b style="color:${TEAM_HEX[w]}">${winners.map((p) => esc(p.name)).join(" + ")}</b>` : "") +
+      (winLore ? `<div style="font-style:italic;opacity:.85;margin-top:4px">${CLASS_NAME[winners[0].classId]}: „${esc(winLore.win)}”</div>` : "");
     $("#results-table").innerHTML = `<tr><th>Wojownik</th><th>Klasa</th><th>Obrażenia</th><th>KO</th><th>Black Flash</th><th>Domeny</th><th>Przebudzenia</th></tr>` +
       (stats || []).map((p) => `<tr style="--c:${TEAM_HEX[p.team]}"><td><i class="dot"></i>${p.bot ? "🤖 " : ""}${esc(p.name)}</td><td>${CLASS_NAME[p.classId]}</td><td>${p.dmg}</td><td>${p.kos ?? 0}</td><td>${p.bf}</td><td>${p.domains}</td><td>${p.awak}</td></tr>`).join("");
     $("#results-rematch").classList.toggle("hidden", !isHost());
