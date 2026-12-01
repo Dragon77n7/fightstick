@@ -135,6 +135,13 @@
   #rct-needle { position:absolute; top:-2px; bottom:-2px; width:4px; margin-left:-2px; background:#fff; box-shadow:0 0 8px #fff; }
   #glitch-pop { position:fixed; z-index:60; width:min(340px, 86vw); background:#d8d8e0; color:#101018; border:2px solid #fff; box-shadow:0 0 0 1px #000, 6px 6px 0 #0008, 0 0 30px #ff1a5a88; font-family:Tahoma, Verdana, system-ui, sans-serif; animation:gp-in .12s steps(3); user-select:none; }
   #glitch-pop.hidden { display:none; }
+  #beamwar { position:fixed; left:50%; top:22%; transform:translateX(-50%); width:min(520px, 90vw); z-index:40; pointer-events:none; text-align:center; }
+  #beamwar.hidden { display:none; }
+  #beamwar .bw-t { font-weight:900; font-size:18px; color:#fff; text-shadow:0 0 12px #ff2bd6, 0 0 12px #e8c25a; margin-bottom:6px; animation:bw-p .3s infinite alternate; }
+  #beamwar .bw-bar { position:relative; height:16px; border-radius:8px; background:#e8c25a; box-shadow:0 0 18px #e8c25a88; overflow:visible; }
+  #beamwar .bw-c { position:absolute; left:0; top:0; bottom:0; border-radius:8px 0 0 8px; background:linear-gradient(90deg,#7a0a8a,#ff2bd6); transition:width .08s; }
+  #beamwar .bw-m { position:absolute; top:-6px; width:28px; height:28px; margin-left:-14px; border-radius:50%; background:#fff; box-shadow:0 0 20px #fff, 0 0 40px #ff2bd6; transition:left .08s; }
+  @keyframes bw-p { to { transform:scale(1.05); } }
   #glitch-pop .gp-bar { display:flex; align-items:center; justify-content:space-between; background:linear-gradient(90deg,#8a0a2a,#e0204a); color:#fff; font-weight:700; font-size:13px; padding:3px 4px 3px 8px; }
   #glitch-pop .gp-x { width:26px; height:22px; border:1px solid #fff; background:#c0c0c8; color:#000; font-weight:900; cursor:pointer; padding:0; }
   #glitch-pop .gp-x:hover { background:#ff4a5a; color:#fff; }
@@ -54891,7 +54898,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   const POPUP_KEYS = ["J", "K", "L", "U", "I", "O", "P", "Y", "B", "N", "T"];
 
   const T = {
-    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 330, balance: 345 },
+    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 345, balance: 345 },
     speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345, chaos: 440, balance: 420 },
     combo: { dmg: [6, 6, 10], cd: [0.26, 0.28, 0.5], window: 0.8, knock: [150, 150, 560], up: [-60, -60, -320], reach: 72, yutaReach: 98, radius: 54, yutaMul: 1.2 },
     heavy: { windup: 0.17, dmg: 13, reach: 82, radius: 64, cd: 1.6, launch: -760, knock: 260, slamSpeed: 1500, slamDmg: 12, slamR: 165, slamKnock: 520 },
@@ -54979,10 +54986,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     god: { fly: 430, glide: 0.28, maxFall: 260, hover: 230 },
     // God of Chaos: bugs the game — error windows, freezing lag, a laser he steers himself, walls; domain breaks the arena
     chaos: {
-      glitch: { n: 3, spread: 0.22, dmg: 7, speed: 1500, radius: 26, life: 1.0, cd: 6, home: 2.2, popup: 4 },
+      glitch: { n: 3, spread: 0.22, dmg: 8, speed: 1500, radius: 26, life: 1.0, cd: 6, home: 2.2, popup: 4 },
       popupClose: { easy: 1.7, normal: 1.05, hard: 0.6 },
-      freeze: { dmg: 5, speed: 1150, radius: 30, life: 1.1, cd: 10, home: 1.4, stun: 2.2, r: 170 },
-      laser: { time: 2.2, every: 0.1, dmg: 3.6, len: 1100, width: 44, cd: 8, turn: 2.6 },
+      freeze: { dmg: 5, speed: 1150, radius: 30, life: 1.1, cd: 8.5, home: 1.4, stun: 2.2, r: 170 },
+      laser: { time: 2.2, every: 0.1, dmg: 4.3, len: 1100, width: 44, cd: 8, turn: 2.6 },
       wall: { len: 340, h: 235, life: 6, cd: 10, dist: 120, thick: 26 },
       domain: { time: 7, every: 0.4, warn: 0.6, fire: 0.25, beamDmg: 12, beamW: 45, beamH: 320, aimed: 0.7,
         bolt: { dmg: 6, speed: 1500, radius: 22, home: 1.6, cd: 0.28 }, orb: { dmg: 14, speed: 1200, radius: 40, home: 1.2, cd: 1.1, knock: 520 } } },
@@ -54991,10 +54998,15 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       eyes: { ticks: 3, every: 0.08, dmg: 6.5, len: 950, width: 34, cd: 2.1 },
       mark: { near: 220, cd: 6, setCd: 0.6, domainCd: 0.6, iframes: 0.3 },
       golem: { hp: 115, speed: 270, range: 110, dmg: 9, every: 1.2, life: 14, n: 2, cd: 17, rock: { dmg: 8, speed: 1100, radius: 26, every: 1.6, range: 650, home: 1.2 } },
-      heal: { amount: 55, cd: 21 }, ward: 0.5, wardDmg: 0.78,
+      heal: { amount: 55, cd: 21 }, ward: 0.5, wardDmg: 0.76,
       domain: { time: 7, every: 0.4, regen: 7, orb: { dmg: 8, speed: 650, radius: 30, home: 1.4, life: 2.6 } } },
+    // when the chaos laser meets the balance eye lasers: a beam struggle — whoever clicks (LMB) faster pushes the meeting point;
+    // the loser is hit by both beams' power and cannot move for a moment. Moving does not break the struggle.
+    beamWar: { push: 0.08, time: 6, dmg: 30, stun: 1.6, align: 0.93, range: 1050, clicks: { easy: 5, normal: 7, hard: 9 } },
     // the chaos domain breaks the arena into 4 pieces (gap = off·√2 ≈ 85 px, a normal jump clears it); balance puts them back
-    split: { off: 60, speed: 80, fallDmg: 14, fallDepth: 300 },
+    split: { off: 60, speed: 80, fallDmg: 14, fallDepth: 300,
+      // per piece (by quadrant): lift in px and slope (px of height per px along x / z, ≈2–3.5°)
+      pieces: { "1,1": { up: 40, kx: 0.06, kz: -0.03 }, "-1,1": { up: -20, kx: 0.04, kz: 0.05 }, "-1,-1": { up: 25, kx: -0.05, kz: 0.03 }, "1,-1": { up: 5, kx: -0.03, kz: -0.06 } } },
     // domains: any number of casters. Allies casting together fuse their domains; 3+ sides = big clash with an unstable space
     domain: { windup: 1.0, settle: 0.35, cd: 45, startCd: 12, clash: 5, clashWinScale: 0.6, perSide: 1.5, join: 1.5, fusion: 0.75, dominate: 1.3,
       chaosEvery: 1, chaosDmg: 3,
@@ -55032,7 +55044,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     const N = roster.length;
     const G = { players: [], projectiles: [], rikas: [], domain: null, phase: "countdown", round: 1, roundTimer: 3, roundClock: 0, winner: null, matchWinner: null,
       teamScore: [0, 0, 0, 0], teams: [], arena: { cx: CX, cz: CZ, radius: RADIUS }, roundTime: T.roundTime, roundsToWin: opts.roundsToWin || T.roundsToWin,
-      walls: [], hazards: [], split: { off: 0, target: 0 } };
+      walls: [], hazards: [], split: { off: 0, target: 0 }, beamWar: null };
     const stats = { dmg: roster.map(() => ({})), domains: roster.map(() => 0), jackpots: roster.map(() => 0), blackFlashes: roster.map(() => 0), clashes: 0,
       rctOk: roster.map(() => 0), rctFail: roster.map(() => 0), roundTimes: [], awakenings: roster.map(() => 0), kos: roster.map(() => 0) };
     let events = [];
@@ -56104,7 +56116,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     // ---------- round flow ----------
     function startRound() {
       for (let i = 0; i < N; i += 1) resetPlayer(i);
-      G.projectiles = []; G.rikas = []; G.domain = null; G.walls = []; G.hazards = []; G.split = { off: 0, target: 0 };
+      G.projectiles = []; G.rikas = []; G.domain = null; G.walls = []; G.hazards = []; G.split = { off: 0, target: 0 }; G.beamWar = null;
       G.phase = "countdown"; G.roundTimer = 3; G.winner = null; G.roundClock = 0;
       emit({ type: "round", round: G.round });
     }
@@ -56123,7 +56135,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         emit({ type: "roundWin", team });
         if (G.teamScore[team] >= G.roundsToWin) { G.matchWinner = team; emit({ type: "matchWin", team }); }
       } else emit({ type: "roundDraw" });
-      G.domain = null; G.projectiles = []; G.rikas = []; G.walls = []; G.hazards = [];
+      G.domain = null; G.projectiles = []; G.rikas = []; G.walls = []; G.hazards = []; G.beamWar = null;
       for (const p of P) {
         p.grabbedBy = null; p.rct = null; p.loveStage = null; p.fireCharge = 0; p.purpleCharge = 0; p.cleaveTime = 0; p.heavyTime = 0;
         p.stunTime = 0; p.simpleTime = 0; p.rushTime = 0; p.dashTime = 0; p.copyTime = 0; p.staggerTime = 0; p.slamming = false;
@@ -56165,6 +56177,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (!alive(p)) return;
       if (p.loveStage !== "beam" && p.blinkTime <= 0.2) setAim(p, inp);
       p.target = targetOf(i);
+      const W = G.beamWar;
+      if (W && (W.c === i || W.b === i)) {
+        if (pressed(i, "punch")) { used(i, "punch"); W.pos += (W.c === i ? 1 : -1) * T.beamWar.push; W.clicks[W.c === i ? 0 : 1] += 1; }
+        for (const k of ["slash", "fire", "purple", "extra", "heavy", "dash"]) used(i, k);
+        return;
+      }
       if (pressed(i, "simple") && trySimple(i)) used(i, "simple");
       if (pressed(i, "domain") && tryDomain(i)) used(i, "domain");
       if (G.domain && G.domain.type === "casting") return;
@@ -56202,6 +56220,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const qx = x >= CX ? 1 : -1, qz = z >= CZ ? 1 : -1;
       return { qx, qz, ox: CX + qx * off, oz: CZ + qz * off };
     }
+    // floor height of the broken arena under (x, z): the piece is lifted and tilted in proportion to how far it has drifted
+    function floorY(x, z) {
+      if (G.split.off < 1) return GROUND;
+      const pc = pieceOf(x, z), k = T.split.pieces[pc.qx + "," + pc.qz], s = G.split.off / T.split.off;
+      return GROUND - s * (k.up + k.kx * (x - pc.ox) + k.kz * (z - pc.oz));
+    }
     function onFloor(x, z) {
       if (G.split.off < 1) return true;
       const pc = pieceOf(x, z), lx = x - pc.ox, lz = z - pc.oz;
@@ -56228,14 +56252,14 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (lz * pc.qz < m) lz = pc.qz * m;
       const l = Math.hypot(lx, lz);
       if (l > RADIUS - 40) { lx *= (RADIUS - 40) / l; lz *= (RADIUS - 40) / l; }
-      p.x = pc.ox + lx; p.z = pc.oz + lz; p.y = GROUND - 260; p.vx = p.vz = 0; p.vy = 0;
+      p.x = pc.ox + lx; p.z = pc.oz + lz; p.y = floorY(p.x, p.z) - 260; p.vx = p.vz = 0; p.vy = 0;
       emit(ev("voidFall", p.index, p.x, p.y - 60, p.z));
       hurt(p.index, T.split.fallDmg, -1, { unblockable: true, src: "void", stagger: 0.4 });
     }
     function wallPush(p, a) {
-      a.wallHit = 0;
+      if (a) a.wallHit = 0;
       for (const w of G.walls) {
-        if (w.team === p.team || GROUND - p.y > w.h) continue;
+        if (GROUND - p.y > w.h) continue;
         const vx = w.x2 - w.x1, vz = w.z2 - w.z1, L2 = vx * vx + vz * vz || 1;
         const k = clamp(((p.x - w.x1) * vx + (p.z - w.z1) * vz) / L2, 0, 1);
         const cx = w.x1 + vx * k, cz = w.z1 + vz * k, dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), min = T.chaos.wall.thick / 2 + 24;
@@ -56244,9 +56268,23 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         if (d > 0.01) { nx = dx / d; nz = dz / d; } else { const l = Math.sqrt(L2); nx = -vz / l; nz = vx / l; }
         p.x = cx + nx * min; p.z = cz + nz * min;
         const into = p.vx * nx + p.vz * nz;
-        if (into < 0) { p.vx -= into * nx; p.vz -= into * nz; }
-        a.wallHit = 1;
+        if (into < 0 && p.vx !== undefined) { p.vx -= into * nx; p.vz -= into * nz; }
+        if (a) a.wallHit = 1;
       }
+    }
+    // a laser (start -> end, 3D) crossing a wall below its top shatters it into debris
+    function laserBreaksWalls(sx, sy, sz, ex, ey, ez, by) {
+      if (!G.walls.length) return;
+      for (const w of G.walls) {
+        const rx = ex - sx, rz = ez - sz, qx = w.x2 - w.x1, qz = w.z2 - w.z1, den = rx * qz - rz * qx;
+        if (Math.abs(den) < 1e-6) continue;
+        const t = ((w.x1 - sx) * qz - (w.z1 - sz) * qx) / den, u = ((w.x1 - sx) * rz - (w.z1 - sz) * rx) / den;
+        if (t < 0 || t > 1 || u < -0.05 || u > 1.05) continue;
+        if (GROUND - (sy + (ey - sy) * t) > w.h + 10) continue;
+        w.life = 0;
+        emit(ev("wallBreak", by, sx + rx * t, sy + (ey - sy) * t, sz + rz * t, { x1: w.x1, z1: w.z1, x2: w.x2, z2: w.z2, h: w.h }));
+      }
+      G.walls = G.walls.filter((w) => w.life > 0);
     }
     function integrate(p, a, dt, gravity) {
       if (gravity) p.vy += GRAVITY * dt;
@@ -56263,15 +56301,16 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       }
       if (p.y < CEIL) { p.y = CEIL; p.vy = Math.max(0, p.vy); }
       // over a gap between the pieces there is no floor: fall through
-      if (split && (p.y > GROUND + 20 || (p.y >= GROUND - 2 && !onFloor(p.x, p.z)))) {
+      const fy = split ? floorY(p.x, p.z) : GROUND;
+      if (split && (!onFloor(p.x, p.z) || p.y > fy + 20)) {
         p.onGround = false;
-        if (a.slam) { a.slam = false; p.slamming = false; }
+        if (a.slam && p.y >= GROUND) { a.slam = false; p.slamming = false; }
         if (p.y > GROUND + T.split.fallDepth) fellIntoVoid(p);
         return;
       }
-      if (p.y >= GROUND) {
-        if (!p.onGround && p.vy > 350) emit(ev("land", p.index, p.x, GROUND, p.z));
-        p.y = GROUND; p.vy = 0; p.onGround = true; a.airJumps = 1;
+      if (p.y >= fy) {
+        if (!p.onGround && p.vy > 350) emit(ev("land", p.index, p.x, fy, p.z));
+        p.y = fy; p.vy = 0; p.onGround = true; a.airJumps = 1;
         if (a.slam) slamLand(p.index);
       } else p.onGround = false;
     }
@@ -56314,7 +56353,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       // beams: the chaos god's laser (he steers it himself — it turns toward his aim at a limited speed) and the balance god's eye lasers
       if (p.laserTime > 0 && isDisabled(i)) p.laserTime = 0;
       if (p.eyesTime > 0 && isDisabled(i)) p.eyesTime = 0;
-      if (p.laserTime > 0) {
+      const inWar = G.beamWar && (G.beamWar.c === i || G.beamWar.b === i);
+      if (p.laserTime > 0 && !inWar) {
         const C = T.chaos.laser;
         const [bx, by, bz] = [p.beamX, p.beamY, p.beamZ], [ax, ay, az] = [p.aimX, p.aimY, p.aimZ];
         const ang = Math.acos(clamp(bx * ax + by * ay + bz * az, -1, 1)), maxA = C.turn * dt;
@@ -56322,7 +56362,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         a.laserT = (a.laserT || 0) - dt;
         if (a.laserT <= 0) { a.laserT += C.every; if (!beamHit(i, C.len, C.width, C.dmg, "laser", 0.1)) return; }
       }
-      if (p.eyesTime > 0 && a.eyesN > 0) {
+      if (p.eyesTime > 0 && a.eyesN > 0 && !inWar) {
         const C = T.balance.eyes;
         a.eyesT = (a.eyesT || 0) - dt;
         if (a.eyesT <= 0) { a.eyesT += C.every; a.eyesN -= 1; [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ]; if (!beamHit(i, C.len, C.width, C.dmg, "eyes", 0.15)) return; }
@@ -56504,6 +56544,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       }
       const ex = sx + p.beamX * len, ey = sy + p.beamY * len, ez = sz + p.beamZ * len;
       if (shield) { hurtRika(shield, dmg * 0.5, i); emit(ev("beamBlocked", i, ex, ey, ez)); }
+      laserBreaksWalls(sx, sy, sz, ex, ey, ez, i);
       emit(ev(technique === "eyes" ? "eyeBeam" : "chaosLaser", i, sx, sy, sz, { tx: ex, ty: ey, tz: ez }));
       for (const j of enemies(i)) {
         const t = P[j];
@@ -56537,6 +56578,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         const sx = p.x + p.loveAimX * 55, sy = p.y - 58 + p.loveAimY * 55, sz = p.z + p.loveAimZ * 55;
         const L = T.love.length, ex = sx + p.loveAimX * L, ey = sy + p.loveAimY * L, ez = sz + p.loveAimZ * L;
         aux[i].beamTicks += 1;
+        laserBreaksWalls(sx, sy, sz, ex, ey, ez, i);
         for (const j of enemies(i)) {
           const t = P[j];
           const d = Math.min(segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 100, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 60, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 20, t.z));
@@ -56569,6 +56611,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         } else { tx = ow.x - ow.aimX * 70; ty = isRika ? ow.y - 70 : GROUND - 30; tz = ow.z - ow.aimZ * 70; }
         const dx = tx - r.x, dy = ty - r.y, dz = tz - r.z, d = Math.hypot(dx, dy, dz);
         if (d > 1) { const m = Math.min(d, sp * dt); r.x += dx / d * m; r.y += dy / d * m; r.z += dz / d * m; }
+        if (G.walls.length) { const box = { x: r.x, y: r.y + 30, z: r.z }; wallPush(box, null); r.x = box.x; r.z = box.z; }
         r.attackCooldown = Math.max(0, r.attackCooldown - dt);
         // stone golems throw rocks at enemies they cannot reach (flying gods, jumpers)
         if (r.kind === "golem" && oi >= 0) {
@@ -56648,11 +56691,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
         if (Math.hypot(pr.x - CX, pr.z - CZ) > RADIUS + 400 || pr.y < -150) { remove(); continue; }
         // the chaos god's walls stop enemy projectiles (Hollow Purple / Meteor smash the wall instead)
-        const wall = G.walls.find((w) => w.team !== pr.team && GROUND - pr.y < w.h + pr.radius && segDist(w.x1, 0, w.z1, w.x2, 0, w.z2, pr.x, 0, pr.z) < T.chaos.wall.thick / 2 + pr.radius);
-        if (wall) {
-          if (pr.type === "purple" || pr.type === "meteor") { wall.life = 0; emit(ev("wallBreak", wall.owner, pr.x, pr.y, pr.z)); }
-          else { emit(ev("wallBlock", wall.owner, pr.x, pr.y, pr.z)); remove(); continue; }
-        }
+        const wall = pr.type !== "blue" && G.walls.find((w) => GROUND - pr.y < w.h + pr.radius && segDist(w.x1, 0, w.z1, w.x2, 0, w.z2, pr.x, 0, pr.z) < T.chaos.wall.thick / 2 + pr.radius);
+        if (wall) { emit(ev("wallBlock", wall.owner, pr.x, pr.y, pr.z)); remove(); continue; }
         if (pr.y > GROUND - 4) {
           if (pr.type === "fire" || pr.type === "meteor") {
             const sr = pr.splashR || T.fire.splashR;
@@ -56923,11 +56963,52 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       G.domain = nd;
       emit({ type: "clashStart", player: nd.owner, challenger: nd.challenger, sides: sides.length, n: d.casts.length });
     }
+    const faces = (i, j) => {
+      const p = P[i], q = P[j], [dx, dy, dz] = norm3(q.x - p.x, q.y - p.y, q.z - p.z);
+      return Math.hypot(q.x - p.x, q.z - p.z) < T.beamWar.range && p.beamX * dx + p.beamY * dy + p.beamZ * dz > T.beamWar.align;
+    };
+    function beamWarStep(dt) {
+      const C = T.beamWar;
+      let W = G.beamWar;
+      if (!W) {
+        for (let c = 0; c < N; c += 1) {
+          const pc = P[c];
+          if (pc.classId !== "chaos" || pc.laserTime <= 0 || isDisabled(c)) continue;
+          for (let b = 0; b < N; b += 1) {
+            const pb = P[b];
+            if (pb.classId !== "balance" || pb.team === pc.team || pb.eyesTime <= 0 || isDisabled(b)) continue;
+            if (!faces(c, b) || !faces(b, c)) continue;
+            W = G.beamWar = { c, b, pos: 0.5, t: 0, clicks: [0, 0] };
+            emit(ev("beamWarStart", c, (pc.x + pb.x) / 2, (pc.y + pb.y) / 2 - 118, (pc.z + pb.z) / 2, { target: b }));
+            break;
+          }
+          if (W) break;
+        }
+        if (!W) return;
+      }
+      const pc = P[W.c], pb = P[W.b];
+      if (!alive(pc) || !alive(pb)) { G.beamWar = null; return; }
+      W.t += dt;
+      // the beams stay locked on each other (both gods may still move)
+      const [dx, dy, dz] = norm3(pb.x - pc.x, pb.y - pc.y, pb.z - pc.z);
+      [pc.beamX, pc.beamY, pc.beamZ] = [dx, dy, dz]; [pb.beamX, pb.beamY, pb.beamZ] = [-dx, -dy, -dz];
+      pc.laserTime = Math.max(pc.laserTime, 0.2); pb.eyesTime = Math.max(pb.eyesTime, 0.2);
+      if (W.pos > 0.02 && W.pos < 0.98 && W.t < C.time) return;
+      G.beamWar = null;
+      pc.laserTime = 0; pb.eyesTime = 0; aux[W.b].eyesN = 0;
+      if (Math.abs(W.pos - 0.5) < 0.001) { emit(ev("beamWarEnd", W.c, pc.x, pc.y - 118, pc.z, { winner: -1, loser: -1 })); return; }
+      const win = W.pos > 0.5 ? W.c : W.b, lose = win === W.c ? W.b : W.c, t = P[lose];
+      emit(ev("beamWarEnd", win, t.x, t.y - 60, t.z, { winner: win, loser: lose }));
+      hurt(lose, C.dmg, win, { technique: win === W.c ? "laser" : "eyes", unblockable: true, x: t.x, y: t.y - 60, z: t.z });
+      if (G.phase !== "fighting" || !alive(t)) return;
+      t.stunTime = Math.max(t.stunTime, C.stun); t.stunX = t.x; t.stunY = t.y; t.stunZ = t.z; t.vx = t.vy = t.vz = 0;
+      t.laserTime = 0; t.eyesTime = 0;
+    }
     // walls fade, stray chaos lasers warn then fire, the arena pieces drift
     function worldStep(dt) {
       if (G.walls.length) { for (const w of G.walls) w.life -= dt; G.walls = G.walls.filter((w) => w.life > 0 && alive(P[w.owner])); }
       for (const h of [...G.hazards]) {
-        if (h.warn > 0) { h.warn -= dt; if (h.warn <= 0) emit({ type: "hazardFire", x: (h.x1 + h.x2) / 2, z: (h.z1 + h.z2) / 2, player: h.owner }); continue; }
+        if (h.warn > 0) { h.warn -= dt; if (h.warn <= 0) { emit({ type: "hazardFire", x: (h.x1 + h.x2) / 2, z: (h.z1 + h.z2) / 2, player: h.owner }); laserBreaksWalls(h.x1, GROUND - 60, h.z1, h.x2, GROUND - 60, h.z2, h.owner); } continue; }
         const C = T.chaos.domain;
         for (let j = 0; j < N; j += 1) {
           const t = P[j];
@@ -56941,6 +57022,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         if (h.fire <= 0) G.hazards = G.hazards.filter((x) => x !== h);
       }
       splitStep(dt);
+      beamWarStep(dt);
     }
     function fightStep(dt) {
       if (G.domain && G.domain.type === "casting") { castingStep(dt); return; }
@@ -57005,6 +57087,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       };
       applyMove();
       inp.punch = b.holdPunch;
+      const W = G.beamWar;
+      if (W && (W.c === i || W.b === i)) {
+        b.warT = (b.warT ?? 0) - dt;
+        if (b.warT <= 0) { a.latch.punch = T.buffer; b.warT = (0.7 + rand() * 0.6) / T.beamWar.clicks[levels[i]]; }
+      }
       // the chaos god's error window: a bot needs a moment to find the X
       if (p.popupTime > 0) {
         if (b.popupT == null) b.popupT = T.chaos.popupClose[levels[i]] * (0.75 + rand() * 0.5);
@@ -57088,6 +57175,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const blue = G.projectiles.find((pr) => pr.team !== p.team && pr.type === "blue" && Math.hypot(pr.x - p.x, pr.y - (p.y - 60), pr.z - p.z) < T.blue.pullR);
       const threat = G.projectiles.find((pr) => threatOf(pr, p));
       const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam" || (P[j].laserTime > 0 && beamOn(j, p)));
+      if (p.classId === "balance" && p.slashCooldown <= 0 && p.popupTime <= 0 && foes.some((j) => P[j].classId === "chaos" && P[j].laserTime > 0 && beamOn(j, p)) && rand() < L.counter) { press("slash"); return; }
       if (p.classId === "balance" && foes.some((j) => P[j].laserTime > 0 && beamOn(j, p)) && p.fireCooldown <= 0 && p.markOn && Math.hypot(p.x - p.markX, p.z - p.markZ) > T.balance.mark.near && rand() < L.dodge) { press("fire"); return; }
       const door = foes.some((j) => { const dp = aux[j].doorPending; return (dp && Math.hypot(dp.x - p.x, dp.z - p.z) < T.door.hitR + 40) || aux[j].areas.some((ar) => ar.r && Math.hypot(ar.x - p.x, ar.z - p.z) < ar.r + 40); });
       const heavyIncoming = foes.some((j) => P[j].heavyTime > 0 && horiz(p, P[j]) < 130);
@@ -57205,7 +57293,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         case "chaos": {
           const near = enemies(i).filter((j) => horiz(p, P[j]) < 260).length;
           const shot = G.projectiles.some((pr) => threatOf(pr, p));
-          if (p.extraCooldown <= 0 && (shot || near >= 2 || (dist < 170 && rand() < 0.4))) press("extra");
+          if (p.extraCooldown <= 0 && shot) press("extra");
           else if (p.fireCooldown <= 0 && dist < 750 && o.stunTime <= 0) press("fire");
           else if (p.slashCooldown <= 0 && dist < 900 && o.popupTime <= 0) press("slash");
           else if (p.purpleCooldown <= 0 && dist < 900 && p.laserTime <= 0) press("purple");
@@ -57513,8 +57601,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         ["E", "Błąd krytyczny (okienka)", `Wystrzeliwuje ${CH.glitch.n} uszkodzone pakiety wachlarzem (${n(CH.glitch.dmg)} obrażeń każdy). Trafionemu <b>wyskakuje okienko błędu</b> na ekranie i <b>blokuje mu techniki</b> (E/Q/R/X), dopóki go nie zamknie: kliknięciem <b>✕</b> w rogu okienka albo klawiszem podanym w okienku (to zawsze nieużywany klawisz). Okienko samo znika po ${s(CH.glitch.popup)}. Odnowienie ${s(CH.glitch.cd)}.`],
         ["Q", "Zawieszenie (lag)", `Pocisk-zawiecha: trafiony <b>zamiera w miejscu na ${s(CH.freeze.stun)}</b> — nie rusza się i nic nie robi. Zawieszają się też jego sojusznicy w promieniu ${CH.freeze.r}. Odnowienie ${s(CH.freeze.cd)}.`],
         ["R", "Laser chaosu (sterowany)", `Przez ${s(CH.laser.time)} z dłoni bije laser, którym <b>kierujesz sam</b> — idzie za twoim celownikiem (obraca się najwyżej ${n(CH.laser.turn)} rad/s, więc da się przed nim uciekać). Co ${s(CH.laser.every)} <b>${n(CH.laser.dmg)}</b> każdemu na linii (zasięg ${CH.laser.len}). Kamienne golemy Boga Równowagi zasłaniają przed nim. Odnowienie ${s(CH.laser.cd)}.`],
-        ["X", "Ściana", `Stawia przed sobą ścianę (${CH.wall.len} szerokości, ${CH.wall.h} wysokości) na ${s(CH.wall.life)}: zatrzymuje wrogów i ich pociski (twoja drużyna przechodzi). Przeskoczysz ją podwójnym skokiem; Hollow Purple i Meteor ją rozbijają. Odnowienie ${s(CH.wall.cd)}.`],
-        ["F", "Rozpad Świata", `Domena na ${s(CH.domain.time)}: <b>arena pęka na 4 kawałki</b>, które odsuwają się na ${Math.round(T.split.off * Math.SQRT2)} — tyle, że zwykła postać przeskoczy szczelinę. Spadnięcie w otchłań = ${T.split.fallDmg} obrażeń i powrót na kawałek. <b>Kawałki nie wracają po końcu domeny</b> (scala je dopiero domena Boga Równowagi albo nowa runda). Bóg Chaosu <b>lata</b> przez całą domenę, a zamiast ciosów rzuca pociski (LPM ${n(CH.domain.bolt.dmg)}, PPM kula ${n(CH.domain.orb.dmg)}). Co ${s(CH.domain.every)} arenę przecina <b>zabłąkany laser</b>: czerwona linia ostrzega przez ${s(CH.domain.warn)}, potem ${n(CH.domain.beamDmg)} obrażeń każdemu na linii — uciekaj w bok! Wyrafinowanie ${T.domain.refine.chaos}.`],
+        ["X", "Ściana", `Stawia przed sobą ścianę (${CH.wall.len} szerokości, ${CH.wall.h} wysokości) na ${s(CH.wall.life)}: to prawdziwa ściana: nie przejdą przez nią żadni gracze (także sojusznicy i sam Bóg Chaosu), potwory ani przywołańce, i zatrzymuje każdy pocisk. Przechodzą tylko <b>lasery</b> — i rozbijają ją na drobinki. Da się ją przeskoczyć podwójnym skokiem albo przelecieć. Odnowienie ${s(CH.wall.cd)}.`],
+        ["F", "Rozpad Świata", `Domena na ${s(CH.domain.time)}: <b>arena pęka na 4 kawałki</b>, które odsuwają się na ${Math.round(T.split.off * Math.SQRT2)} — tyle, że zwykła postać przeskoczy szczelinę. Każdy kawałek przechyla się o kilka stopni w inną stronę i podnosi albo opada (do ok. ${Math.max(...Object.values(T.split.pieces).map((p) => Math.abs(p.up)))} px) — na każdy da się wskoczyć zwykłym skokiem. Spadnięcie w otchłań = ${T.split.fallDmg} obrażeń i powrót na kawałek. <b>Kawałki nie wracają po końcu domeny</b> (scala je dopiero domena Boga Równowagi albo nowa runda). Bóg Chaosu <b>lata</b> przez całą domenę, a zamiast ciosów rzuca pociski (LPM ${n(CH.domain.bolt.dmg)}, PPM kula ${n(CH.domain.orb.dmg)}). Kiedy laser Boga Chaosu spotka się z laserami z oczu Boga Równowagi, zaczyna się <b>starcie laserów</b>: obaj klikają ${k("LPM")} — kto klika szybciej, przepycha wiązkę; przegrany dostaje ${T.beamWar.dmg} obrażeń i przez ${s(T.beamWar.stun)} nie może się ruszać. Co ${s(CH.domain.every)} arenę przecina <b>zabłąkany laser</b>: czerwona linia ostrzega przez ${s(CH.domain.warn)}, potem ${n(CH.domain.beamDmg)} obrażeń każdemu na linii — uciekaj w bok! Wyrafinowanie ${T.domain.refine.chaos}.`],
       ] },
     balance: { id: "balance", name: "BÓG RÓWNOWAGI", color: "#e8c25a", role: "UKRYTY BÓG — przywraca porządek",
       passive: `Zwykłe ciało (${T.hp.balance} HP), szybszy od zwykłych (${T.speed.balance}). ${fly} <b>Odporność na chaos</b>: wszystko, co robi Bóg Chaosu, rani go tylko w ${pct(BA.wardDmg)}, a jego okienka i zawieszenia trwają ${pct(BA.ward)} czasu.`,
@@ -57664,7 +57752,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     // (it reverts as soon as that client leaves or someone without the code takes the slot)
     const unlockedBy = (id, god) => !!clients.get(id)?.unlocked?.has(god);
     function secretOk(sl) {
-      if (sl.kind === "human") return unlockedBy(sl.client, sl.classId);
+      if (sl.kind === "human") return unlockedBy(sl.client, sl.classId) || (!!sl.secretBy && sl.secretBy === host && unlockedBy(host, sl.classId));
       if (sl.kind === "bot") return !!sl.secretBy && unlockedBy(sl.secretBy, sl.classId);
       return false;
     }
@@ -57699,6 +57787,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const sl = slots[s];
       if (!sl || (sl.kind === "human" && sl.client !== c.id)) return;
       if (c.slot >= 0 && c.slot !== s) { slots[c.slot].kind = "empty"; slots[c.slot].client = null; }
+      if (sl.client !== c.id) sl.secretBy = null; // a god given to someone does not pass to whoever takes the slot
       sl.kind = "human"; sl.client = c.id; c.slot = s;
       lobbyDirty = true;
     }
@@ -57788,7 +57877,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           const s = m.slot | 0;
           if (game || !canEdit(c, s)) return;
           const sl = slots[s];
-          if (CLASS_IDS.includes(m.classId) || (isSecret(m.classId) && c.unlocked?.has(m.classId) && ((sl.kind === "human" && sl.client === id) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
+          if (CLASS_IDS.includes(m.classId) || (isSecret(m.classId) && c.unlocked?.has(m.classId) && ((sl.kind === "human" && (sl.client === id || id === host)) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
           if (Number.isInteger(m.team) && m.team >= 0 && m.team < 4) sl.team = m.team;
           if (LEVELS.includes(m.level) && sl.kind === "bot") sl.level = m.level;
           lobbyDirty = true;
@@ -58157,6 +58246,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   .dmg3d.heal { color:#6dff9c; }
   .dmg3d.word { font-size:20px; color:#e8d6ff; font-style:italic; }
   .dmg3d.quote { font:italic 800 15px system-ui; color:#fff; background:rgba(8,10,20,.72); border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:4px 10px; text-shadow:none; }
+  #fx3d-glitch { position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0; mix-blend-mode:screen; }
   #fx3d-flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:1; }
   #fx3d-vignette { position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0; background:radial-gradient(ellipse at center, transparent 35%, #000c 100%); transition:opacity .25s; }
   #fx3d-hurt { position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0; background:radial-gradient(ellipse at center, transparent 50%, #ff1d3dcc 120%); }
@@ -58171,7 +58261,25 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   const mkDiv = (id) => { const el = document.createElement("div"); el.id = id; return el; };
   const labelsEl = mkDiv("fx3d-labels"), flashEl = mkDiv("fx3d-flash"), vignetteEl = mkDiv("fx3d-vignette"), hurtEl = mkDiv("fx3d-hurt");
   const qualityEl = mkDiv("fx3d-quality"), crossEl = mkDiv("fx3d-cross"), lockEl = mkDiv("fx3d-lock");
-  canvas.after(labelsEl, vignetteEl, hurtEl, flashEl, qualityEl, crossEl, lockEl);
+  const glitchEl = mkDiv("fx3d-glitch");
+  canvas.after(labelsEl, vignetteEl, hurtEl, glitchEl, flashEl, qualityEl, crossEl, lockEl);
+  // the chaos domain bugs the screen itself: torn stripes, colour shifts, a jumping picture
+  let glitchOn = false;
+  function screenGlitch(level) {
+    if (level <= 0) { if (glitchOn) { glitchOn = false; glitchEl.style.opacity = "0"; canvas.style.transform = ""; canvas.style.filter = ""; } return; }
+    glitchOn = true;
+    if (Math.random() < 0.35 * level) {
+      const bands = [];
+      for (let k = 0, n = 2 + Math.floor(Math.random() * 5); k < n; k += 1) {
+        const a = Math.random() * 96, b = a + 0.5 + Math.random() * 4, c = Math.random() < 0.5 ? "rgba(255,43,214,.45)" : "rgba(111,252,255,.4)";
+        bands.push(`transparent ${a}%, ${c} ${a}%, ${c} ${b}%, transparent ${b}%`);
+      }
+      glitchEl.style.background = `linear-gradient(180deg, ${bands.join(", ")})`;
+      glitchEl.style.opacity = "1";
+    } else glitchEl.style.opacity = String(Math.max(0, Number(glitchEl.style.opacity || 0) - 0.25));
+    if (Math.random() < 0.12 * level) { canvas.style.transform = `translate(${rnd(-14, 14) * level}px, ${rnd(-4, 4)}px) skewX(${rnd(-2.5, 2.5) * level}deg)`; canvas.style.filter = `hue-rotate(${Math.round(rnd(-120, 120))}deg) contrast(1.35) saturate(1.6)`; }
+    else if (Math.random() < 0.5) { canvas.style.transform = ""; canvas.style.filter = ""; }
+  }
   function makeLabel() {
     const el = document.createElement("div"); el.className = "l3d";
     el.innerHTML = `<span class="s"></span><span class="n"></span><span class="hp"><i></i></span><span class="b"><i></i></span>`;
@@ -58335,6 +58443,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         const a = (k / 7) * Math.PI * 2, c = new THREE.Mesh(coneGeo, new THREE.MeshLambertMaterial({ color: 0xffd75a, emissive: 0x604000 }));
         c.position.set(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12); c.scale.set(0.022, k % 2 ? 0.07 : 0.11, 0.022); this.crown.add(c);
       }
+      this.halo = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 6, 32), additive(0xffe9a0, 0.95)); g.add(this.halo);
+      this.yy = [0xffffff, 0x101018].map((c) => { const o = new THREE.Mesh(sphGeo, new THREE.MeshBasicMaterial({ color: c })); o.scale.setScalar(0.06); g.add(o); const gl = glowSprite(c === 0xffffff ? 0xffe9a0 : 0x7fffe0, 0.5); gl.scale.set(0.5, 0.5, 1); o.add(gl); return o; });
       this.buns = [0, 1].map(() => mk(sphGeo, this.hairMat));
       this.topknot = mk(sphGeo, this.hairMat);
       this.shadow = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
@@ -58431,7 +58541,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const backPunch = combo === 1 ? atk * 26 : 0;
       const punch = Math.max(frontPunch, p.slashTime > 0 ? Math.sin(p.slashTime / 0.24 * Math.PI) * 32 : 0);
       const windup = p.heavyTime > 0 ? 1 : 0;
-      const shake = !paused && p.hurtTime > 0 ? Math.sin(time * 0.08) * 0.06 : 0;
+      const shake = (!paused && p.hurtTime > 0 ? Math.sin(time * 0.08) * 0.06 : 0) + (p.classId === "chaos" && !paused && !p.dead && Math.random() < 0.05 ? rnd(-0.3, 0.3) : 0);
       this.ko = (p.dead || p.health <= 0) && state ? Math.min(1, this.ko + dt * 3) : 0;
       const a = this.ko * 1.45, ca = Math.cos(a), sa = Math.sin(a);
       const lift = this.ko * 0.1;
@@ -58517,6 +58627,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           const flow = Math.min(1, speed / 500) * 0.5 + (air ? 0.35 : 0) + Math.sin(time * 0.004 + this.index) * 0.05;
           this.cape.position.copy(J(-0.17 - flow * 0.12, 0.62 - crouch, 0)); this.cape.scale.set(0.02, 0.62, 0.38);
           this.cape.quaternion.copy(this.qYaw).multiply(tq.setFromAxisAngle(ZAX, -(0.12 + flow * 0.6)));
+        }
+        const godB = this.classId === "balance" && up;
+        this.halo.visible = godB; this.yy.forEach((y) => { y.visible = godB; });
+        if (godB) {
+          this.halo.position.copy(J(lean - 0.02, hy + 0.36, 0)); this.halo.rotation.set(Math.PI / 2 + 0.25, 0, 0);
+          this.yy.forEach((y, k) => { const t = time * 0.0025 + k * Math.PI; y.position.copy(J(Math.cos(t) * 0.42, 0.85 + Math.sin(t * 2) * 0.08, Math.sin(t) * 0.42)); });
         }
         this.crown.visible = !!o.crown && up;
         if (this.crown.visible) { this.crown.position.copy(J(lean, hy + 0.16, 0)); this.crown.rotation.set(0, -yaw + time * 0.0005, 0); }
@@ -58692,6 +58808,16 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         let len = (chaosB ? 1100 : 950) * U;
         if (ly < -0.01) len = Math.min(len, a0.y / -ly);
         const a1 = v[vi++].set(a0.x + lx * len, a0.y + ly * len, a0.z + lz * len);
+        const BW = state?.beamWar;
+        if (BW && (BW.c === this.index || BW.b === this.index) && state.players[BW.c] && state.players[BW.b]) {
+          const C = state.players[BW.c], B = state.players[BW.b];
+          a1.set(WX(C.x + (B.x - C.x) * BW.pos), WY(C.y + (B.y - C.y) * BW.pos) + 1.18, WZ((C.z || 0) + ((B.z || 0) - (C.z || 0)) * BW.pos));
+          if (this.index === BW.c && !paused) {
+            for (let k = 0; k < 3; k += 1) spawnP(a1.x, a1.y, a1.z, rnd(-4, 4), rnd(-4, 4), rnd(-4, 4), 0.3, [0xff2bd6, 0xe8c25a, 0xffffff][k], 0, 0.9);
+            ctx.lights.push({ x: a1.x, y: a1.y, z: a1.z, color: 0xffffff, i: 14 });
+            cam.shake = Math.max(cam.shake, 0.05);
+          }
+        }
         const wob = 1 + Math.sin(time * 0.07) * 0.15;
         seg(this.beamOuter, a0, a1, (chaosB ? 0.34 : 0.2) * wob); seg(this.beamInner, a0, a1, (chaosB ? 0.1 : 0.06) * wob);
         this.beamOuter.material.color.set(chaosB ? (Math.random() < 0.15 ? 0x6ffcff : 0xff2bd6) : 0x7fffe0);
@@ -58736,6 +58862,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (!showLab) return;
       lab.el.style.left = `${top.x}px`; lab.el.style.top = `${top.y}px`;
       setTxt(lab.n, state ? `${p.bot ? "🤖 " : ""}${String(p.name || "").toUpperCase()}${p.dead ? " ✖" : ""}` : "");
+      if (p.classId === "chaos" && state && Math.random() < 0.06) setTxt(lab.n, String(p.name || "").toUpperCase().replace(/./g, (ch) => (Math.random() < 0.4 ? "#%&@!?█▓▒"[Math.floor(Math.random() * 9)] : ch)));
       lab.n.style.color = TEAM_HEX[this.team % 4];
       lab.hpBox.style.display = state ? "" : "none";
       lab.hp.style.width = `${Math.max(0, p.health) / (p.maxHealth || 1) * 100}%`;
@@ -58771,7 +58898,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     }
     hide() {
       this.group.visible = false; this.shadow.visible = false; this.teamRing.visible = false;
-      for (const m of [this.chargeOrb, this.aimLine, this.beamOuter, this.beamInner, this.simpleRing, this.simpleDome, ...this.doors]) m.visible = false;
+      for (const m of [this.chargeOrb, this.aimLine, this.beamOuter, this.beamInner, this.simpleRing, this.simpleDome, this.halo, ...this.yy, ...this.doors]) m.visible = false;
       this.label.el.style.display = "none";
     }
   }
@@ -59086,7 +59213,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     abyss.visible = abyssGlow.visible = split;
     for (const pc of pieces) {
       pc.g.visible = split;
-      if (split) pc.g.position.set(pc.qx * off / Math.SQRT2 * U, 0, pc.qz * off / Math.SQRT2 * U);
+      if (split) {
+        const k = window.StickSim.TUNING.split.pieces[pc.qx + "," + pc.qz], f = off / window.StickSim.TUNING.split.off;
+        pc.g.position.set(pc.qx * off / Math.SQRT2 * U, k.up * f * U, pc.qz * off / Math.SQRT2 * U);
+        pc.g.rotation.set(-Math.atan(k.kz * f), 0, Math.atan(k.kx * f));
+      }
     }
     if (split && !paused && Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(0, ARENA_R); spawnP(Math.cos(a) * r, -2.5, Math.sin(a) * r, 0, rnd(1, 3), 0, 1, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, -1, 0.99); }
     // walls
@@ -59732,6 +59863,15 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "chaosLaserStart": spawnRing(x, y, z, 0xff2bd6, 0.9, 0.3); floatText("LASER CHAOSU!", x, y + 0.6, z, "word"); break;
       case "eyeLaser": spawnRing(x, y, z, 0x7fffe0, 0.6, 0.25); break;
       case "eyeBeam": break;
+      case "beamWarStart": cam.flash = 0.3; cam.flashColor = "#fff"; cam.shake = 0.3; spawnRing(x, y, z, 0xffffff, 1.6, 0.5); break;
+      case "beamWarEnd": cam.shake = 0.4; cam.flash = 0.25; cam.flashColor = e.winner >= 0 && state.players[e.winner]?.classId === "chaos" ? "#ff2bd6" : "#fff1c0"; burst(x, y, z, 60, 0xffffff, 6, 0.6); spawnRing(x, y, z, 0xffffff, 2, 0.5); break;
+      case "fight":
+        (state?.players || []).forEach((p) => {
+          const px = WX(p.x), pz = WZ(p.z || 0);
+          if (p.classId === "chaos") { burst(px, 1, pz, 60, 0xff2bd6, 6, 0.6, 0); burst(px, 1, pz, 40, 0x6ffcff, 5, 0.5, 0); spawnRing(px, 0, pz, 0xff2bd6, 3, 0.6, true); cam.shake = Math.max(cam.shake, 0.3); }
+          if (p.classId === "balance") { spawnRing(px, 0, pz, 0xe8c25a, 3, 0.8, true); spawnRing(px, 1.2, pz, 0x7fffe0, 1.6, 0.6); burst(px, 1, pz, 50, 0xfff1c0, 3, 1, -1); }
+        });
+        break;
       case "beamBlocked": spawnRing(x, y, z, 0x7fffe0, 0.6, 0.2); burst(x, y, z, 8, 0xb8b2a4, 3, 0.3); break;
       case "glitchShot": case "freezeShot": burst(x, y, z, 12, e.type === "freezeShot" ? 0x6ffcff : 0xff2bd6, 3, 0.25); break;
       case "chaosBolt": burst(x, y, z, e.big ? 14 : 5, 0xff2bd6, 2.5, 0.2); break;
@@ -59739,7 +59879,14 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "freeze": spawnRing(x, y, z, 0x6ffcff, 1.1, 0.4); floatText("ZAWIESZONY", x, y + 0.7, z, "word"); cam.shake = Math.max(cam.shake, 0.08); break;
       case "wallUp": spawnRing(x, 0, z, 0xff2bd6, 1.5, 0.4, true); burst(x, 1, z, 30, 0xff2bd6, 4, 0.4, 0); break;
       case "wallBlock": burst(x, y, z, 10, 0x6ffcff, 3, 0.25); break;
-      case "wallBreak": burst(x, y, z, 40, 0xff2bd6, 5, 0.5); cam.shake = Math.max(cam.shake, 0.15); break;
+      case "wallBreak": {
+        // the wall shatters into small pieces along its whole length
+        const ax = e.x1 !== undefined ? WX(e.x1) : x, az = e.z1 !== undefined ? WZ(e.z1) : z, bx = e.x2 !== undefined ? WX(e.x2) : x, bz = e.z2 !== undefined ? WZ(e.z2) : z, hh = (e.h || 235) * U;
+        for (let k = 0; k < 110; k += 1) { const t = Math.random(), yy = Math.random() * hh; spawnP(ax + (bx - ax) * t, yy, az + (bz - az) * t, rnd(-2.5, 2.5), rnd(0, 3), rnd(-2.5, 2.5), rnd(0.5, 1.1), [0xff2bd6, 0x6ffcff, 0x2a1438, 0xffffff][k % 4], 7, 0.97); }
+        burst(x, y, z, 30, 0xffffff, 6, 0.4); floatText("ROZBITA!", x, y + 0.5, z, "word");
+        cam.shake = Math.max(cam.shake, 0.2);
+        break;
+      }
       case "markSet": spawnRing(x, 0, z, 0xe8c25a, 1, 0.4, true); break;
       case "markTele": {
         const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz || 0));
@@ -59865,6 +60012,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (vi >= 0) victim = { x: WX(pos[vi].x), y: WY(pos[vi].y) + 0.7, z: WZ(pos[vi].z) };
     }
     updateGodFx(state, time, dt, paused);
+    {
+      const chaosDom = domain && domain.type === "active" && domOwners(domain).some((o) => players[o]?.classId === "chaos");
+      const lasing = players.some((p) => p.classId === "chaos" && p.laserTime > 0);
+      screenGlitch(state ? (chaosDom ? (lasing ? 1 : 0.45) : state.beamWar ? 0.3 : 0) : 0);
+    }
     for (const vis of domainVis.values()) {
       if (!vis.active) { vis.group.visible = false; vis.scale = 0; continue; }
       vis.group.visible = true;
@@ -60018,6 +60170,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       awaken: () => { tone(110, 440, 0.9, "sawtooth", 0.15); tone(220, 880, 0.9, "sine", 0.15); noise(0.8, 0.25, 2000, 0.5); },
       fight: () => { tone(330, 660, 0.25, "square", 0.1); tone(440, 880, 0.35, "square", 0.08, 0.12); },
       glitch: () => { for (let k = 0; k < 5; k += 1) tone(200 + Math.random() * 1600, 100 + Math.random() * 900, 0.04, "square", 0.06, k * 0.035); },
+      chime: () => { tone(880, 880, 0.9, "sine", 0.08); tone(1320, 1320, 0.9, "sine", 0.05, 0.12); tone(660, 660, 1.2, "sine", 0.05, 0.25); },
+      warp: () => { tone(60, 900, 0.5, "sawtooth", 0.08); for (let k = 0; k < 8; k += 1) tone(100 + Math.random() * 2000, 80, 0.05, "square", 0.05, k * 0.05); },
       error: () => { tone(880, 880, 0.09, "square", 0.08); tone(660, 660, 0.12, "square", 0.08, 0.1); },
     };
     return {
@@ -60205,7 +60359,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => !GOD_NAME[c] || (unlocked.has(c) && (own || (s.kind === "bot" && host))) || s.classId === c).map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => !GOD_NAME[c] || (unlocked.has(c) && (own || host)) || s.classId === c).map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];
@@ -60500,8 +60654,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     if (e.target.closest(".gp-x")) { Sound.play("ui"); sendClosePopup(); }
     else if (e.target.closest(".gp-fake")) { Sound.play("error"); popEl.style.transform = `translate(${Math.round((Math.random() - 0.5) * 60)}px, ${Math.round((Math.random() - 0.5) * 60)}px)`; }
   });
+  const bwEl = document.createElement("div");
+  bwEl.id = "beamwar"; bwEl.className = "hidden";
+  bwEl.innerHTML = `<div class="bw-t">STARCIE LASERÓW — KLIKAJ LPM JAK NAJSZYBCIEJ!</div><div class="bw-bar"><i class="bw-c"></i><i class="bw-b"></i><b class="bw-m"></b></div>`;
+  document.body.appendChild(bwEl);
   function setMatchUi(on) {
-    if (!on) closePopupUi();
+    if (!on) { closePopupUi(); bwEl.classList.add("hidden"); }
     $("#hud").classList.toggle("hidden", !on);
     $("#touch").classList.toggle("hidden", !(on && touch && me >= 0));
     if (!on) { $("#rctbox").classList.add("hidden"); $("#spec").classList.add("hidden"); releaseMouse(); }
@@ -60546,6 +60704,14 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     // fighter cards
     $("#cards").innerHTML = s.players.map((p, i) => `<div class="card ${p.dead ? "dead" : ""} ${i === me ? "me" : ""}" style="--c:${TEAM_HEX[p.team]}"><div class="card-n">${p.bot ? "🤖" : "🎮"} ${esc(p.name)} <small>${CLASS_NAME[p.classId]}</small></div><div class="bar"><i style="width:${Math.max(0, p.health / p.maxHealth * 100)}%"></i></div><div class="bar awak"><i style="width:${p.awakTime > 0 ? p.awakTime / T.awak.time * 100 : p.awak}%"></i></div></div>`).join("");
     const mp = s.players[me];
+    const W = s.beamWar;
+    bwEl.classList.toggle("hidden", !W);
+    if (W) {
+      const mine = W.c === me || W.b === me;
+      bwEl.querySelector(".bw-t").textContent = mine ? "STARCIE LASERÓW — KLIKAJ LPM JAK NAJSZYBCIEJ!" : "STARCIE LASERÓW";
+      bwEl.querySelector(".bw-c").style.width = (W.pos * 100) + "%";
+      bwEl.querySelector(".bw-m").style.left = (W.pos * 100) + "%";
+    }
     // keep the error window in sync with the server (it also closes itself after a few seconds)
     if (mp && mp.popupTime > 0 && !mp.dead && (!popupOpen || popupSeed !== mp.popupSeed)) openPopup(mp);
     else if (popupOpen && (!mp || mp.popupTime <= 0 || mp.dead)) closePopupUi();
@@ -60606,7 +60772,22 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     const mine = e.player === me && me >= 0;
     switch (e.type) {
       case "round": announce(`RUNDA ${e.round}`, "big"); Sound.play("tick"); break;
-      case "fight": announce("WALKA!", "big fight", 900); Sound.play("fight"); break;
+      case "fight": {
+        announce("WALKA!", "big fight", 900); Sound.play("fight");
+        // the gods announce themselves
+        s.players.forEach((p, i) => {
+          if (!GOD_NAME[p.classId]) return;
+          const L = window.StickLore?.of(p.classId);
+          setTimeout(() => { Sound.play(p.classId === "chaos" ? "warp" : "chime"); killFeed(`${p.classId === "chaos" ? "⚠" : "☯"} ${pname(s, i)}: <i>„${esc(L?.start || "")}”</i>`); }, 500 + i * 300);
+        });
+        break;
+      }
+      case "beamWarStart": Sound.play("charge"); announce(e.player === me || e.target === me ? "STARCIE LASERÓW — KLIKAJ LPM!" : "STARCIE LASERÓW!", "big", 1600); break;
+      case "beamWarEnd":
+        Sound.play("boom");
+        if (e.winner < 0) announce("REMIS — LASERY ZGASŁY", "", 1200);
+        else { announce(e.winner === me ? "PRZEPCHNĄŁEŚ LASER!" : e.loser === me ? "PRZEGRAŁEŚ STARCIE — NIE MOŻESZ SIĘ RUSZAĆ" : `${s.players[e.winner]?.name || ""} WYGRYWA STARCIE LASERÓW`, e.loser === me ? "red" : "gold", 1500); }
+        break;
       case "punch": if (mine || e.player === focus) Sound.play("punch"); break;
       case "hit":
         if (e.player === me || e.target === me || me < 0) Sound.play("hit", e.dmg >= 14);
@@ -60655,6 +60836,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         }
         break;
       case "roundWin": {
+        s.players.forEach((p, i) => { if (GOD_NAME[p.classId] && p.team === e.team && !p.dead) killFeed(`${p.classId === "chaos" ? "⚠" : "☯"} ${pname(s, i)}: <i>„${esc(window.StickLore?.of(p.classId)?.win || "")}”</i>`); });
         const ps = s.players.filter((p) => p.team === e.team);
         announce(ps.length === 1 ? `${ps[0].name} WYGRYWA RUNDĘ` : `${TEAM_NAME[e.team].toUpperCase()} WYGRYWAJĄ RUNDĘ`, "big", 2200);
         break;
@@ -60673,9 +60855,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "popupClosed": if (e.player === me) closePopupUi(); break;
       case "popupBlock": if (mine) { Sound.play("error"); toast("BŁĄD: zamknij okienko (✕ albo klawisz z okienka), żeby użyć technik!", 1600); } break;
       case "freeze": Sound.play("glitch"); if (e.target === me) announce("ZAWIESZENIE…", "red", 1200); break;
-      case "chaosLaserStart": case "eyeLaser": case "golemSummon": case "markSet": Sound.play("magic"); break;
-      case "wallUp": Sound.play("heavy"); break;
-      case "markTele": Sound.play("whoosh"); break;
+      case "chaosLaserStart": Sound.play("glitch"); Sound.play("magic"); break;
+      case "eyeLaser": case "golemSummon": case "markSet": Sound.play("chime"); break;
+      case "wallUp": Sound.play("heavy"); Sound.play("glitch"); break;
+      case "markTele": Sound.play("whoosh"); Sound.play("chime"); break;
       case "arenaBreak": Sound.play("boom"); announce("ARENA SIĘ ROZPADA!", "red", 1600); break;
       case "arenaMend": case "arenaMended": if (e.type === "arenaMend") { Sound.play("heal"); announce("RÓWNOWAGA PRZYWRÓCONA", "green", 1600); } break;
       case "voidFall": if (mine) toast("Spadłeś w szczelinę! Skacz nad przerwami między kawałkami areny.", 2200); break;

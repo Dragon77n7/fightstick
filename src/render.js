@@ -306,6 +306,7 @@
   .dmg3d.heal { color:#6dff9c; }
   .dmg3d.word { font-size:20px; color:#e8d6ff; font-style:italic; }
   .dmg3d.quote { font:italic 800 15px system-ui; color:#fff; background:rgba(8,10,20,.72); border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:4px 10px; text-shadow:none; }
+  #fx3d-glitch { position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0; mix-blend-mode:screen; }
   #fx3d-flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:1; }
   #fx3d-vignette { position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0; background:radial-gradient(ellipse at center, transparent 35%, #000c 100%); transition:opacity .25s; }
   #fx3d-hurt { position:absolute; inset:0; pointer-events:none; z-index:1; opacity:0; background:radial-gradient(ellipse at center, transparent 50%, #ff1d3dcc 120%); }
@@ -320,7 +321,25 @@
   const mkDiv = (id) => { const el = document.createElement("div"); el.id = id; return el; };
   const labelsEl = mkDiv("fx3d-labels"), flashEl = mkDiv("fx3d-flash"), vignetteEl = mkDiv("fx3d-vignette"), hurtEl = mkDiv("fx3d-hurt");
   const qualityEl = mkDiv("fx3d-quality"), crossEl = mkDiv("fx3d-cross"), lockEl = mkDiv("fx3d-lock");
-  canvas.after(labelsEl, vignetteEl, hurtEl, flashEl, qualityEl, crossEl, lockEl);
+  const glitchEl = mkDiv("fx3d-glitch");
+  canvas.after(labelsEl, vignetteEl, hurtEl, glitchEl, flashEl, qualityEl, crossEl, lockEl);
+  // the chaos domain bugs the screen itself: torn stripes, colour shifts, a jumping picture
+  let glitchOn = false;
+  function screenGlitch(level) {
+    if (level <= 0) { if (glitchOn) { glitchOn = false; glitchEl.style.opacity = "0"; canvas.style.transform = ""; canvas.style.filter = ""; } return; }
+    glitchOn = true;
+    if (Math.random() < 0.35 * level) {
+      const bands = [];
+      for (let k = 0, n = 2 + Math.floor(Math.random() * 5); k < n; k += 1) {
+        const a = Math.random() * 96, b = a + 0.5 + Math.random() * 4, c = Math.random() < 0.5 ? "rgba(255,43,214,.45)" : "rgba(111,252,255,.4)";
+        bands.push(`transparent ${a}%, ${c} ${a}%, ${c} ${b}%, transparent ${b}%`);
+      }
+      glitchEl.style.background = `linear-gradient(180deg, ${bands.join(", ")})`;
+      glitchEl.style.opacity = "1";
+    } else glitchEl.style.opacity = String(Math.max(0, Number(glitchEl.style.opacity || 0) - 0.25));
+    if (Math.random() < 0.12 * level) { canvas.style.transform = `translate(${rnd(-14, 14) * level}px, ${rnd(-4, 4)}px) skewX(${rnd(-2.5, 2.5) * level}deg)`; canvas.style.filter = `hue-rotate(${Math.round(rnd(-120, 120))}deg) contrast(1.35) saturate(1.6)`; }
+    else if (Math.random() < 0.5) { canvas.style.transform = ""; canvas.style.filter = ""; }
+  }
   function makeLabel() {
     const el = document.createElement("div"); el.className = "l3d";
     el.innerHTML = `<span class="s"></span><span class="n"></span><span class="hp"><i></i></span><span class="b"><i></i></span>`;
@@ -484,6 +503,8 @@
         const a = (k / 7) * Math.PI * 2, c = new THREE.Mesh(coneGeo, new THREE.MeshLambertMaterial({ color: 0xffd75a, emissive: 0x604000 }));
         c.position.set(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12); c.scale.set(0.022, k % 2 ? 0.07 : 0.11, 0.022); this.crown.add(c);
       }
+      this.halo = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 6, 32), additive(0xffe9a0, 0.95)); g.add(this.halo);
+      this.yy = [0xffffff, 0x101018].map((c) => { const o = new THREE.Mesh(sphGeo, new THREE.MeshBasicMaterial({ color: c })); o.scale.setScalar(0.06); g.add(o); const gl = glowSprite(c === 0xffffff ? 0xffe9a0 : 0x7fffe0, 0.5); gl.scale.set(0.5, 0.5, 1); o.add(gl); return o; });
       this.buns = [0, 1].map(() => mk(sphGeo, this.hairMat));
       this.topknot = mk(sphGeo, this.hairMat);
       this.shadow = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
@@ -580,7 +601,7 @@
       const backPunch = combo === 1 ? atk * 26 : 0;
       const punch = Math.max(frontPunch, p.slashTime > 0 ? Math.sin(p.slashTime / 0.24 * Math.PI) * 32 : 0);
       const windup = p.heavyTime > 0 ? 1 : 0;
-      const shake = !paused && p.hurtTime > 0 ? Math.sin(time * 0.08) * 0.06 : 0;
+      const shake = (!paused && p.hurtTime > 0 ? Math.sin(time * 0.08) * 0.06 : 0) + (p.classId === "chaos" && !paused && !p.dead && Math.random() < 0.05 ? rnd(-0.3, 0.3) : 0);
       this.ko = (p.dead || p.health <= 0) && state ? Math.min(1, this.ko + dt * 3) : 0;
       const a = this.ko * 1.45, ca = Math.cos(a), sa = Math.sin(a);
       const lift = this.ko * 0.1;
@@ -666,6 +687,12 @@
           const flow = Math.min(1, speed / 500) * 0.5 + (air ? 0.35 : 0) + Math.sin(time * 0.004 + this.index) * 0.05;
           this.cape.position.copy(J(-0.17 - flow * 0.12, 0.62 - crouch, 0)); this.cape.scale.set(0.02, 0.62, 0.38);
           this.cape.quaternion.copy(this.qYaw).multiply(tq.setFromAxisAngle(ZAX, -(0.12 + flow * 0.6)));
+        }
+        const godB = this.classId === "balance" && up;
+        this.halo.visible = godB; this.yy.forEach((y) => { y.visible = godB; });
+        if (godB) {
+          this.halo.position.copy(J(lean - 0.02, hy + 0.36, 0)); this.halo.rotation.set(Math.PI / 2 + 0.25, 0, 0);
+          this.yy.forEach((y, k) => { const t = time * 0.0025 + k * Math.PI; y.position.copy(J(Math.cos(t) * 0.42, 0.85 + Math.sin(t * 2) * 0.08, Math.sin(t) * 0.42)); });
         }
         this.crown.visible = !!o.crown && up;
         if (this.crown.visible) { this.crown.position.copy(J(lean, hy + 0.16, 0)); this.crown.rotation.set(0, -yaw + time * 0.0005, 0); }
@@ -841,6 +868,16 @@
         let len = (chaosB ? 1100 : 950) * U;
         if (ly < -0.01) len = Math.min(len, a0.y / -ly);
         const a1 = v[vi++].set(a0.x + lx * len, a0.y + ly * len, a0.z + lz * len);
+        const BW = state?.beamWar;
+        if (BW && (BW.c === this.index || BW.b === this.index) && state.players[BW.c] && state.players[BW.b]) {
+          const C = state.players[BW.c], B = state.players[BW.b];
+          a1.set(WX(C.x + (B.x - C.x) * BW.pos), WY(C.y + (B.y - C.y) * BW.pos) + 1.18, WZ((C.z || 0) + ((B.z || 0) - (C.z || 0)) * BW.pos));
+          if (this.index === BW.c && !paused) {
+            for (let k = 0; k < 3; k += 1) spawnP(a1.x, a1.y, a1.z, rnd(-4, 4), rnd(-4, 4), rnd(-4, 4), 0.3, [0xff2bd6, 0xe8c25a, 0xffffff][k], 0, 0.9);
+            ctx.lights.push({ x: a1.x, y: a1.y, z: a1.z, color: 0xffffff, i: 14 });
+            cam.shake = Math.max(cam.shake, 0.05);
+          }
+        }
         const wob = 1 + Math.sin(time * 0.07) * 0.15;
         seg(this.beamOuter, a0, a1, (chaosB ? 0.34 : 0.2) * wob); seg(this.beamInner, a0, a1, (chaosB ? 0.1 : 0.06) * wob);
         this.beamOuter.material.color.set(chaosB ? (Math.random() < 0.15 ? 0x6ffcff : 0xff2bd6) : 0x7fffe0);
@@ -885,6 +922,7 @@
       if (!showLab) return;
       lab.el.style.left = `${top.x}px`; lab.el.style.top = `${top.y}px`;
       setTxt(lab.n, state ? `${p.bot ? "🤖 " : ""}${String(p.name || "").toUpperCase()}${p.dead ? " ✖" : ""}` : "");
+      if (p.classId === "chaos" && state && Math.random() < 0.06) setTxt(lab.n, String(p.name || "").toUpperCase().replace(/./g, (ch) => (Math.random() < 0.4 ? "#%&@!?█▓▒"[Math.floor(Math.random() * 9)] : ch)));
       lab.n.style.color = TEAM_HEX[this.team % 4];
       lab.hpBox.style.display = state ? "" : "none";
       lab.hp.style.width = `${Math.max(0, p.health) / (p.maxHealth || 1) * 100}%`;
@@ -920,7 +958,7 @@
     }
     hide() {
       this.group.visible = false; this.shadow.visible = false; this.teamRing.visible = false;
-      for (const m of [this.chargeOrb, this.aimLine, this.beamOuter, this.beamInner, this.simpleRing, this.simpleDome, ...this.doors]) m.visible = false;
+      for (const m of [this.chargeOrb, this.aimLine, this.beamOuter, this.beamInner, this.simpleRing, this.simpleDome, this.halo, ...this.yy, ...this.doors]) m.visible = false;
       this.label.el.style.display = "none";
     }
   }
@@ -1235,7 +1273,11 @@
     abyss.visible = abyssGlow.visible = split;
     for (const pc of pieces) {
       pc.g.visible = split;
-      if (split) pc.g.position.set(pc.qx * off / Math.SQRT2 * U, 0, pc.qz * off / Math.SQRT2 * U);
+      if (split) {
+        const k = window.StickSim.TUNING.split.pieces[pc.qx + "," + pc.qz], f = off / window.StickSim.TUNING.split.off;
+        pc.g.position.set(pc.qx * off / Math.SQRT2 * U, k.up * f * U, pc.qz * off / Math.SQRT2 * U);
+        pc.g.rotation.set(-Math.atan(k.kz * f), 0, Math.atan(k.kx * f));
+      }
     }
     if (split && !paused && Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(0, ARENA_R); spawnP(Math.cos(a) * r, -2.5, Math.sin(a) * r, 0, rnd(1, 3), 0, 1, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, -1, 0.99); }
     // walls
@@ -1881,6 +1923,15 @@
       case "chaosLaserStart": spawnRing(x, y, z, 0xff2bd6, 0.9, 0.3); floatText("LASER CHAOSU!", x, y + 0.6, z, "word"); break;
       case "eyeLaser": spawnRing(x, y, z, 0x7fffe0, 0.6, 0.25); break;
       case "eyeBeam": break;
+      case "beamWarStart": cam.flash = 0.3; cam.flashColor = "#fff"; cam.shake = 0.3; spawnRing(x, y, z, 0xffffff, 1.6, 0.5); break;
+      case "beamWarEnd": cam.shake = 0.4; cam.flash = 0.25; cam.flashColor = e.winner >= 0 && state.players[e.winner]?.classId === "chaos" ? "#ff2bd6" : "#fff1c0"; burst(x, y, z, 60, 0xffffff, 6, 0.6); spawnRing(x, y, z, 0xffffff, 2, 0.5); break;
+      case "fight":
+        (state?.players || []).forEach((p) => {
+          const px = WX(p.x), pz = WZ(p.z || 0);
+          if (p.classId === "chaos") { burst(px, 1, pz, 60, 0xff2bd6, 6, 0.6, 0); burst(px, 1, pz, 40, 0x6ffcff, 5, 0.5, 0); spawnRing(px, 0, pz, 0xff2bd6, 3, 0.6, true); cam.shake = Math.max(cam.shake, 0.3); }
+          if (p.classId === "balance") { spawnRing(px, 0, pz, 0xe8c25a, 3, 0.8, true); spawnRing(px, 1.2, pz, 0x7fffe0, 1.6, 0.6); burst(px, 1, pz, 50, 0xfff1c0, 3, 1, -1); }
+        });
+        break;
       case "beamBlocked": spawnRing(x, y, z, 0x7fffe0, 0.6, 0.2); burst(x, y, z, 8, 0xb8b2a4, 3, 0.3); break;
       case "glitchShot": case "freezeShot": burst(x, y, z, 12, e.type === "freezeShot" ? 0x6ffcff : 0xff2bd6, 3, 0.25); break;
       case "chaosBolt": burst(x, y, z, e.big ? 14 : 5, 0xff2bd6, 2.5, 0.2); break;
@@ -1888,7 +1939,14 @@
       case "freeze": spawnRing(x, y, z, 0x6ffcff, 1.1, 0.4); floatText("ZAWIESZONY", x, y + 0.7, z, "word"); cam.shake = Math.max(cam.shake, 0.08); break;
       case "wallUp": spawnRing(x, 0, z, 0xff2bd6, 1.5, 0.4, true); burst(x, 1, z, 30, 0xff2bd6, 4, 0.4, 0); break;
       case "wallBlock": burst(x, y, z, 10, 0x6ffcff, 3, 0.25); break;
-      case "wallBreak": burst(x, y, z, 40, 0xff2bd6, 5, 0.5); cam.shake = Math.max(cam.shake, 0.15); break;
+      case "wallBreak": {
+        // the wall shatters into small pieces along its whole length
+        const ax = e.x1 !== undefined ? WX(e.x1) : x, az = e.z1 !== undefined ? WZ(e.z1) : z, bx = e.x2 !== undefined ? WX(e.x2) : x, bz = e.z2 !== undefined ? WZ(e.z2) : z, hh = (e.h || 235) * U;
+        for (let k = 0; k < 110; k += 1) { const t = Math.random(), yy = Math.random() * hh; spawnP(ax + (bx - ax) * t, yy, az + (bz - az) * t, rnd(-2.5, 2.5), rnd(0, 3), rnd(-2.5, 2.5), rnd(0.5, 1.1), [0xff2bd6, 0x6ffcff, 0x2a1438, 0xffffff][k % 4], 7, 0.97); }
+        burst(x, y, z, 30, 0xffffff, 6, 0.4); floatText("ROZBITA!", x, y + 0.5, z, "word");
+        cam.shake = Math.max(cam.shake, 0.2);
+        break;
+      }
       case "markSet": spawnRing(x, 0, z, 0xe8c25a, 1, 0.4, true); break;
       case "markTele": {
         const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz || 0));
@@ -2014,6 +2072,11 @@
       if (vi >= 0) victim = { x: WX(pos[vi].x), y: WY(pos[vi].y) + 0.7, z: WZ(pos[vi].z) };
     }
     updateGodFx(state, time, dt, paused);
+    {
+      const chaosDom = domain && domain.type === "active" && domOwners(domain).some((o) => players[o]?.classId === "chaos");
+      const lasing = players.some((p) => p.classId === "chaos" && p.laserTime > 0);
+      screenGlitch(state ? (chaosDom ? (lasing ? 1 : 0.45) : state.beamWar ? 0.3 : 0) : 0);
+    }
     for (const vis of domainVis.values()) {
       if (!vis.active) { vis.group.visible = false; vis.scale = 0; continue; }
       vis.group.visible = true;

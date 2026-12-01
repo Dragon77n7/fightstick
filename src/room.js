@@ -60,7 +60,7 @@
     // (it reverts as soon as that client leaves or someone without the code takes the slot)
     const unlockedBy = (id, god) => !!clients.get(id)?.unlocked?.has(god);
     function secretOk(sl) {
-      if (sl.kind === "human") return unlockedBy(sl.client, sl.classId);
+      if (sl.kind === "human") return unlockedBy(sl.client, sl.classId) || (!!sl.secretBy && sl.secretBy === host && unlockedBy(host, sl.classId));
       if (sl.kind === "bot") return !!sl.secretBy && unlockedBy(sl.secretBy, sl.classId);
       return false;
     }
@@ -95,6 +95,7 @@
       const sl = slots[s];
       if (!sl || (sl.kind === "human" && sl.client !== c.id)) return;
       if (c.slot >= 0 && c.slot !== s) { slots[c.slot].kind = "empty"; slots[c.slot].client = null; }
+      if (sl.client !== c.id) sl.secretBy = null; // a god given to someone does not pass to whoever takes the slot
       sl.kind = "human"; sl.client = c.id; c.slot = s;
       lobbyDirty = true;
     }
@@ -184,7 +185,7 @@
           const s = m.slot | 0;
           if (game || !canEdit(c, s)) return;
           const sl = slots[s];
-          if (CLASS_IDS.includes(m.classId) || (isSecret(m.classId) && c.unlocked?.has(m.classId) && ((sl.kind === "human" && sl.client === id) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
+          if (CLASS_IDS.includes(m.classId) || (isSecret(m.classId) && c.unlocked?.has(m.classId) && ((sl.kind === "human" && (sl.client === id || id === host)) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
           if (Number.isInteger(m.team) && m.team >= 0 && m.team < 4) sl.team = m.team;
           if (LEVELS.includes(m.level) && sl.kind === "bot") sl.level = m.level;
           lobbyDirty = true;

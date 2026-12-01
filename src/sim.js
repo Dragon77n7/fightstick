@@ -13,7 +13,7 @@
   const POPUP_KEYS = ["J", "K", "L", "U", "I", "O", "P", "Y", "B", "N", "T"];
 
   const T = {
-    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 330, balance: 345 },
+    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 345, balance: 345 },
     speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345, chaos: 440, balance: 420 },
     combo: { dmg: [6, 6, 10], cd: [0.26, 0.28, 0.5], window: 0.8, knock: [150, 150, 560], up: [-60, -60, -320], reach: 72, yutaReach: 98, radius: 54, yutaMul: 1.2 },
     heavy: { windup: 0.17, dmg: 13, reach: 82, radius: 64, cd: 1.6, launch: -760, knock: 260, slamSpeed: 1500, slamDmg: 12, slamR: 165, slamKnock: 520 },
@@ -101,10 +101,10 @@
     god: { fly: 430, glide: 0.28, maxFall: 260, hover: 230 },
     // God of Chaos: bugs the game — error windows, freezing lag, a laser he steers himself, walls; domain breaks the arena
     chaos: {
-      glitch: { n: 3, spread: 0.22, dmg: 7, speed: 1500, radius: 26, life: 1.0, cd: 6, home: 2.2, popup: 4 },
+      glitch: { n: 3, spread: 0.22, dmg: 8, speed: 1500, radius: 26, life: 1.0, cd: 6, home: 2.2, popup: 4 },
       popupClose: { easy: 1.7, normal: 1.05, hard: 0.6 },
-      freeze: { dmg: 5, speed: 1150, radius: 30, life: 1.1, cd: 10, home: 1.4, stun: 2.2, r: 170 },
-      laser: { time: 2.2, every: 0.1, dmg: 3.6, len: 1100, width: 44, cd: 8, turn: 2.6 },
+      freeze: { dmg: 5, speed: 1150, radius: 30, life: 1.1, cd: 8.5, home: 1.4, stun: 2.2, r: 170 },
+      laser: { time: 2.2, every: 0.1, dmg: 4.3, len: 1100, width: 44, cd: 8, turn: 2.6 },
       wall: { len: 340, h: 235, life: 6, cd: 10, dist: 120, thick: 26 },
       domain: { time: 7, every: 0.4, warn: 0.6, fire: 0.25, beamDmg: 12, beamW: 45, beamH: 320, aimed: 0.7,
         bolt: { dmg: 6, speed: 1500, radius: 22, home: 1.6, cd: 0.28 }, orb: { dmg: 14, speed: 1200, radius: 40, home: 1.2, cd: 1.1, knock: 520 } } },
@@ -113,10 +113,15 @@
       eyes: { ticks: 3, every: 0.08, dmg: 6.5, len: 950, width: 34, cd: 2.1 },
       mark: { near: 220, cd: 6, setCd: 0.6, domainCd: 0.6, iframes: 0.3 },
       golem: { hp: 115, speed: 270, range: 110, dmg: 9, every: 1.2, life: 14, n: 2, cd: 17, rock: { dmg: 8, speed: 1100, radius: 26, every: 1.6, range: 650, home: 1.2 } },
-      heal: { amount: 55, cd: 21 }, ward: 0.5, wardDmg: 0.78,
+      heal: { amount: 55, cd: 21 }, ward: 0.5, wardDmg: 0.76,
       domain: { time: 7, every: 0.4, regen: 7, orb: { dmg: 8, speed: 650, radius: 30, home: 1.4, life: 2.6 } } },
+    // when the chaos laser meets the balance eye lasers: a beam struggle — whoever clicks (LMB) faster pushes the meeting point;
+    // the loser is hit by both beams' power and cannot move for a moment. Moving does not break the struggle.
+    beamWar: { push: 0.08, time: 6, dmg: 30, stun: 1.6, align: 0.93, range: 1050, clicks: { easy: 5, normal: 7, hard: 9 } },
     // the chaos domain breaks the arena into 4 pieces (gap = off·√2 ≈ 85 px, a normal jump clears it); balance puts them back
-    split: { off: 60, speed: 80, fallDmg: 14, fallDepth: 300 },
+    split: { off: 60, speed: 80, fallDmg: 14, fallDepth: 300,
+      // per piece (by quadrant): lift in px and slope (px of height per px along x / z, ≈2–3.5°)
+      pieces: { "1,1": { up: 40, kx: 0.06, kz: -0.03 }, "-1,1": { up: -20, kx: 0.04, kz: 0.05 }, "-1,-1": { up: 25, kx: -0.05, kz: 0.03 }, "1,-1": { up: 5, kx: -0.03, kz: -0.06 } } },
     // domains: any number of casters. Allies casting together fuse their domains; 3+ sides = big clash with an unstable space
     domain: { windup: 1.0, settle: 0.35, cd: 45, startCd: 12, clash: 5, clashWinScale: 0.6, perSide: 1.5, join: 1.5, fusion: 0.75, dominate: 1.3,
       chaosEvery: 1, chaosDmg: 3,
@@ -154,7 +159,7 @@
     const N = roster.length;
     const G = { players: [], projectiles: [], rikas: [], domain: null, phase: "countdown", round: 1, roundTimer: 3, roundClock: 0, winner: null, matchWinner: null,
       teamScore: [0, 0, 0, 0], teams: [], arena: { cx: CX, cz: CZ, radius: RADIUS }, roundTime: T.roundTime, roundsToWin: opts.roundsToWin || T.roundsToWin,
-      walls: [], hazards: [], split: { off: 0, target: 0 } };
+      walls: [], hazards: [], split: { off: 0, target: 0 }, beamWar: null };
     const stats = { dmg: roster.map(() => ({})), domains: roster.map(() => 0), jackpots: roster.map(() => 0), blackFlashes: roster.map(() => 0), clashes: 0,
       rctOk: roster.map(() => 0), rctFail: roster.map(() => 0), roundTimes: [], awakenings: roster.map(() => 0), kos: roster.map(() => 0) };
     let events = [];
@@ -1226,7 +1231,7 @@
     // ---------- round flow ----------
     function startRound() {
       for (let i = 0; i < N; i += 1) resetPlayer(i);
-      G.projectiles = []; G.rikas = []; G.domain = null; G.walls = []; G.hazards = []; G.split = { off: 0, target: 0 };
+      G.projectiles = []; G.rikas = []; G.domain = null; G.walls = []; G.hazards = []; G.split = { off: 0, target: 0 }; G.beamWar = null;
       G.phase = "countdown"; G.roundTimer = 3; G.winner = null; G.roundClock = 0;
       emit({ type: "round", round: G.round });
     }
@@ -1245,7 +1250,7 @@
         emit({ type: "roundWin", team });
         if (G.teamScore[team] >= G.roundsToWin) { G.matchWinner = team; emit({ type: "matchWin", team }); }
       } else emit({ type: "roundDraw" });
-      G.domain = null; G.projectiles = []; G.rikas = []; G.walls = []; G.hazards = [];
+      G.domain = null; G.projectiles = []; G.rikas = []; G.walls = []; G.hazards = []; G.beamWar = null;
       for (const p of P) {
         p.grabbedBy = null; p.rct = null; p.loveStage = null; p.fireCharge = 0; p.purpleCharge = 0; p.cleaveTime = 0; p.heavyTime = 0;
         p.stunTime = 0; p.simpleTime = 0; p.rushTime = 0; p.dashTime = 0; p.copyTime = 0; p.staggerTime = 0; p.slamming = false;
@@ -1287,6 +1292,12 @@
       if (!alive(p)) return;
       if (p.loveStage !== "beam" && p.blinkTime <= 0.2) setAim(p, inp);
       p.target = targetOf(i);
+      const W = G.beamWar;
+      if (W && (W.c === i || W.b === i)) {
+        if (pressed(i, "punch")) { used(i, "punch"); W.pos += (W.c === i ? 1 : -1) * T.beamWar.push; W.clicks[W.c === i ? 0 : 1] += 1; }
+        for (const k of ["slash", "fire", "purple", "extra", "heavy", "dash"]) used(i, k);
+        return;
+      }
       if (pressed(i, "simple") && trySimple(i)) used(i, "simple");
       if (pressed(i, "domain") && tryDomain(i)) used(i, "domain");
       if (G.domain && G.domain.type === "casting") return;
@@ -1324,6 +1335,12 @@
       const qx = x >= CX ? 1 : -1, qz = z >= CZ ? 1 : -1;
       return { qx, qz, ox: CX + qx * off, oz: CZ + qz * off };
     }
+    // floor height of the broken arena under (x, z): the piece is lifted and tilted in proportion to how far it has drifted
+    function floorY(x, z) {
+      if (G.split.off < 1) return GROUND;
+      const pc = pieceOf(x, z), k = T.split.pieces[pc.qx + "," + pc.qz], s = G.split.off / T.split.off;
+      return GROUND - s * (k.up + k.kx * (x - pc.ox) + k.kz * (z - pc.oz));
+    }
     function onFloor(x, z) {
       if (G.split.off < 1) return true;
       const pc = pieceOf(x, z), lx = x - pc.ox, lz = z - pc.oz;
@@ -1350,14 +1367,14 @@
       if (lz * pc.qz < m) lz = pc.qz * m;
       const l = Math.hypot(lx, lz);
       if (l > RADIUS - 40) { lx *= (RADIUS - 40) / l; lz *= (RADIUS - 40) / l; }
-      p.x = pc.ox + lx; p.z = pc.oz + lz; p.y = GROUND - 260; p.vx = p.vz = 0; p.vy = 0;
+      p.x = pc.ox + lx; p.z = pc.oz + lz; p.y = floorY(p.x, p.z) - 260; p.vx = p.vz = 0; p.vy = 0;
       emit(ev("voidFall", p.index, p.x, p.y - 60, p.z));
       hurt(p.index, T.split.fallDmg, -1, { unblockable: true, src: "void", stagger: 0.4 });
     }
     function wallPush(p, a) {
-      a.wallHit = 0;
+      if (a) a.wallHit = 0;
       for (const w of G.walls) {
-        if (w.team === p.team || GROUND - p.y > w.h) continue;
+        if (GROUND - p.y > w.h) continue;
         const vx = w.x2 - w.x1, vz = w.z2 - w.z1, L2 = vx * vx + vz * vz || 1;
         const k = clamp(((p.x - w.x1) * vx + (p.z - w.z1) * vz) / L2, 0, 1);
         const cx = w.x1 + vx * k, cz = w.z1 + vz * k, dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), min = T.chaos.wall.thick / 2 + 24;
@@ -1366,9 +1383,23 @@
         if (d > 0.01) { nx = dx / d; nz = dz / d; } else { const l = Math.sqrt(L2); nx = -vz / l; nz = vx / l; }
         p.x = cx + nx * min; p.z = cz + nz * min;
         const into = p.vx * nx + p.vz * nz;
-        if (into < 0) { p.vx -= into * nx; p.vz -= into * nz; }
-        a.wallHit = 1;
+        if (into < 0 && p.vx !== undefined) { p.vx -= into * nx; p.vz -= into * nz; }
+        if (a) a.wallHit = 1;
       }
+    }
+    // a laser (start -> end, 3D) crossing a wall below its top shatters it into debris
+    function laserBreaksWalls(sx, sy, sz, ex, ey, ez, by) {
+      if (!G.walls.length) return;
+      for (const w of G.walls) {
+        const rx = ex - sx, rz = ez - sz, qx = w.x2 - w.x1, qz = w.z2 - w.z1, den = rx * qz - rz * qx;
+        if (Math.abs(den) < 1e-6) continue;
+        const t = ((w.x1 - sx) * qz - (w.z1 - sz) * qx) / den, u = ((w.x1 - sx) * rz - (w.z1 - sz) * rx) / den;
+        if (t < 0 || t > 1 || u < -0.05 || u > 1.05) continue;
+        if (GROUND - (sy + (ey - sy) * t) > w.h + 10) continue;
+        w.life = 0;
+        emit(ev("wallBreak", by, sx + rx * t, sy + (ey - sy) * t, sz + rz * t, { x1: w.x1, z1: w.z1, x2: w.x2, z2: w.z2, h: w.h }));
+      }
+      G.walls = G.walls.filter((w) => w.life > 0);
     }
     function integrate(p, a, dt, gravity) {
       if (gravity) p.vy += GRAVITY * dt;
@@ -1385,15 +1416,16 @@
       }
       if (p.y < CEIL) { p.y = CEIL; p.vy = Math.max(0, p.vy); }
       // over a gap between the pieces there is no floor: fall through
-      if (split && (p.y > GROUND + 20 || (p.y >= GROUND - 2 && !onFloor(p.x, p.z)))) {
+      const fy = split ? floorY(p.x, p.z) : GROUND;
+      if (split && (!onFloor(p.x, p.z) || p.y > fy + 20)) {
         p.onGround = false;
-        if (a.slam) { a.slam = false; p.slamming = false; }
+        if (a.slam && p.y >= GROUND) { a.slam = false; p.slamming = false; }
         if (p.y > GROUND + T.split.fallDepth) fellIntoVoid(p);
         return;
       }
-      if (p.y >= GROUND) {
-        if (!p.onGround && p.vy > 350) emit(ev("land", p.index, p.x, GROUND, p.z));
-        p.y = GROUND; p.vy = 0; p.onGround = true; a.airJumps = 1;
+      if (p.y >= fy) {
+        if (!p.onGround && p.vy > 350) emit(ev("land", p.index, p.x, fy, p.z));
+        p.y = fy; p.vy = 0; p.onGround = true; a.airJumps = 1;
         if (a.slam) slamLand(p.index);
       } else p.onGround = false;
     }
@@ -1436,7 +1468,8 @@
       // beams: the chaos god's laser (he steers it himself — it turns toward his aim at a limited speed) and the balance god's eye lasers
       if (p.laserTime > 0 && isDisabled(i)) p.laserTime = 0;
       if (p.eyesTime > 0 && isDisabled(i)) p.eyesTime = 0;
-      if (p.laserTime > 0) {
+      const inWar = G.beamWar && (G.beamWar.c === i || G.beamWar.b === i);
+      if (p.laserTime > 0 && !inWar) {
         const C = T.chaos.laser;
         const [bx, by, bz] = [p.beamX, p.beamY, p.beamZ], [ax, ay, az] = [p.aimX, p.aimY, p.aimZ];
         const ang = Math.acos(clamp(bx * ax + by * ay + bz * az, -1, 1)), maxA = C.turn * dt;
@@ -1444,7 +1477,7 @@
         a.laserT = (a.laserT || 0) - dt;
         if (a.laserT <= 0) { a.laserT += C.every; if (!beamHit(i, C.len, C.width, C.dmg, "laser", 0.1)) return; }
       }
-      if (p.eyesTime > 0 && a.eyesN > 0) {
+      if (p.eyesTime > 0 && a.eyesN > 0 && !inWar) {
         const C = T.balance.eyes;
         a.eyesT = (a.eyesT || 0) - dt;
         if (a.eyesT <= 0) { a.eyesT += C.every; a.eyesN -= 1; [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ]; if (!beamHit(i, C.len, C.width, C.dmg, "eyes", 0.15)) return; }
@@ -1626,6 +1659,7 @@
       }
       const ex = sx + p.beamX * len, ey = sy + p.beamY * len, ez = sz + p.beamZ * len;
       if (shield) { hurtRika(shield, dmg * 0.5, i); emit(ev("beamBlocked", i, ex, ey, ez)); }
+      laserBreaksWalls(sx, sy, sz, ex, ey, ez, i);
       emit(ev(technique === "eyes" ? "eyeBeam" : "chaosLaser", i, sx, sy, sz, { tx: ex, ty: ey, tz: ez }));
       for (const j of enemies(i)) {
         const t = P[j];
@@ -1659,6 +1693,7 @@
         const sx = p.x + p.loveAimX * 55, sy = p.y - 58 + p.loveAimY * 55, sz = p.z + p.loveAimZ * 55;
         const L = T.love.length, ex = sx + p.loveAimX * L, ey = sy + p.loveAimY * L, ez = sz + p.loveAimZ * L;
         aux[i].beamTicks += 1;
+        laserBreaksWalls(sx, sy, sz, ex, ey, ez, i);
         for (const j of enemies(i)) {
           const t = P[j];
           const d = Math.min(segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 100, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 60, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 20, t.z));
@@ -1691,6 +1726,7 @@
         } else { tx = ow.x - ow.aimX * 70; ty = isRika ? ow.y - 70 : GROUND - 30; tz = ow.z - ow.aimZ * 70; }
         const dx = tx - r.x, dy = ty - r.y, dz = tz - r.z, d = Math.hypot(dx, dy, dz);
         if (d > 1) { const m = Math.min(d, sp * dt); r.x += dx / d * m; r.y += dy / d * m; r.z += dz / d * m; }
+        if (G.walls.length) { const box = { x: r.x, y: r.y + 30, z: r.z }; wallPush(box, null); r.x = box.x; r.z = box.z; }
         r.attackCooldown = Math.max(0, r.attackCooldown - dt);
         // stone golems throw rocks at enemies they cannot reach (flying gods, jumpers)
         if (r.kind === "golem" && oi >= 0) {
@@ -1770,11 +1806,8 @@
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
         if (Math.hypot(pr.x - CX, pr.z - CZ) > RADIUS + 400 || pr.y < -150) { remove(); continue; }
         // the chaos god's walls stop enemy projectiles (Hollow Purple / Meteor smash the wall instead)
-        const wall = G.walls.find((w) => w.team !== pr.team && GROUND - pr.y < w.h + pr.radius && segDist(w.x1, 0, w.z1, w.x2, 0, w.z2, pr.x, 0, pr.z) < T.chaos.wall.thick / 2 + pr.radius);
-        if (wall) {
-          if (pr.type === "purple" || pr.type === "meteor") { wall.life = 0; emit(ev("wallBreak", wall.owner, pr.x, pr.y, pr.z)); }
-          else { emit(ev("wallBlock", wall.owner, pr.x, pr.y, pr.z)); remove(); continue; }
-        }
+        const wall = pr.type !== "blue" && G.walls.find((w) => GROUND - pr.y < w.h + pr.radius && segDist(w.x1, 0, w.z1, w.x2, 0, w.z2, pr.x, 0, pr.z) < T.chaos.wall.thick / 2 + pr.radius);
+        if (wall) { emit(ev("wallBlock", wall.owner, pr.x, pr.y, pr.z)); remove(); continue; }
         if (pr.y > GROUND - 4) {
           if (pr.type === "fire" || pr.type === "meteor") {
             const sr = pr.splashR || T.fire.splashR;
@@ -2045,11 +2078,52 @@
       G.domain = nd;
       emit({ type: "clashStart", player: nd.owner, challenger: nd.challenger, sides: sides.length, n: d.casts.length });
     }
+    const faces = (i, j) => {
+      const p = P[i], q = P[j], [dx, dy, dz] = norm3(q.x - p.x, q.y - p.y, q.z - p.z);
+      return Math.hypot(q.x - p.x, q.z - p.z) < T.beamWar.range && p.beamX * dx + p.beamY * dy + p.beamZ * dz > T.beamWar.align;
+    };
+    function beamWarStep(dt) {
+      const C = T.beamWar;
+      let W = G.beamWar;
+      if (!W) {
+        for (let c = 0; c < N; c += 1) {
+          const pc = P[c];
+          if (pc.classId !== "chaos" || pc.laserTime <= 0 || isDisabled(c)) continue;
+          for (let b = 0; b < N; b += 1) {
+            const pb = P[b];
+            if (pb.classId !== "balance" || pb.team === pc.team || pb.eyesTime <= 0 || isDisabled(b)) continue;
+            if (!faces(c, b) || !faces(b, c)) continue;
+            W = G.beamWar = { c, b, pos: 0.5, t: 0, clicks: [0, 0] };
+            emit(ev("beamWarStart", c, (pc.x + pb.x) / 2, (pc.y + pb.y) / 2 - 118, (pc.z + pb.z) / 2, { target: b }));
+            break;
+          }
+          if (W) break;
+        }
+        if (!W) return;
+      }
+      const pc = P[W.c], pb = P[W.b];
+      if (!alive(pc) || !alive(pb)) { G.beamWar = null; return; }
+      W.t += dt;
+      // the beams stay locked on each other (both gods may still move)
+      const [dx, dy, dz] = norm3(pb.x - pc.x, pb.y - pc.y, pb.z - pc.z);
+      [pc.beamX, pc.beamY, pc.beamZ] = [dx, dy, dz]; [pb.beamX, pb.beamY, pb.beamZ] = [-dx, -dy, -dz];
+      pc.laserTime = Math.max(pc.laserTime, 0.2); pb.eyesTime = Math.max(pb.eyesTime, 0.2);
+      if (W.pos > 0.02 && W.pos < 0.98 && W.t < C.time) return;
+      G.beamWar = null;
+      pc.laserTime = 0; pb.eyesTime = 0; aux[W.b].eyesN = 0;
+      if (Math.abs(W.pos - 0.5) < 0.001) { emit(ev("beamWarEnd", W.c, pc.x, pc.y - 118, pc.z, { winner: -1, loser: -1 })); return; }
+      const win = W.pos > 0.5 ? W.c : W.b, lose = win === W.c ? W.b : W.c, t = P[lose];
+      emit(ev("beamWarEnd", win, t.x, t.y - 60, t.z, { winner: win, loser: lose }));
+      hurt(lose, C.dmg, win, { technique: win === W.c ? "laser" : "eyes", unblockable: true, x: t.x, y: t.y - 60, z: t.z });
+      if (G.phase !== "fighting" || !alive(t)) return;
+      t.stunTime = Math.max(t.stunTime, C.stun); t.stunX = t.x; t.stunY = t.y; t.stunZ = t.z; t.vx = t.vy = t.vz = 0;
+      t.laserTime = 0; t.eyesTime = 0;
+    }
     // walls fade, stray chaos lasers warn then fire, the arena pieces drift
     function worldStep(dt) {
       if (G.walls.length) { for (const w of G.walls) w.life -= dt; G.walls = G.walls.filter((w) => w.life > 0 && alive(P[w.owner])); }
       for (const h of [...G.hazards]) {
-        if (h.warn > 0) { h.warn -= dt; if (h.warn <= 0) emit({ type: "hazardFire", x: (h.x1 + h.x2) / 2, z: (h.z1 + h.z2) / 2, player: h.owner }); continue; }
+        if (h.warn > 0) { h.warn -= dt; if (h.warn <= 0) { emit({ type: "hazardFire", x: (h.x1 + h.x2) / 2, z: (h.z1 + h.z2) / 2, player: h.owner }); laserBreaksWalls(h.x1, GROUND - 60, h.z1, h.x2, GROUND - 60, h.z2, h.owner); } continue; }
         const C = T.chaos.domain;
         for (let j = 0; j < N; j += 1) {
           const t = P[j];
@@ -2063,6 +2137,7 @@
         if (h.fire <= 0) G.hazards = G.hazards.filter((x) => x !== h);
       }
       splitStep(dt);
+      beamWarStep(dt);
     }
     function fightStep(dt) {
       if (G.domain && G.domain.type === "casting") { castingStep(dt); return; }
@@ -2127,6 +2202,11 @@
       };
       applyMove();
       inp.punch = b.holdPunch;
+      const W = G.beamWar;
+      if (W && (W.c === i || W.b === i)) {
+        b.warT = (b.warT ?? 0) - dt;
+        if (b.warT <= 0) { a.latch.punch = T.buffer; b.warT = (0.7 + rand() * 0.6) / T.beamWar.clicks[levels[i]]; }
+      }
       // the chaos god's error window: a bot needs a moment to find the X
       if (p.popupTime > 0) {
         if (b.popupT == null) b.popupT = T.chaos.popupClose[levels[i]] * (0.75 + rand() * 0.5);
@@ -2210,6 +2290,7 @@
       const blue = G.projectiles.find((pr) => pr.team !== p.team && pr.type === "blue" && Math.hypot(pr.x - p.x, pr.y - (p.y - 60), pr.z - p.z) < T.blue.pullR);
       const threat = G.projectiles.find((pr) => threatOf(pr, p));
       const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam" || (P[j].laserTime > 0 && beamOn(j, p)));
+      if (p.classId === "balance" && p.slashCooldown <= 0 && p.popupTime <= 0 && foes.some((j) => P[j].classId === "chaos" && P[j].laserTime > 0 && beamOn(j, p)) && rand() < L.counter) { press("slash"); return; }
       if (p.classId === "balance" && foes.some((j) => P[j].laserTime > 0 && beamOn(j, p)) && p.fireCooldown <= 0 && p.markOn && Math.hypot(p.x - p.markX, p.z - p.markZ) > T.balance.mark.near && rand() < L.dodge) { press("fire"); return; }
       const door = foes.some((j) => { const dp = aux[j].doorPending; return (dp && Math.hypot(dp.x - p.x, dp.z - p.z) < T.door.hitR + 40) || aux[j].areas.some((ar) => ar.r && Math.hypot(ar.x - p.x, ar.z - p.z) < ar.r + 40); });
       const heavyIncoming = foes.some((j) => P[j].heavyTime > 0 && horiz(p, P[j]) < 130);
@@ -2327,7 +2408,7 @@
         case "chaos": {
           const near = enemies(i).filter((j) => horiz(p, P[j]) < 260).length;
           const shot = G.projectiles.some((pr) => threatOf(pr, p));
-          if (p.extraCooldown <= 0 && (shot || near >= 2 || (dist < 170 && rand() < 0.4))) press("extra");
+          if (p.extraCooldown <= 0 && shot) press("extra");
           else if (p.fireCooldown <= 0 && dist < 750 && o.stunTime <= 0) press("fire");
           else if (p.slashCooldown <= 0 && dist < 900 && o.popupTime <= 0) press("slash");
           else if (p.purpleCooldown <= 0 && dist < 900 && p.laserTime <= 0) press("purple");

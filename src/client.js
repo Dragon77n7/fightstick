@@ -93,6 +93,8 @@
       awaken: () => { tone(110, 440, 0.9, "sawtooth", 0.15); tone(220, 880, 0.9, "sine", 0.15); noise(0.8, 0.25, 2000, 0.5); },
       fight: () => { tone(330, 660, 0.25, "square", 0.1); tone(440, 880, 0.35, "square", 0.08, 0.12); },
       glitch: () => { for (let k = 0; k < 5; k += 1) tone(200 + Math.random() * 1600, 100 + Math.random() * 900, 0.04, "square", 0.06, k * 0.035); },
+      chime: () => { tone(880, 880, 0.9, "sine", 0.08); tone(1320, 1320, 0.9, "sine", 0.05, 0.12); tone(660, 660, 1.2, "sine", 0.05, 0.25); },
+      warp: () => { tone(60, 900, 0.5, "sawtooth", 0.08); for (let k = 0; k < 8; k += 1) tone(100 + Math.random() * 2000, 80, 0.05, "square", 0.05, k * 0.05); },
       error: () => { tone(880, 880, 0.09, "square", 0.08); tone(660, 660, 0.12, "square", 0.08, 0.1); },
     };
     return {
@@ -280,7 +282,7 @@
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => !GOD_NAME[c] || (unlocked.has(c) && (own || (s.kind === "bot" && host))) || s.classId === c).map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => !GOD_NAME[c] || (unlocked.has(c) && (own || host)) || s.classId === c).map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];
@@ -575,8 +577,12 @@
     if (e.target.closest(".gp-x")) { Sound.play("ui"); sendClosePopup(); }
     else if (e.target.closest(".gp-fake")) { Sound.play("error"); popEl.style.transform = `translate(${Math.round((Math.random() - 0.5) * 60)}px, ${Math.round((Math.random() - 0.5) * 60)}px)`; }
   });
+  const bwEl = document.createElement("div");
+  bwEl.id = "beamwar"; bwEl.className = "hidden";
+  bwEl.innerHTML = `<div class="bw-t">STARCIE LASERÓW — KLIKAJ LPM JAK NAJSZYBCIEJ!</div><div class="bw-bar"><i class="bw-c"></i><i class="bw-b"></i><b class="bw-m"></b></div>`;
+  document.body.appendChild(bwEl);
   function setMatchUi(on) {
-    if (!on) closePopupUi();
+    if (!on) { closePopupUi(); bwEl.classList.add("hidden"); }
     $("#hud").classList.toggle("hidden", !on);
     $("#touch").classList.toggle("hidden", !(on && touch && me >= 0));
     if (!on) { $("#rctbox").classList.add("hidden"); $("#spec").classList.add("hidden"); releaseMouse(); }
@@ -621,6 +627,14 @@
     // fighter cards
     $("#cards").innerHTML = s.players.map((p, i) => `<div class="card ${p.dead ? "dead" : ""} ${i === me ? "me" : ""}" style="--c:${TEAM_HEX[p.team]}"><div class="card-n">${p.bot ? "🤖" : "🎮"} ${esc(p.name)} <small>${CLASS_NAME[p.classId]}</small></div><div class="bar"><i style="width:${Math.max(0, p.health / p.maxHealth * 100)}%"></i></div><div class="bar awak"><i style="width:${p.awakTime > 0 ? p.awakTime / T.awak.time * 100 : p.awak}%"></i></div></div>`).join("");
     const mp = s.players[me];
+    const W = s.beamWar;
+    bwEl.classList.toggle("hidden", !W);
+    if (W) {
+      const mine = W.c === me || W.b === me;
+      bwEl.querySelector(".bw-t").textContent = mine ? "STARCIE LASERÓW — KLIKAJ LPM JAK NAJSZYBCIEJ!" : "STARCIE LASERÓW";
+      bwEl.querySelector(".bw-c").style.width = (W.pos * 100) + "%";
+      bwEl.querySelector(".bw-m").style.left = (W.pos * 100) + "%";
+    }
     // keep the error window in sync with the server (it also closes itself after a few seconds)
     if (mp && mp.popupTime > 0 && !mp.dead && (!popupOpen || popupSeed !== mp.popupSeed)) openPopup(mp);
     else if (popupOpen && (!mp || mp.popupTime <= 0 || mp.dead)) closePopupUi();
@@ -681,7 +695,22 @@
     const mine = e.player === me && me >= 0;
     switch (e.type) {
       case "round": announce(`RUNDA ${e.round}`, "big"); Sound.play("tick"); break;
-      case "fight": announce("WALKA!", "big fight", 900); Sound.play("fight"); break;
+      case "fight": {
+        announce("WALKA!", "big fight", 900); Sound.play("fight");
+        // the gods announce themselves
+        s.players.forEach((p, i) => {
+          if (!GOD_NAME[p.classId]) return;
+          const L = window.StickLore?.of(p.classId);
+          setTimeout(() => { Sound.play(p.classId === "chaos" ? "warp" : "chime"); killFeed(`${p.classId === "chaos" ? "⚠" : "☯"} ${pname(s, i)}: <i>„${esc(L?.start || "")}”</i>`); }, 500 + i * 300);
+        });
+        break;
+      }
+      case "beamWarStart": Sound.play("charge"); announce(e.player === me || e.target === me ? "STARCIE LASERÓW — KLIKAJ LPM!" : "STARCIE LASERÓW!", "big", 1600); break;
+      case "beamWarEnd":
+        Sound.play("boom");
+        if (e.winner < 0) announce("REMIS — LASERY ZGASŁY", "", 1200);
+        else { announce(e.winner === me ? "PRZEPCHNĄŁEŚ LASER!" : e.loser === me ? "PRZEGRAŁEŚ STARCIE — NIE MOŻESZ SIĘ RUSZAĆ" : `${s.players[e.winner]?.name || ""} WYGRYWA STARCIE LASERÓW`, e.loser === me ? "red" : "gold", 1500); }
+        break;
       case "punch": if (mine || e.player === focus) Sound.play("punch"); break;
       case "hit":
         if (e.player === me || e.target === me || me < 0) Sound.play("hit", e.dmg >= 14);
@@ -730,6 +759,7 @@
         }
         break;
       case "roundWin": {
+        s.players.forEach((p, i) => { if (GOD_NAME[p.classId] && p.team === e.team && !p.dead) killFeed(`${p.classId === "chaos" ? "⚠" : "☯"} ${pname(s, i)}: <i>„${esc(window.StickLore?.of(p.classId)?.win || "")}”</i>`); });
         const ps = s.players.filter((p) => p.team === e.team);
         announce(ps.length === 1 ? `${ps[0].name} WYGRYWA RUNDĘ` : `${TEAM_NAME[e.team].toUpperCase()} WYGRYWAJĄ RUNDĘ`, "big", 2200);
         break;
@@ -748,9 +778,10 @@
       case "popupClosed": if (e.player === me) closePopupUi(); break;
       case "popupBlock": if (mine) { Sound.play("error"); toast("BŁĄD: zamknij okienko (✕ albo klawisz z okienka), żeby użyć technik!", 1600); } break;
       case "freeze": Sound.play("glitch"); if (e.target === me) announce("ZAWIESZENIE…", "red", 1200); break;
-      case "chaosLaserStart": case "eyeLaser": case "golemSummon": case "markSet": Sound.play("magic"); break;
-      case "wallUp": Sound.play("heavy"); break;
-      case "markTele": Sound.play("whoosh"); break;
+      case "chaosLaserStart": Sound.play("glitch"); Sound.play("magic"); break;
+      case "eyeLaser": case "golemSummon": case "markSet": Sound.play("chime"); break;
+      case "wallUp": Sound.play("heavy"); Sound.play("glitch"); break;
+      case "markTele": Sound.play("whoosh"); Sound.play("chime"); break;
       case "arenaBreak": Sound.play("boom"); announce("ARENA SIĘ ROZPADA!", "red", 1600); break;
       case "arenaMend": case "arenaMended": if (e.type === "arenaMend") { Sound.play("heal"); announce("RÓWNOWAGA PRZYWRÓCONA", "green", 1600); } break;
       case "voidFall": if (mine) toast("Spadłeś w szczelinę! Skacz nad przerwami między kawałkami areny.", 2200); break;

@@ -135,6 +135,13 @@
   #rct-needle { position:absolute; top:-2px; bottom:-2px; width:4px; margin-left:-2px; background:#fff; box-shadow:0 0 8px #fff; }
   #glitch-pop { position:fixed; z-index:60; width:min(340px, 86vw); background:#d8d8e0; color:#101018; border:2px solid #fff; box-shadow:0 0 0 1px #000, 6px 6px 0 #0008, 0 0 30px #ff1a5a88; font-family:Tahoma, Verdana, system-ui, sans-serif; animation:gp-in .12s steps(3); user-select:none; }
   #glitch-pop.hidden { display:none; }
+  #beamwar { position:fixed; left:50%; top:22%; transform:translateX(-50%); width:min(520px, 90vw); z-index:40; pointer-events:none; text-align:center; }
+  #beamwar.hidden { display:none; }
+  #beamwar .bw-t { font-weight:900; font-size:18px; color:#fff; text-shadow:0 0 12px #ff2bd6, 0 0 12px #e8c25a; margin-bottom:6px; animation:bw-p .3s infinite alternate; }
+  #beamwar .bw-bar { position:relative; height:16px; border-radius:8px; background:#e8c25a; box-shadow:0 0 18px #e8c25a88; overflow:visible; }
+  #beamwar .bw-c { position:absolute; left:0; top:0; bottom:0; border-radius:8px 0 0 8px; background:linear-gradient(90deg,#7a0a8a,#ff2bd6); transition:width .08s; }
+  #beamwar .bw-m { position:absolute; top:-6px; width:28px; height:28px; margin-left:-14px; border-radius:50%; background:#fff; box-shadow:0 0 20px #fff, 0 0 40px #ff2bd6; transition:left .08s; }
+  @keyframes bw-p { to { transform:scale(1.05); } }
   #glitch-pop .gp-bar { display:flex; align-items:center; justify-content:space-between; background:linear-gradient(90deg,#8a0a2a,#e0204a); color:#fff; font-weight:700; font-size:13px; padding:3px 4px 3px 8px; }
   #glitch-pop .gp-x { width:26px; height:22px; border:1px solid #fff; background:#c0c0c8; color:#000; font-weight:900; cursor:pointer; padding:0; }
   #glitch-pop .gp-x:hover { background:#ff4a5a; color:#fff; }
