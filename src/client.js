@@ -7,7 +7,7 @@
   const canvas = $("#arena");
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_NAME = ["Turkusowi", "Różowi", "Złoci", "Zieloni"];
-  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA", chaos: "BÓG KLĄTW" };
+  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA", chaos: "BÓG CHAOSU", balance: "BÓG RÓWNOWAGI" };
   const CLASS_DESC = {
     duelist: "Cięcia na dystans, ognista strzała, chwyt Cleave",
     gojo: "Blue przyciąga, Red odpycha, Purple niszczy, teleport",
@@ -21,7 +21,8 @@
     nanami: "7:3: znacz i trafiaj krytykiem, zawalenie, kontra, nadgodziny po 20 s",
     choso: "Krew: przebijający strumień (kosztuje HP), dyski, Supernowa, Czerwona Łuska",
     higuruma: "Sędzia: młotek, Judgeman, Sprzeciw!; domena wydaje wyrok (konfiskata / miecz)",
-    chaos: "UKRYTY BÓG KLĄTW: boska prędkość, Shunkan Idō, lot, oczy zagłady, armia umarłych",
+    chaos: "UKRYTY BÓG CHAOSU: psuje grę — okienka błędów, zawieszenie, sterowany laser, ściany, lot; domena rozbija arenę",
+    balance: "UKRYTY BÓG RÓWNOWAGI: lasery z oczu, znacznik i teleport, kamienne golemy, leczenie, lot; domena scala arenę",
   };
   const KIT = {
     duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Pajęcza sieć", F: "Malevolent Shrine" },
@@ -36,7 +37,8 @@
     nanami: { E: "Ratio 7:3", Q: "Collapse", R: "Overtime", X: "Kontra", F: "Overtime: Collapse" },
     choso: { E: "Piercing Blood", Q: "Slicing Exorcism", R: "Supernova", X: "Flowing Red Scale", F: "Krwawa Rzeka" },
     higuruma: { E: "Młot sędziego", Q: "Rzut młotem", R: "Judgeman", X: "Sprzeciw!", F: "Deadly Sentencing" },
-    chaos: { E: "Boska Prędkość", Q: "Shunkan Idō", R: "Oczy Zagłady", X: "Armia Umarłych", F: "Apokalipsa" },
+    chaos: { E: "Błąd krytyczny", Q: "Zawieszenie", R: "Laser chaosu", X: "Ściana", F: "Rozpad Świata" },
+    balance: { E: "Oczy Równowagi", Q: "Znacznik / Powrót", R: "Kamienne golemy", X: "Uleczenie", F: "Przywrócenie Równowagi" },
   };
   const LEVEL_NAME = { easy: "Łatwy", normal: "Średni", hard: "Trudny" };
   const touch = matchMedia("(any-pointer: coarse)").matches;
@@ -90,6 +92,8 @@
       ui: () => tone(660, 880, 0.06, "triangle", 0.08),
       awaken: () => { tone(110, 440, 0.9, "sawtooth", 0.15); tone(220, 880, 0.9, "sine", 0.15); noise(0.8, 0.25, 2000, 0.5); },
       fight: () => { tone(330, 660, 0.25, "square", 0.1); tone(440, 880, 0.35, "square", 0.08, 0.12); },
+      glitch: () => { for (let k = 0; k < 5; k += 1) tone(200 + Math.random() * 1600, 100 + Math.random() * 900, 0.04, "square", 0.06, k * 0.035); },
+      error: () => { tone(880, 880, 0.09, "square", 0.08); tone(660, 660, 0.12, "square", 0.08, 0.1); },
     };
     return {
       play(name, arg) { if (ensure() && S[name]) { if (ac.state === "suspended") ac.resume(); S[name](arg); } },
@@ -103,9 +107,14 @@
 
   // ---------- small UI helpers ----------
   const screens = ["menu", "online", "room", "howto", "settings"];
-  let secretOn = false, pendingCode = null;
+  // the hidden gods: every code unlocks one god; codes that worked are kept in localStorage
+  const GOD_NAME = { chaos: "BÓG CHAOSU", balance: "BÓG RÓWNOWAGI" };
+  const unlocked = new Set();
+  const savedCodes = () => { try { const a = JSON.parse(localStorage.getItem("sc-secrets") || "[]"); const old = localStorage.getItem("sc-secret"); if (old && !a.includes(old)) a.push(old); return a.filter((c) => /^\d{10}$/.test(c)); } catch { return []; } };
+  const storeCodes = (a) => { try { localStorage.setItem("sc-secrets", JSON.stringify([...new Set(a)])); localStorage.removeItem("sc-secret"); } catch { /* ignore */ } };
   const setSecretMsg = (t, c) => { const e = document.getElementById("set-secret-msg"); if (e) { e.textContent = t; e.style.color = c; } };
-  try { const sv = localStorage.getItem("sc-secret"); if (sv) window.StickRoom.verifySecret(sv).then((ok) => { if (ok) { secretOn = true; window.StickBook?.unlockSecret?.(); setSecretMsg("✔ BÓG KLĄTW odblokowany.", "#8dff5a"); } }); } catch { /* ignore */ }
+  const unlockedMsg = () => unlocked.size ? "✔ Odblokowani: " + [...unlocked].map((g) => GOD_NAME[g]).join(", ") + " — wybierz w pokoju." : "";
+  for (const code of savedCodes()) window.StickRoom.verifySecret(code).then((god) => { if (god) { unlocked.add(god); window.StickBook?.unlockSecret?.(god); setSecretMsg(unlockedMsg(), "#8dff5a"); } });
   const Book = window.StickBook;
   function show(id) {
     for (const s of screens) $("#" + s).classList.toggle("hidden", s !== id);
@@ -208,19 +217,18 @@
   function onMsg(m) {
     switch (m.t) {
       case "unlock":
-        if (m.ok) {
-          const first = !secretOn;
-          secretOn = true; Book?.unlockSecret?.();
-          if (!m.silent || first) { if (!m.silent) { Sound.play("domain"); announce("BÓG KLĄTW ODBLOKOWANY", "gold", 1800); } }
-          if (pendingCode) { try { localStorage.setItem("sc-secret", pendingCode); } catch { /* ignore */ } pendingCode = null; }
-          setSecretMsg("✔ Odblokowano: BÓG KLĄTW — wybierz go w pokoju.", "#8dff5a");
+        if (m.ok && m.god) {
+          unlocked.add(m.god); Book?.unlockSecret?.(m.god);
+          if (!m.silent) { Sound.play("domain"); announce(`${GOD_NAME[m.god]} ODBLOKOWANY`, "gold", 1800); }
+          if (m.code) storeCodes(savedCodes().concat(String(m.code)));
+          setSecretMsg(unlockedMsg(), "#8dff5a");
           if (lobby && !inMatch) renderRoom();
         } else if (!m.silent) setSecretMsg(m.wait ? "Za szybko — poczekaj chwilę i spróbuj ponownie." : "✖ Zły kod.", "#ff6a7a");
-        else if (!m.wait) { try { localStorage.removeItem("sc-secret"); } catch { /* ignore */ } }
+        else if (!m.wait && m.code) storeCodes(savedCodes().filter((c) => c !== String(m.code)));
         break;
       case "welcome":
         myId = m.id;
-        { let saved = null; try { saved = localStorage.getItem("sc-secret"); } catch { /* ignore */ } if (saved) queueMicrotask(() => net?.send({ t: "unlock", code: saved, silent: true })); }
+        { const saved = savedCodes(); if (saved.length) queueMicrotask(() => { for (const code of saved) net?.send({ t: "unlock", code, silent: true }); }); }
         if (net?.kind === "online") history.replaceState(null, "", `${location.pathname}?room=${m.code}${settings.server && location.protocol === "file:" ? "" : ""}`);
         break;
       case "lobby":
@@ -272,7 +280,7 @@
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && (own || (s.kind === "bot" && host))) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => !GOD_NAME[c] || (unlocked.has(c) && (own || (s.kind === "bot" && host))) || s.classId === c).map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];
@@ -364,12 +372,12 @@
     const code = $("#set-secret").value.replace(/\s+/g, "");
     if (!/^\d{10}$/.test(code)) { setSecretMsg("Kod ma 10 cyfr.", "#ff6a7a"); return; }
     setSecretMsg("Sprawdzam…", "#ffd75a");
-    const ok = await window.StickRoom.verifySecret(code);
-    if (!ok) { setSecretMsg("✖ Zły kod.", "#ff6a7a"); return; }
-    try { localStorage.setItem("sc-secret", code); } catch { /* ignore */ }
+    const god = await window.StickRoom.verifySecret(code);
+    if (!god) { setSecretMsg("✖ Zły kod.", "#ff6a7a"); return; }
+    storeCodes(savedCodes().concat(code));
     $("#set-secret").value = "";
-    if (net) { pendingCode = code; net.send({ t: "unlock", code }); }
-    else { secretOn = true; Book?.unlockSecret?.(); Sound.play("domain"); setSecretMsg("✔ Odblokowano: BÓG KLĄTW — wybierz go w pokoju.", "#8dff5a"); }
+    if (net) net.send({ t: "unlock", code });
+    else { unlocked.add(god); Book?.unlockSecret?.(god); Sound.play("domain"); setSecretMsg(unlockedMsg(), "#8dff5a"); }
   });
   $("#set-sens").value = settings.sens; $("#set-vol").value = settings.vol; $("#set-lock").checked = settings.lockOn;
   $("#set-sens").addEventListener("input", () => { settings.sens = Number($("#set-sens").value); R3.opts.sens = settings.sens; saveSettings(); });
@@ -395,6 +403,7 @@
     if (inMatch && e.code === "KeyV" && !e.repeat && camMode === "spectate") { focus = focus === -1 ? 0 : -1; return; }
     if (e.code === "KeyM" && !e.repeat) { toast(Sound.toggleMute() ? "Dźwięk wyłączony" : "Dźwięk włączony"); return; }
     if (Book?.isOpen) return;
+    if (inMatch && popupOpen && !e.repeat && e.code === "Key" + popupKey) { e.preventDefault(); sendClosePopup(); return; }
     if (e.code === "Escape" && inMatch) { togglePause(); return; }
     const k = KEYMAP[e.code];
     if (k && inMatch) { e.preventDefault(); if (!e.repeat) setKey(k, true); }
@@ -536,7 +545,38 @@
   $("#results-quit").addEventListener("click", () => leaveToMenu());
 
   // ---------- HUD ----------
+  // ---------- the chaos god's error window ----------
+  let popupOpen = false, popupKey = "", popupSeed = -1;
+  const popEl = document.createElement("div");
+  popEl.id = "glitch-pop"; popEl.className = "hidden";
+  document.body.appendChild(popEl);
+  const POP_TEXTS = ["Wyjątek nieobsłużony w module RZECZYWISTOŚĆ.DLL", "Program „Twoja Technika” nie odpowiada.", "Błąd 0xC4405: przepełnienie przeklętej energii", "Plik duszy jest uszkodzony. Naprawić?", "Za dużo chaosu. Spróbuj ponownie później."];
+  function openPopup(pp) {
+    const p = pp || lastSnap?.s?.players?.[me];
+    if (!p || p.popupTime <= 0) return;
+    if (popupOpen && popupSeed === p.popupSeed) return;
+    popupOpen = true; popupKey = p.popupKey || "K"; popupSeed = p.popupSeed;
+    const r = (n) => { const v = Math.sin((p.popupSeed + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+    popEl.style.left = (8 + r(1) * 54) + "%"; popEl.style.top = (10 + r(2) * 48) + "%";
+    popEl.innerHTML = `<div class="gp-bar"><span>⚠ Błąd krytyczny</span><button class="gp-x" title="Zamknij">✕</button></div>
+      <div class="gp-body"><b>${esc(POP_TEXTS[Math.floor(r(3) * POP_TEXTS.length)])}</b><p>Techniki zawieszone. Zamknij okno: kliknij <b>✕</b> albo naciśnij <kbd>${esc(popupKey)}</kbd></p>
+      <div class="gp-btns"><button class="gp-fake">OK</button><button class="gp-fake">Anuluj</button></div></div>`;
+    popEl.classList.remove("hidden");
+    // the error steals the mouse: free the cursor so the X can be clicked
+    releaseMouse();
+  }
+  function closePopupUi() { popupOpen = false; popEl.classList.add("hidden"); }
+  function sendClosePopup() {
+    closePopupUi();
+    net?.send({ t: "in", closePopup: true });
+    if (!touch && camMode === "player") lockMouse();
+  }
+  popEl.addEventListener("click", (e) => {
+    if (e.target.closest(".gp-x")) { Sound.play("ui"); sendClosePopup(); }
+    else if (e.target.closest(".gp-fake")) { Sound.play("error"); popEl.style.transform = `translate(${Math.round((Math.random() - 0.5) * 60)}px, ${Math.round((Math.random() - 0.5) * 60)}px)`; }
+  });
   function setMatchUi(on) {
+    if (!on) closePopupUi();
     $("#hud").classList.toggle("hidden", !on);
     $("#touch").classList.toggle("hidden", !(on && touch && me >= 0));
     if (!on) { $("#rctbox").classList.add("hidden"); $("#spec").classList.add("hidden"); releaseMouse(); }
@@ -581,6 +621,9 @@
     // fighter cards
     $("#cards").innerHTML = s.players.map((p, i) => `<div class="card ${p.dead ? "dead" : ""} ${i === me ? "me" : ""}" style="--c:${TEAM_HEX[p.team]}"><div class="card-n">${p.bot ? "🤖" : "🎮"} ${esc(p.name)} <small>${CLASS_NAME[p.classId]}</small></div><div class="bar"><i style="width:${Math.max(0, p.health / p.maxHealth * 100)}%"></i></div><div class="bar awak"><i style="width:${p.awakTime > 0 ? p.awakTime / T.awak.time * 100 : p.awak}%"></i></div></div>`).join("");
     const mp = s.players[me];
+    // keep the error window in sync with the server (it also closes itself after a few seconds)
+    if (mp && mp.popupTime > 0 && !mp.dead && (!popupOpen || popupSeed !== mp.popupSeed)) openPopup(mp);
+    else if (popupOpen && (!mp || mp.popupTime <= 0 || mp.dead)) closePopupUi();
     $("#mybar").classList.toggle("hidden", !mp || camMode !== "player");
     $("#abilities").classList.toggle("hidden", touch || !mp || camMode !== "player");
     if (mp) {
@@ -700,8 +743,18 @@
       case "rctFull": if (mine) toast("Masz pełne HP — RCT leczy rany i wypalenie."); break;
       case "rctUnavailable": if (mine) toast(e.cd > 0 ? `RCT gotowe za ${e.cd} s` : "Nie możesz teraz użyć RCT"); break;
       case "burnout": if (mine) toast("WYPALENIE: techniki zablokowane. Ulecz się RCT (H)!", 2800); break;
-      case "chaosFlash": case "chaosTele": Sound.play("whoosh"); if (!e.miss) Sound.play("hit", true); break;
-      case "chaosLaserStart": case "zombieSummon": Sound.play("magic"); break;
+      case "glitchShot": case "freezeShot": Sound.play("glitch"); break;
+      case "popup": if (e.target === me) { Sound.play("error"); openPopup(); } break;
+      case "popupClosed": if (e.player === me) closePopupUi(); break;
+      case "popupBlock": if (mine) { Sound.play("error"); toast("BŁĄD: zamknij okienko (✕ albo klawisz z okienka), żeby użyć technik!", 1600); } break;
+      case "freeze": Sound.play("glitch"); if (e.target === me) announce("ZAWIESZENIE…", "red", 1200); break;
+      case "chaosLaserStart": case "eyeLaser": case "golemSummon": case "markSet": Sound.play("magic"); break;
+      case "wallUp": Sound.play("heavy"); break;
+      case "markTele": Sound.play("whoosh"); break;
+      case "arenaBreak": Sound.play("boom"); announce("ARENA SIĘ ROZPADA!", "red", 1600); break;
+      case "arenaMend": case "arenaMended": if (e.type === "arenaMend") { Sound.play("heal"); announce("RÓWNOWAGA PRZYWRÓCONA", "green", 1600); } break;
+      case "voidFall": if (mine) toast("Spadłeś w szczelinę! Skacz nad przerwami między kawałkami areny.", 2200); break;
+      case "hazardFire": Sound.play("slash"); break;
       case "clap": if (e.swap && (mine || e.target === me)) Sound.play("whoosh"); else if (mine) Sound.play("magic"); break;
       case "reflect": case "counterHit": Sound.play("hit", true); break;
       case "suplex": case "execSword": if (!e.miss) Sound.play("heavy"); break;

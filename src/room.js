@@ -15,20 +15,28 @@
   };
   const BOT_NAMES = ["Kaito", "Mei", "Riku", "Sora", "Haru", "Yuki", "Ren", "Aoi"];
   const cleanName = (n, d = "Gracz") => String(n || "").replace(/[<>]/g, "").trim().slice(0, 16) || d;
-  // The hidden fighter is unlocked by a 10-digit code. Only a slow PBKDF2 hash of it is stored here,
-  // so the code itself cannot be read from the game files.
-  const LOCK = { salt: "35c22d32d21bcdad43495cef38f03cbe", iter: 600000, hash: "26cf1789d980aa3b43a3862db02738f78835b2362e439a87467e2eefba5d4c07" };
+  // Each hidden god is unlocked by its own 10-digit code. Only slow PBKDF2 hashes are stored here,
+  // so the codes themselves cannot be read from the game files.
+  const LOCKS = {
+    chaos: { salt: "35c22d32d21bcdad43495cef38f03cbe", iter: 600000, hash: "26cf1789d980aa3b43a3862db02738f78835b2362e439a87467e2eefba5d4c07" },
+    balance: { salt: "4e57be86a61d4d6a2f1f4b780a659df9", iter: 600000, hash: "5d8917ca54fdc9db8fcc91d2a41d48982cdb93b4e4665a18c02078c2087e0e47" },
+  };
   const hexBytes = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+  // -> the id of the god this code unlocks, or null
   async function verifySecret(code) {
     code = String(code == null ? "" : code).replace(/\s+/g, "");
-    if (!/^\d{10}$/.test(code)) return false;
+    if (!/^\d{10}$/.test(code)) return null;
     try {
       const c = root.crypto && root.crypto.subtle ? root.crypto : require("crypto").webcrypto;
       const key = await c.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
-      const bits = new Uint8Array(await c.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexBytes(LOCK.salt), iterations: LOCK.iter }, key, 256));
-      return [...bits].map((b) => b.toString(16).padStart(2, "0")).join("") === LOCK.hash;
-    } catch { return false; }
+      for (const [id, L] of Object.entries(LOCKS)) {
+        const bits = new Uint8Array(await c.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexBytes(L.salt), iterations: L.iter }, key, 256));
+        if ([...bits].map((b) => b.toString(16).padStart(2, "0")).join("") === L.hash) return id;
+      }
+      return null;
+    } catch { return null; }
   }
+  const isSecret = (id) => Sim.SECRET_IDS.includes(id);
 
   function createRoom(opts = {}) {
     const send = opts.send || (() => {});
@@ -48,15 +56,16 @@
     let lobbyDirty = true;
     const botName = () => "Bot " + BOT_NAMES[Math.floor(rand() * BOT_NAMES.length)];
 
-    // the hidden fighter: the human slot of a client who entered the code, or a bot that such a client set up
+    // a hidden god: the human slot of a client who entered that god's code, or a bot that such a client set up
     // (it reverts as soon as that client leaves or someone without the code takes the slot)
+    const unlockedBy = (id, god) => !!clients.get(id)?.unlocked?.has(god);
     function secretOk(sl) {
-      if (sl.kind === "human") return !!clients.get(sl.client)?.unlocked;
-      if (sl.kind === "bot") return !!sl.secretBy && !!clients.get(sl.secretBy)?.unlocked;
+      if (sl.kind === "human") return unlockedBy(sl.client, sl.classId);
+      if (sl.kind === "bot") return !!sl.secretBy && unlockedBy(sl.secretBy, sl.classId);
       return false;
     }
     function sanitizeSecret() {
-      for (const sl of slots) if (sl.classId === Sim.SECRET_ID && !secretOk(sl)) { sl.classId = "duelist"; lobbyDirty = true; }
+      for (const sl of slots) if (isSecret(sl.classId) && !secretOk(sl)) { sl.classId = "duelist"; lobbyDirty = true; }
     }
     function info() {
       sanitizeSecret();
@@ -175,21 +184,20 @@
           const s = m.slot | 0;
           if (game || !canEdit(c, s)) return;
           const sl = slots[s];
-          if (CLASS_IDS.includes(m.classId) || (m.classId === Sim.SECRET_ID && c.unlocked && ((sl.kind === "human" && sl.client === id) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
+          if (CLASS_IDS.includes(m.classId) || (isSecret(m.classId) && c.unlocked?.has(m.classId) && ((sl.kind === "human" && sl.client === id) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
           if (Number.isInteger(m.team) && m.team >= 0 && m.team < 4) sl.team = m.team;
           if (LEVELS.includes(m.level) && sl.kind === "bot") sl.level = m.level;
           lobbyDirty = true;
           return;
         }
         case "unlock": {
-          if (c.unlocked) { send(id, { t: "unlock", ok: true, silent: !!m.silent }); return; }
           const now = Date.now();
-          if ((c.tries || 0) >= 10 || (c.lastTry && now - c.lastTry < 1500)) { send(id, { t: "unlock", ok: false, wait: true, silent: !!m.silent }); return; }
+          if ((c.tries || 0) >= 10 || (c.lastTry && now - c.lastTry < 1500 && !m.silent)) { send(id, { t: "unlock", ok: false, wait: true, silent: !!m.silent, code: m.code }); return; }
           c.lastTry = now; c.tries = (c.tries || 0) + 1;
-          verifySecret(m.code).then((ok) => {
+          verifySecret(m.code).then((god) => {
             if (clients.get(id) !== c) return;
-            if (ok) c.unlocked = true;
-            send(id, { t: "unlock", ok, silent: !!m.silent });
+            if (god) { (c.unlocked || (c.unlocked = new Set())).add(god); c.tries -= 1; }
+            send(id, { t: "unlock", ok: !!god, god, silent: !!m.silent, code: m.code });
           });
           return;
         }

@@ -16,7 +16,7 @@
   const TEAM_COL = TEAM_HEX.map((h) => new THREE.Color(h));
   const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE",
     itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION",
-    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING", chaos: "APOKALIPSA UMARŁYCH" };
+    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING", chaos: "ROZPAD ŚWIATA", balance: "PRZYWRÓCENIE RÓWNOWAGI" };
   // owners of the active domain (several when teammates fused their domains)
   const domOwners = (d) => (d && d.type === "active" ? (d.owners || [d.owner]) : []);
   const voidOn = (state, p) => p.simpleTime <= 0 && domOwners(state?.domain).some((o) => state.players[o] && state.players[o].team !== p.team && state.players[o].classId === "gojo");
@@ -376,7 +376,8 @@
     nanami: { hair: 0xe9cf7a, shirt: 0xd9cfae, eye: 0x203040 },
     choso: { hair: 0x161018, shirt: 0x5a3a2a, eye: 0x401018 },
     higuruma: { hair: 0x1c1a20, shirt: 0x26232e, eye: 0x241e14 },
-    chaos: { hair: 0xffffff, shirt: 0x1a0a2a, eye: 0xff1a1a },
+    chaos: { hair: 0x1a0624, shirt: 0x14081e, eye: 0xff2bd6 },
+    balance: { hair: 0xf5f0e0, shirt: 0xf2ead0, eye: 0x7fffe0 },
   };
   // per-class colours of the awakening ("przemiana") form
   const AWAKE = {
@@ -392,7 +393,8 @@
     nanami: { aura: 0xffd75a, glow: 0xfff0b0 },
     choso: { aura: 0xd0102a, glow: 0xff5a6a },
     higuruma: { aura: 0xe8c25a, glow: 0xfff1c0 },
-    chaos: { aura: 0xff1a3a, glow: 0xffd0d8 },
+    chaos: { aura: 0xff2bd6, glow: 0x6ffcff },
+    balance: { aura: 0xe8c25a, glow: 0x7fffe0 },
   };
   // outfits by role (lore.js): uniforms for Jujutsu High students/teachers, kimono for the King of Curses and curses,
   // suits for the salarymen, a tank top for brawlers, robes for the Death Paintings, a cape and crown for the god.
@@ -410,7 +412,8 @@
     nanami: { sleeve: 0xd9cfae, collar: 0xf4f4f0, tie: 0x8a6a2a, goggles: true, belt: 0x5a4a2a },
     choso: { sleeve: 0x2a1c18, collar: 0xe8e0d0, belt: 0x2a1c18, skirt: [0x3a2418, 0.26, 0.2], buns: true },
     higuruma: { sleeve: 0x26232e, collar: 0xf4f4f0, tie: 0x7a1a1a, badge: true, belt: 0x111016 },
-    chaos: { sleeve: 0x1a0a2a, collar: 0x1a0a2a, button: 0xffd75a, belt: 0xffd75a, cape: 0xb0102a, crown: true },
+    chaos: { sleeve: 0x14081e, collar: 0x14081e, button: 0xff2bd6, belt: 0x6ffcff, cape: 0x7a0a8a, crown: true },
+    balance: { sleeve: 0xf2ead0, collar: 0xe8c25a, button: 0xe8c25a, belt: 0xe8c25a, cape: 0xe8c25a, crown: true, skirt: [0xf2ead0, 0.34, 0.2] },
   };
   class Fighter {
     constructor(index) {
@@ -625,7 +628,7 @@
       this.eye2.visible = (cls === "duelist" && stage >= 2) || cls === "chaos";
       if (this.eye2.visible) { this.eye2.position.copy(J(0.12 + lean, hy - 0.05, 0.06)); this.eye2.scale.setScalar(0.05); }
       this.eyeMat.color.set(gojoEyes ? 0x9fe8ff : stage >= 1 && cls === "duelist" ? 0xff2b3d : stage === 3 && cls === "yuta" ? 0xc89cff : (CLASS_LOOK[cls] || CLASS_LOOK.duelist).eye);
-      const eyeGlowOn = gojoEyes || (cls === "duelist" && stage >= 1) || (cls === "yuta" && stage === 3) || cls === "chaos";
+      const eyeGlowOn = gojoEyes || (cls === "duelist" && stage >= 1) || (cls === "yuta" && stage === 3) || cls === "chaos" || cls === "balance";
       this.eyeGlow.visible = eyeGlowOn && this.ko === 0;
       if (this.eyeGlow.visible) { this.eyeGlow.position.copy(this.eye.position); this.eyeGlow.scale.setScalar(0.35 + Math.sin(time * 0.01) * 0.04); this.eyeGlow.material.color.set(look.glow); }
       // marks: Sukuna's tattoos, Itadori's awakened marks, Mahito's stitches (always)
@@ -830,8 +833,22 @@
         this.chargeGlow.material.color.set(bf || ctx.bfCharge?.has(this.index) ? 0xff0022 : look.aura);
       }
       const beam = p.loveStage === "beam";
-      this.beamOuter.visible = this.beamInner.visible = beam;
+      const godBeam = !beam && !p.dead && (p.laserTime > 0 || p.eyesTime > 0);
+      this.beamOuter.visible = this.beamInner.visible = beam || godBeam;
+      if (godBeam) {
+        const chaosB = p.laserTime > 0, lx = p.beamX, ly = -p.beamY, lz = p.beamZ || 0;
+        const a0 = v[vi++].set(X0 + lx * 0.2, Y0 + 1.18, Z0 + lz * 0.2);
+        let len = (chaosB ? 1100 : 950) * U;
+        if (ly < -0.01) len = Math.min(len, a0.y / -ly);
+        const a1 = v[vi++].set(a0.x + lx * len, a0.y + ly * len, a0.z + lz * len);
+        const wob = 1 + Math.sin(time * 0.07) * 0.15;
+        seg(this.beamOuter, a0, a1, (chaosB ? 0.34 : 0.2) * wob); seg(this.beamInner, a0, a1, (chaosB ? 0.1 : 0.06) * wob);
+        this.beamOuter.material.color.set(chaosB ? (Math.random() < 0.15 ? 0x6ffcff : 0xff2bd6) : 0x7fffe0);
+        ctx.lights.push({ x: a1.x, y: a1.y + 0.2, z: a1.z, color: chaosB ? 0xff2bd6 : 0x7fffe0, i: 6 });
+        if (!paused && Math.random() < 0.8) spawnP(a1.x, a1.y + 0.05, a1.z, rnd(-2, 2), rnd(0.5, 3), rnd(-2, 2), 0.3, chaosB ? 0xff2bd6 : 0xc8fff4, -4);
+      }
       if (beam) {
+        this.beamOuter.material.color.set(0xd39aff);
         const lx = p.loveAimX, ly = -p.loveAimY, lz = p.loveAimZ || 0;
         const a0 = v[vi++].set(X0 + lx * 0.55, Y0 + 0.58 + ly * 0.55, Z0 + lz * 0.55);
         const a1 = v[vi++].set(a0.x + lx * 8.5, a0.y + ly * 8.5, a0.z + lz * 8.5);
@@ -851,7 +868,9 @@
         spawnP(X0 - fx * 0.25, Y0 + 0.6, Z0 - fz * 0.25, -p.vx * U * 0.1 + rnd(-0.8, 0.8), rnd(-0.8, 0.8), -(p.vz || 0) * U * 0.1 + rnd(-0.8, 0.8), 0.18, p.rushTime > 0 ? 0x70ff99 : TEAM_COL[this.team % 4]);
       }
       if (p.slamming && !paused && Math.random() < 0.9) spawnP(X0 + rnd(-0.2, 0.2), Y0 + 0.4, Z0 + rnd(-0.2, 0.2), 0, 3, 0, 0.25, look.glow);
-      if (p.classId === "chaos" && !paused && Math.random() < (p.onGround ? 0.15 : 0.6)) spawnP(X0 + rnd(-0.25, 0.25), Y0 + rnd(0, 1.2), Z0 + rnd(-0.25, 0.25), 0, p.onGround ? 0.8 : -0.8, 0, 0.35, Math.random() < 0.5 ? 0xff1a3a : 0xffd0d8);
+      if (p.classId === "chaos" && !paused && Math.random() < (p.onGround ? 0.2 : 0.6)) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0, 1.3), Z0 + rnd(-0.3, 0.3), rnd(-1.5, 1.5), 0, rnd(-1.5, 1.5), 0.12, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, 0, 0.5);
+      if (p.classId === "balance" && !paused && Math.random() < (p.onGround ? 0.12 : 0.5)) spawnP(X0 + rnd(-0.25, 0.25), Y0 + rnd(0, 1.2), Z0 + rnd(-0.25, 0.25), 0, p.onGround ? 0.6 : -0.6, 0, 0.5, Math.random() < 0.5 ? 0xe8c25a : 0xffffff);
+      if (p.frozenTime > 0 && !paused && Math.random() < 0.6) spawnP(X0 + rnd(-0.35, 0.35), Y0 + rnd(0, 1.4), Z0 + rnd(-0.35, 0.35), 0, 0, 0, 0.1, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, 0, 0);
       if (p.scaleTime > 0 && !paused && Math.random() < 0.5) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0.2, 1.3), Z0 + rnd(-0.3, 0.3), 0, 0.6, 0, 0.4, 0xd0102a);
       if (p.overtimeTime > 0 && !paused && Math.random() < 0.3) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0, 1.2), Z0 + rnd(-0.4, 0.4), 0, 1, 0, 0.5, 0xffd75a);
       if (p.counterTime > 0 && !paused && Math.random() < 0.7) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0.3, 1.2), Z0 + rnd(-0.4, 0.4), 0, 0, 0, 0.2, 0xffffff);
@@ -873,7 +892,9 @@
       const voidStun = voidOn(state, p);
       if (p.dead) status = "";
       else if (casting) { status = "DOMAIN EXPANSION"; color = "#ffb0ac"; }
+      else if (p.frozenTime > 0 && p.stunTime > 0) { status = "ZAWIESZONY ⌛"; color = "#ff7ae0"; }
       else if (p.grabbedBy != null || p.stunTime > 0 || voidStun) status = "OGŁUSZONY";
+      else if (p.popupTime > 0) { status = "BŁĄD ⚠ OKIENKO"; color = "#ff5ad8"; }
       else if (purple && cls === "jogo") { status = "MAXIMUM: METEOR"; color = "#ffb070"; bar = 1 - p.purpleCharge / 1.2; barColor = "#ff7a1a"; }
       else if (purple) { status = "HOLLOW PURPLE"; color = "#d9b8ff"; bar = 1 - p.purpleCharge / 1.3; barColor = "#bd7bff"; }
       else if (p.shadowTime > 0) { status = "W CIENIU"; color = "#9fb0ff"; }
@@ -882,8 +903,8 @@
       else if (p.confiscTime > 0) { status = "KONFISKATA " + p.confiscTime.toFixed(0) + "s"; color = "#9aa4b8"; }
       else if (p.overtimeTime > 0) { status = "NADGODZINY " + p.overtimeTime.toFixed(0) + "s"; color = "#ffd75a"; }
       else if (p.scaleTime > 0) { status = "CZERWONA ŁUSKA " + p.scaleTime.toFixed(1) + "s"; color = "#ff5a6a"; }
-      else if (p.laserTime > 0) { status = "OCZY ZAGŁADY"; color = "#ff4a5a"; }
-      else if (cls === "chaos" && !p.onGround) { status = "LOT"; color = "#ffd0d8"; }
+      else if (p.laserTime > 0) { status = "LASER CHAOSU"; color = "#ff5ad8"; }
+      else if ((cls === "chaos" || cls === "balance") && !p.onGround) { status = "LOT"; color = cls === "chaos" ? "#ff9af0" : "#fff1c0"; }
       else if (p.focusTime > 0) { status = `SKUPIENIE ${p.focusTime.toFixed(1)}s`; color = "#ff6a6a"; }
       else if (p.soulTime > 0) { status = "PRZEMIANA DUSZY"; color = "#8fe6ff"; }
       else if (fireC) { status = "FIRE ARROW"; color = "#ffbd6a"; bar = 1 - p.fireCharge / 2.3; }
@@ -952,15 +973,17 @@
       const tail = add(coneGeo, black, 0.05, 0.28, 0.05, -0.38, 0.55, 0); tail.rotation.z = 1.1; body.add(tail);
       for (const [lx, lz] of [[0.2, 0.1], [0.2, -0.1], [-0.2, 0.1], [-0.2, -0.1]]) legs.push(add(cylGeo, black, 0.04, 0.32, 0.04, lx, 0.16, lz));
       const glow = glowSprite(0x3a4cff, 0.3); glow.scale.set(1.6, 1.2, 1); glow.position.y = 0.4; g.add(glow);
-    } else if (kind === "zombie") {
-      const skin = new THREE.MeshLambertMaterial({ color: 0x5f8a4a, emissive: 0x0c1a08 });
-      const rag = new THREE.MeshLambertMaterial({ color: 0x3a2e3a, emissive: 0x0a060a });
-      body.add(add(sphGeo, rag, 0.22, 0.34, 0.2, 0, 0.62, 0));
-      body.add(add(sphGeo, skin, 0.15, 0.16, 0.15, 0.04, 1.02, 0));
-      for (const sz of [-1, 1]) body.add(add(lowSph, new THREE.MeshBasicMaterial({ color: 0xff2a2a }), 0.03, 0.03, 0.03, 0.17, 1.05, sz * 0.06));
-      for (const sz of [-1, 1]) { const arm = add(cylGeo, skin, 0.045, 0.34, 0.045, 0.22, 0.8, sz * 0.15); arm.rotation.z = -Math.PI / 2; body.add(arm); }
-      legs.push(add(cylGeo, rag, 0.06, 0.36, 0.06, 0, 0.18, 0.1), add(cylGeo, rag, 0.06, 0.36, 0.06, 0, 0.18, -0.1));
-      const glow = glowSprite(0xff1a3a, 0.18); glow.scale.set(1.2, 1.6, 1); glow.position.y = 0.6; g.add(glow);
+    } else if (kind === "golem") {
+      const stone = new THREE.MeshLambertMaterial({ color: 0x8a8478, emissive: 0x1a1814, flatShading: true });
+      const rune = new THREE.MeshBasicMaterial({ color: 0x7fffe0 });
+      const dod = new THREE.DodecahedronGeometry(1, 0);
+      body.add(add(dod, stone, 0.36, 0.42, 0.32, 0, 0.82, 0));
+      body.add(add(dod, stone, 0.2, 0.18, 0.2, 0.06, 1.34, 0));
+      for (const sz of [-1, 1]) body.add(add(lowSph, rune, 0.035, 0.035, 0.035, 0.24, 1.36, sz * 0.08));
+      body.add(add(boxGeo, rune, 0.02, 0.3, 0.05, 0.33, 0.85, 0));
+      for (const sz of [-1, 1]) { body.add(add(dod, stone, 0.15, 0.34, 0.15, 0.08, 0.72, sz * 0.42)); body.add(add(dod, stone, 0.14, 0.12, 0.14, 0.12, 0.4, sz * 0.44)); }
+      legs.push(add(dod, stone, 0.13, 0.28, 0.13, 0, 0.24, 0.17), add(dod, stone, 0.13, 0.28, 0.13, 0, 0.24, -0.17));
+      const glow = glowSprite(0x7fffe0, 0.18); glow.scale.set(1.4, 2, 1); glow.position.y = 0.8; g.add(glow);
     } else if (kind === "judge") {
       const robe = new THREE.MeshLambertMaterial({ color: 0x14121a, emissive: 0x0a0810 });
       const gold = new THREE.MeshLambertMaterial({ color: 0xe8c25a, emissive: 0x403010 });
@@ -999,11 +1022,11 @@
       m.g.position.set(x, 0, z);
       const enemy = state.players[r.target] || state.players.find((p) => p.team !== r.team && !p.dead);
       if (enemy) m.g.rotation.y = Math.atan2(WX(enemy.x) - x, WZ(enemy.z || 0) - z) - Math.PI / 2;
-      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : m.beast === "zombie" ? 0.8 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
+      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : m.beast === "golem" ? 1.2 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
       m.body.position.set(lunge * 0.25, Math.abs(Math.sin(time * 0.02)) * Math.min(0.08, sp * 2), 0);
-      m.body.rotation.z = m.beast === "husk" || m.beast === "zombie" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
+      m.body.rotation.z = m.beast === "husk" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
       m.legs.forEach((l, k) => { l.rotation.z = Math.sin(time * 0.025 + k * Math.PI) * Math.min(0.7, sp * 15); });
-      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : m.beast === "judge" ? 1.9 : 1.2), z);
+      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : m.beast === "judge" ? 1.9 : m.beast === "golem" ? 1.8 : 1.2), z);
       m.bar.style.display = s.ok ? "" : "none";
       m.bar.style.left = `${s.x}px`; m.bar.style.top = `${s.y}px`;
       m.bi.style.width = `${Math.max(0, r.health) / r.maxHealth * 100}%`;
@@ -1093,6 +1116,23 @@
       add(cylGeo, wood, 0.12, 0.34, 0.12).rotation.x = Math.PI / 2;
       const h = add(cylGeo, wood, 0.03, 0.4, 0.03); h.position.x = -0.2; h.rotation.z = Math.PI / 2;
       g.userData.spin = [g.children[0]]; glow(0xffe27a, 1, 0.4); light = { color: 0xffe27a, i: 2 };
+    } else if (type === "glitch" || type === "chaosBolt") {
+      const big = type === "glitch" ? 0.16 : 0.11;
+      g.userData.spin = [add(boxGeo, new THREE.MeshBasicMaterial({ color: 0xff2bd6 }), big), add(boxGeo, additive(0x6ffcff, 0.8), big * 1.4)];
+      glow(0xff2bd6, 1.2, 0.6); light = { color: 0xff2bd6, i: 2 }; g.userData.glitch = true;
+    } else if (type === "freeze") {
+      add(boxGeo, new THREE.MeshBasicMaterial({ color: 0x6ffcff }), 0.26);
+      g.userData.spin = [add(new THREE.TorusGeometry(0.34, 0.025, 4, 4), new THREE.MeshBasicMaterial({ color: 0xff2bd6 }), 1)];
+      glow(0x6ffcff, 1.8, 0.6); light = { color: 0x6ffcff, i: 4 }; g.userData.glitch = true;
+    } else if (type === "chaosOrb") {
+      add(sphGeo, new THREE.MeshBasicMaterial({ color: 0x14081e }), 0.32);
+      g.userData.spin = [add(new THREE.TorusGeometry(0.45, 0.04, 4, 6), new THREE.MeshBasicMaterial({ color: 0xff2bd6 }), 1), add(new THREE.TorusGeometry(0.4, 0.03, 4, 5), new THREE.MeshBasicMaterial({ color: 0x6ffcff }), 1)];
+      glow(0xff2bd6, 2.6, 0.7); light = { color: 0xff2bd6, i: 6 }; g.userData.glitch = true;
+    } else if (type === "orb") {
+      add(sphGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.16);
+      add(sphGeo, additive(0xe8c25a, 0.45), 0.28);
+      g.userData.spin = [add(new THREE.TorusGeometry(0.3, 0.015, 6, 32), new THREE.MeshBasicMaterial({ color: 0x7fffe0 }), 1)];
+      glow(0xe8c25a, 1.6, 0.6); light = { color: 0xe8c25a, i: 3 };
     } else if (type === "slash" || type === "web") {
       const s = type === "web" ? 0.6 : 1;
       const arc = add(new THREE.TorusGeometry(0.45 * s, 0.035 * s, 6, 24, Math.PI), new THREE.MeshBasicMaterial({ color: type === "web" ? 0xffd0d5 : 0xffffff }), 1); arc.rotation.z = -Math.PI / 2;
@@ -1117,7 +1157,7 @@
     const x = WX(pr.x + pr.vx * elapsed), y = WY(pr.y + pr.vy * elapsed), z = WZ((pr.z || 0) + (pr.vz || 0) * elapsed);
     g.position.set(x, y, z);
     pdir.set(pr.vx, -pr.vy, pr.vz || 0);
-    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pr.type !== "rock" && pr.type !== "disc" && pr.type !== "gavel" && pdir.lengthSq() > 1) {
+    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pr.type !== "rock" && pr.type !== "disc" && pr.type !== "gavel" && pr.type !== "orb" && pr.type !== "freeze" && pr.type !== "chaosOrb" && pdir.lengthSq() > 1) {
       g.quaternion.setFromUnitVectors(XAX, pdir.normalize());
       if (g.userData.roll) g.rotateX(Math.PI / 2);
     }
@@ -1132,8 +1172,114 @@
     if (pr.type === "red" && Math.random() < 0.6) spawnP(x, y, z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0.25, 0xff5060);
     if ((pr.type === "meteor" || pr.type === "ember") && Math.random() < (pr.type === "meteor" ? 1 : 0.5)) spawnP(x + rnd(-0.3, 0.3), y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), rnd(-0.6, 0.6), rnd(0, 1.5), rnd(-0.6, 0.6), pr.type === "meteor" ? 0.7 : 0.3, Math.random() < 0.5 ? 0xff6a00 : 0x3a3030, 0);
     if ((pr.type === "blood" || pr.type === "disc") && Math.random() < 0.7) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.25, 0xb0001a, -3);
+    if (g.userData.glitch) { g.visible = Math.random() > 0.12; if (Math.random() < 0.6) spawnP(x + rnd(-0.15, 0.15), y + rnd(-0.15, 0.15), z + rnd(-0.15, 0.15), 0, 0, 0, 0.12, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, 0, 0); }
+    if (pr.type === "orb" && Math.random() < 0.6) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.35, Math.random() < 0.5 ? 0xe8c25a : 0xffffff);
     if (pr.type === "nue" && Math.random() < 0.5) spawnP(x, y, z, rnd(-0.8, 0.8), rnd(-0.8, 0.8), rnd(-0.8, 0.8), 0.15, 0xd8ecff);
     if ((pr.type === "slash" || pr.type === "web") && Math.random() < 0.4) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.2, 0xffffff);
+  }
+
+  // ---------- the gods' world changes ----------
+  const godFx = new THREE.Group(); scene.add(godFx);
+  const wallMeshes = new Map(), hazMeshes = new Map(), markMeshes = new Map();
+  function makeWall() {
+    const g = new THREE.Group();
+    const face = new THREE.Mesh(boxGeo, additive(0xff2bd6, 0.32)); g.add(face);
+    const core = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0x14081e, transparent: true, opacity: 0.55, depthWrite: false })); g.add(core);
+    const top = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0x6ffcff })); g.add(top);
+    godFx.add(g);
+    return { g, face, core, top };
+  }
+  function makeHazard() {
+    const g = new THREE.Group();
+    const warn = new THREE.Mesh(boxGeo, additive(0xff2b5a, 0.6)); g.add(warn);
+    const beam = new THREE.Mesh(boxGeo, additive(0xff2bd6, 0.18)); g.add(beam);
+    const core = new THREE.Mesh(cylGeo, additive(0xffd0f6, 0.95)); core.rotation.z = Math.PI / 2; g.add(core);
+    godFx.add(g);
+    return { g, warn, beam, core };
+  }
+  function makeMark() {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(ringGeo, additive(0xe8c25a, 0.8)); ring.rotation.x = -Math.PI / 2; ring.scale.setScalar(0.45); g.add(ring);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16, 1, true), additive(0x7fffe0, 0.25)); col.scale.set(0.3, 1.4, 0.3); col.position.y = 0.7; g.add(col);
+    godFx.add(g);
+    return { g, ring, col };
+  }
+  // the four arena pieces (shown while the chaos domain keeps the arena broken) and the abyss below them
+  const pieces = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([qx, qz]) => {
+    const g = new THREE.Group();
+    const thC = Math.atan2(qx, qz) - Math.PI / 4;      // CylinderGeometry: x = sin θ, z = cos θ
+    const thF = Math.atan2(-qz, qx) - Math.PI / 4;     // CircleGeometry rotated flat: x = cos θ, z = -sin θ
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(ARENA_R + 0.25, ARENA_R + 0.45, 0.34, 24, 1, false, thC, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x1b2a42 }));
+    side.position.y = -0.17; g.add(side);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 0.25, 24, thF, Math.PI / 2), new THREE.MeshLambertMaterial({ map: floorTex }));
+    top.rotation.x = -Math.PI / 2; top.position.y = 0.002; g.add(top);
+    const rimM = new THREE.MeshBasicMaterial({ color: 0xff2bd6 });
+    for (const [ax, az] of [[qx, 0], [0, qz]]) { // glowing broken edges along the two straight sides
+      const e = new THREE.Mesh(boxGeo, rimM);
+      e.scale.set(ax ? ARENA_R : 0.04, 0.05, az ? ARENA_R : 0.04);
+      e.position.set(ax * ARENA_R / 2, 0.01, az * ARENA_R / 2); g.add(e);
+    }
+    godFx.add(g);
+    return { g, qx, qz };
+  });
+  const abyss = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 1.5, 48), new THREE.MeshBasicMaterial({ color: 0x0a0214 }));
+  abyss.rotation.x = -Math.PI / 2; abyss.position.y = -3; godFx.add(abyss);
+  const abyssGlow = glowSprite(0xff2bd6, 0.35); abyssGlow.scale.set(10, 10, 1); abyssGlow.position.y = -2.8; godFx.add(abyssGlow);
+  let splitShown = false;
+  function updateGodFx(state, time, dt, paused) {
+    const fighting = state?.phase === "fighting" || state?.phase === "roundOver";
+    // broken arena
+    const off = fighting ? (state.split?.off || 0) : 0, split = off > 0.5;
+    splitShown = split;
+    floor.visible = platform.visible = edge.visible = !split;
+    abyss.visible = abyssGlow.visible = split;
+    for (const pc of pieces) {
+      pc.g.visible = split;
+      if (split) pc.g.position.set(pc.qx * off / Math.SQRT2 * U, 0, pc.qz * off / Math.SQRT2 * U);
+    }
+    if (split && !paused && Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(0, ARENA_R); spawnP(Math.cos(a) * r, -2.5, Math.sin(a) * r, 0, rnd(1, 3), 0, 1, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, -1, 0.99); }
+    // walls
+    for (const m of wallMeshes.values()) m.seen = false;
+    for (const w of (fighting && state.walls) || []) {
+      let m = wallMeshes.get(w.id);
+      if (!m) { m = makeWall(); wallMeshes.set(w.id, m); }
+      m.seen = true;
+      const x1 = WX(w.x1), z1 = WZ(w.z1), x2 = WX(w.x2), z2 = WZ(w.z2), len = Math.hypot(x2 - x1, z2 - z1), h = w.h * U;
+      m.g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+      m.g.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+      const fade = Math.min(1, w.life / 0.5), flick = Math.random() < 0.06 ? 0.3 : 1;
+      m.face.scale.set(len, h, 0.26); m.face.position.y = h / 2; m.face.material.opacity = 0.32 * fade * flick;
+      m.core.scale.set(len * 0.98, h * 0.98, 0.1); m.core.position.y = h / 2; m.core.material.opacity = 0.55 * fade;
+      m.top.scale.set(len, 0.04, 0.05); m.top.position.y = h;
+    }
+    for (const [id, m] of wallMeshes) if (!m.seen) { godFx.remove(m.g); wallMeshes.delete(id); burst(m.g.position.x, 1, m.g.position.z, 20, 0xff2bd6, 3, 0.4); }
+    // stray lasers of the chaos domain: a red warning line, then a burning sheet
+    for (const m of hazMeshes.values()) m.seen = false;
+    for (const h of (fighting && state.hazards) || []) {
+      let m = hazMeshes.get(h.id);
+      if (!m) { m = makeHazard(); hazMeshes.set(h.id, m); }
+      m.seen = true;
+      const x1 = WX(h.x1), z1 = WZ(h.z1), x2 = WX(h.x2), z2 = WZ(h.z2), len = Math.hypot(x2 - x1, z2 - z1);
+      m.g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+      m.g.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+      const firing = h.warn <= 0;
+      m.warn.visible = !firing; m.beam.visible = m.core.visible = firing;
+      if (!firing) { m.warn.scale.set(len, 0.02, 0.06 + (1 - h.warn / 0.6) * 0.5); m.warn.position.y = 0.03; m.warn.material.opacity = 0.35 + 0.35 * Math.abs(Math.sin(time * 0.03)); }
+      else { m.beam.scale.set(len, 3.2, 0.3); m.beam.position.y = 1.6; m.core.scale.set(0.09, len, 0.09); m.core.position.y = 0.9; }
+    }
+    for (const [id, m] of hazMeshes) if (!m.seen) { godFx.remove(m.g); hazMeshes.delete(id); }
+    // the balance god's marked place
+    for (const m of markMeshes.values()) m.seen = false;
+    (fighting ? state.players : []).forEach((p, i) => {
+      if (!p.markOn || p.dead) return;
+      let m = markMeshes.get(i);
+      if (!m) { m = makeMark(); markMeshes.set(i, m); }
+      m.seen = true;
+      m.g.position.set(WX(p.markX), Math.max(0, WY(p.markY)), WZ(p.markZ || 0));
+      m.ring.rotation.z = time * 0.002; m.col.material.opacity = 0.18 + Math.sin(time * 0.004) * 0.08;
+      m.ring.material.color.set(TEAM_COL[p.team % 4]);
+    });
+    for (const [id, m] of markMeshes) if (!m.seen) { godFx.remove(m.g); markMeshes.delete(id); }
   }
 
   // ---------- domains ----------
@@ -1151,7 +1297,8 @@
     nanami: { wall: 0x14140e, edge: 0xffd75a, floor: 0x22221a },
     choso: { wall: 0x160206, edge: 0xd0102a, floor: 0x2a0008 },
     higuruma: { wall: 0x0a0a10, edge: 0xe8c25a, floor: 0x16141c },
-    chaos: { wall: 0x0c0204, edge: 0xff1a3a, floor: 0x1a0408 },
+    chaos: { wall: 0x06020c, edge: 0xff2bd6, floor: 0x10041a },
+    balance: { wall: 0x1a1a22, edge: 0xe8c25a, floor: 0x2a2a30 },
   };
   const DOME_R = 9.2;
   class DomainVis {
@@ -1171,7 +1318,7 @@
         lat.rotation.x = Math.PI / 2; lat.position.y = R * hh; g.add(lat);
       }
       const fl = new THREE.Mesh(new THREE.CircleGeometry(R, 48), M(new THREE.MeshBasicMaterial({ color: cfg.floor, transparent: true, opacity: 0.8 })));
-      fl.rotation.x = -Math.PI / 2; fl.position.y = 0.008; g.add(fl);
+      fl.rotation.x = -Math.PI / 2; fl.position.y = 0.008; g.add(fl); this.fl = fl;
       const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.06, 6, 96), M(new THREE.MeshBasicMaterial({ color: cfg.edge })));
       rim.rotation.x = Math.PI / 2; g.add(rim);
       this.cuts = [];
@@ -1271,6 +1418,28 @@
         const tex = labelTex("⚖", "#e8c25a");
         const sc = new THREE.Mesh(planeGeo, M(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
         sc.scale.set(4, 2, 1); sc.position.set(0, 4.2, -7.9); g.add(sc);
+      } else if (classId === "chaos") {
+        // a broken screen: floating glitch blocks in magenta and cyan
+        this.blocks = new THREE.InstancedMesh(boxGeo, M(new THREE.MeshBasicMaterial({ color: 0xffffff })), 50);
+        this.blockData = Array.from({ length: 50 }, (_, k) => ({ a: Math.random() * Math.PI * 2, r: rnd(ARENA_R + 0.8, R - 0.6), y: rnd(0.3, 6), s: rnd(0.3, 1.2), c: k % 2 ? 0xff2bd6 : 0x6ffcff }));
+        this.blockData.forEach((d, k) => this.blocks.setColorAt(k, new THREE.Color(d.c)));
+        g.add(this.blocks);
+        const tex = labelTex("ERR", "#ff2bd6");
+        for (let k = 0; k < 4; k += 1) {
+          const a = (k / 4) * Math.PI * 2 + 0.4;
+          const sp = new THREE.Mesh(planeGeo, M(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
+          sp.scale.set(3, 1.5, 1); sp.position.set(Math.cos(a) * 8, 4.5, Math.sin(a) * 8); sp.lookAt(0, 4.5, 0); g.add(sp);
+        }
+      } else if (classId === "balance") {
+        // a calm temple: stone pillars and the sign of balance above
+        const stoneM = M(new THREE.MeshLambertMaterial({ color: 0xb8b2a4, emissive: 0x2a2820 }));
+        for (let k = 0; k < 8; k += 1) {
+          const a = (k / 8) * Math.PI * 2, r = R - 1.2;
+          const c = new THREE.Mesh(cylGeo, stoneM); c.scale.set(0.45, 5.5, 0.45); c.position.set(Math.cos(a) * r, 2.75, Math.sin(a) * r); g.add(c);
+        }
+        const tex = labelTex("☯", "#e8c25a");
+        const sg = new THREE.Mesh(planeGeo, M(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
+        sg.scale.set(6, 3, 1); sg.position.set(0, 6.5, 0); sg.rotation.x = Math.PI / 2; g.add(sg); this.sign = sg;
       } else if (classId === "mahito") {
         // inside a giant palm: huge fingers arching over the arena
         const skin = M(new THREE.MeshLambertMaterial({ color: 0x6c7686, emissive: 0x141a24 }));
@@ -1345,6 +1514,20 @@
         if (Math.random() < 0.3) { const a = Math.random() * Math.PI * 2, r = rnd(1, 7); spawnP(Math.cos(a) * r, rnd(0.2, 3), Math.sin(a) * r, 0, rnd(0.1, 0.4), 0, 1.5, 0xff9070, 0, 0.98); }
       } else if (this.classId === "mahito") {
         if (Math.random() < 0.4) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(0.2, 4), Math.sin(a) * r, 0, rnd(-0.2, 0.2), 0, 1.4, 0x9fd8ff, 0, 0.98); }
+      } else if (this.classId === "chaos") {
+        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+        const tick = Math.floor(vtime * 8);
+        this.blockData.forEach((d, k) => {
+          const jit = (tick + k) % 7 === 0 ? 0.4 : 0;
+          e.set(0, d.a + vtime * 0.2, 0); q.setFromEuler(e);
+          m.compose(tv.set(Math.cos(d.a + vtime * 0.05) * d.r + jit, d.y + Math.sin(vtime + k) * 0.2, Math.sin(d.a + vtime * 0.05) * d.r), q, new THREE.Vector3(d.s, d.s * 0.4, d.s * 0.1));
+          this.blocks.setMatrixAt(k, m);
+        });
+        this.blocks.instanceMatrix.needsUpdate = true;
+        if (Math.random() < 0.6) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(0.2, 4), Math.sin(a) * r, 0, 0, 0, 0.15, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, 0, 0); }
+      } else if (this.classId === "balance") {
+        this.sign.rotation.z = vtime * 0.4;
+        if (Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(0.1, 0.5), Math.sin(a) * r, 0, rnd(0.3, 0.8), 0, 1.6, Math.random() < 0.5 ? 0xe8c25a : 0xffffff, 0, 0.99); }
       } else if (this.classId === "hakari") {
         this.sevens.forEach((sp, k) => { sp.position.y = 4.2 + Math.sin(vtime * 2 + k) * 0.15; });
         this.reels.forEach((r, k) => { r.rotation.x = vtime * (6 + k * 1.7); });
@@ -1695,23 +1878,29 @@
       case "bloodShot": spawnTrail(x, y, z, ...ad(), 0xd0102a, 3.2, 0.08, 0.2); burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
       case "discLaunch": burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
       case "redScale": spawnRing(x, y, z, 0xd0102a, 1.2, 0.5); burst(x, y, z, 30, 0xff3a4a, 3, 0.6, -2); floatText("CZERWONA ŁUSKA", x, y + 0.8, z, "word"); break;
-      case "chaosFlash": case "chaosTele": {
-        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
-        if (e.type === "chaosFlash") { spawnLine(a, b, 0xffd0d8, 0.12, 0.25); for (let k = 0; k < 5; k += 1) { const t = k / 4; spawnP(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 0, 0.5, 0, 0.3, 0xff1a3a); } floatText("BOSKA PRĘDKOŚĆ", b.x, b.y + 0.7, b.z, "word"); }
-        else { spawnRing(a.x, a.y, a.z, 0xff1a3a, 1.2, 0.35); burst(a.x, a.y, a.z, 18, 0x200008, 3, 0.4); floatText("SHUNKAN IDŌ", b.x, b.y + 0.7, b.z, "word"); }
-        spawnRing(b.x, b.y, b.z, 0xff1a3a, 1.4, 0.35); burst(b.x, b.y, b.z, 22, 0xffd0d8, 3.5, 0.4);
-        cam.shake = Math.max(cam.shake, 0.1);
+      case "chaosLaserStart": spawnRing(x, y, z, 0xff2bd6, 0.9, 0.3); floatText("LASER CHAOSU!", x, y + 0.6, z, "word"); break;
+      case "eyeLaser": spawnRing(x, y, z, 0x7fffe0, 0.6, 0.25); break;
+      case "eyeBeam": break;
+      case "beamBlocked": spawnRing(x, y, z, 0x7fffe0, 0.6, 0.2); burst(x, y, z, 8, 0xb8b2a4, 3, 0.3); break;
+      case "glitchShot": case "freezeShot": burst(x, y, z, 12, e.type === "freezeShot" ? 0x6ffcff : 0xff2bd6, 3, 0.25); break;
+      case "chaosBolt": burst(x, y, z, e.big ? 14 : 5, 0xff2bd6, 2.5, 0.2); break;
+      case "popup": floatText("BŁĄD!", x, y + 0.7, z, "word"); burst(x, y, z, 16, 0xff2bd6, 3, 0.3); break;
+      case "freeze": spawnRing(x, y, z, 0x6ffcff, 1.1, 0.4); floatText("ZAWIESZONY", x, y + 0.7, z, "word"); cam.shake = Math.max(cam.shake, 0.08); break;
+      case "wallUp": spawnRing(x, 0, z, 0xff2bd6, 1.5, 0.4, true); burst(x, 1, z, 30, 0xff2bd6, 4, 0.4, 0); break;
+      case "wallBlock": burst(x, y, z, 10, 0x6ffcff, 3, 0.25); break;
+      case "wallBreak": burst(x, y, z, 40, 0xff2bd6, 5, 0.5); cam.shake = Math.max(cam.shake, 0.15); break;
+      case "markSet": spawnRing(x, 0, z, 0xe8c25a, 1, 0.4, true); break;
+      case "markTele": {
+        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz || 0));
+        spawnLine(a, b, 0xe8c25a, 0.06, 0.3); burst(x, y, z, 20, 0xe8c25a, 3, 0.4); burst(b.x, b.y, b.z, 20, 0x7fffe0, 3, 0.4); spawnRing(b.x, 0, b.z, 0x7fffe0, 1.2, 0.4, true);
         break;
       }
-      case "chaosLaserStart": spawnRing(x, y, z, 0xff1a3a, 0.9, 0.3); floatText("OCZY ZAGŁADY!", x, y + 0.6, z, "word"); break;
-      case "chaosLaser": {
-        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
-        spawnLine(a, b, 0xff1a3a, 0.16, 0.12); spawnLine(a, b, 0xffffff, 0.05, 0.12);
-        burst(b.x, b.y, b.z, 4, 0xff5a1a, 2.5, 0.25);
-        break;
-      }
-      case "zombieSummon": spawnRing(x, 0, z, 0xff1a3a, 1, 0.45, true); burst(x, 0.3, z, 20, 0x3a5a2a, 3, 0.5); break;
-      case "chaosStrike": spawnLine(new THREE.Vector3(x, 9, z), new THREE.Vector3(x, y, z), 0xff1a3a, 0.14, 0.18); burst(x, y, z, 6, 0xffd0d8, 2.5, 0.3); break;
+      case "golemSummon": spawnRing(x, 0, z, 0x7fffe0, 1.3, 0.5, true); burst(x, 0.4, z, 30, 0x8a8478, 4, 0.5, 6); cam.shake = Math.max(cam.shake, 0.1); break;
+      case "arenaBreak": cam.shake = 0.5; cam.flash = 0.3; cam.flashColor = "#ff2bd6"; break;
+      case "arenaMend": cam.flash = 0.3; cam.flashColor = "#fff1c0"; break;
+      case "voidFall": burst(x, y, z, 24, 0xff2bd6, 4, 0.5); spawnRing(x, y, z, 0xff2bd6, 1.2, 0.4); floatText("OTCHŁAŃ", x, y + 0.6, z, "word"); break;
+      case "hazardFire": cam.shake = Math.max(cam.shake, 0.06); break;
+      case "chaosLaser": if (Math.random() < 0.5) burst(WX(e.tx), WY(e.ty), WZ(e.tz || 0), 4, 0xff2bd6, 2.5, 0.2); break;
       case "bloodStrike": spawnCut(x, y, z, 0xd0102a, rnd(0.4, 0.8), 0.22); burst(x, y, z, 5, 0xb0001a, 2, 0.3); break;
       case "boogieStrike": spawnRing(x, y, z, 0xffb84a, 0.5, 0.2); burst(x, y, z, 5, 0xffe0a0, 2, 0.3); break;
       case "officeStrike": burst(x, y + 0.8, z, 10, 0x8a8478, 3, 0.4, 8); spawnCut(x, y, z, 0xffd75a, 0.7, 0.2); break;
@@ -1824,9 +2013,11 @@
       const vi = players.findIndex((p) => p.team !== players[domain.owner].team && !p.dead);
       if (vi >= 0) victim = { x: WX(pos[vi].x), y: WY(pos[vi].y) + 0.7, z: WZ(pos[vi].z) };
     }
+    updateGodFx(state, time, dt, paused);
     for (const vis of domainVis.values()) {
       if (!vis.active) { vis.group.visible = false; vis.scale = 0; continue; }
       vis.group.visible = true;
+      if (vis.fl) vis.fl.visible = !splitShown;
       vis.update(paused ? dt * 0.4 : dt, time, domain.visualTime || 0, victim);
     }
     world.visible = !enclosed || [...domainVis.values()].every((v) => !v.active || v.scale < 0.95);
@@ -1869,6 +2060,8 @@
   }
   function clearFx() {
     parts.length = 0;
+    for (const m of [...wallMeshes.values(), ...hazMeshes.values(), ...markMeshes.values()]) godFx.remove(m.g);
+    wallMeshes.clear(); hazMeshes.clear(); markMeshes.clear();
     for (const f of floaters) f.el.remove();
     floaters.length = 0;
     cam.hurt = 0; cam.flash = 0; cam.shake = 0;

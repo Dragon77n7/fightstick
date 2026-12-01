@@ -87,6 +87,9 @@ Uwaga: darmowy Render usypia serwer po ~15 min bez ruchu — pierwsze wejście t
 | `tools/domain-test.mjs` | testy domen: starcie 4 domen, połączona domena, 2 na 1, dołączanie do starcia |
 | `tools/browser-test-domains.mjs` | zrzuty ekranu nowych postaci i domen w przeglądarce |
 | `tools/browser-test.mjs` | test w przeglądarce (Edge headless) ze zrzutami ekranu |
+| `tools/balance-god.mjs` | balans ukrytych bogów: `node tools/balance-god.mjs both hard hard 3 100` (bóg vs 2–3 boty) |
+| `tools/god-vs-god.mjs`, `tools/god-diag.mjs` | pojedynek Boga Chaosu z Bogiem Równowagi; źródła obrażeń boga |
+| `tools/secret-test.mjs`, `tools/browser-test-gods.mjs` | blokady kodów bogów i test bogów w przeglądarce (kody podaje się w zmiennych `SC_CODE_CHAOS`, `SC_CODE_BALANCE`) |
 
 Po każdej zmianie w `src/` uruchom `node tools/build.mjs`.
 

@@ -133,6 +133,17 @@
   #rct-zone { position:absolute; top:0; bottom:0; background:#2ce58a88; }
   #rct-perfect { position:absolute; top:0; bottom:0; background:#cfffdf; }
   #rct-needle { position:absolute; top:-2px; bottom:-2px; width:4px; margin-left:-2px; background:#fff; box-shadow:0 0 8px #fff; }
+  #glitch-pop { position:fixed; z-index:60; width:min(340px, 86vw); background:#d8d8e0; color:#101018; border:2px solid #fff; box-shadow:0 0 0 1px #000, 6px 6px 0 #0008, 0 0 30px #ff1a5a88; font-family:Tahoma, Verdana, system-ui, sans-serif; animation:gp-in .12s steps(3); user-select:none; }
+  #glitch-pop.hidden { display:none; }
+  #glitch-pop .gp-bar { display:flex; align-items:center; justify-content:space-between; background:linear-gradient(90deg,#8a0a2a,#e0204a); color:#fff; font-weight:700; font-size:13px; padding:3px 4px 3px 8px; }
+  #glitch-pop .gp-x { width:26px; height:22px; border:1px solid #fff; background:#c0c0c8; color:#000; font-weight:900; cursor:pointer; padding:0; }
+  #glitch-pop .gp-x:hover { background:#ff4a5a; color:#fff; }
+  #glitch-pop .gp-body { padding:12px 14px; font-size:13px; }
+  #glitch-pop .gp-body p { margin:8px 0 10px; }
+  #glitch-pop kbd { color:#000; background:#fff; border:1px solid #888; border-radius:3px; padding:0 6px; font-weight:900; }
+  #glitch-pop .gp-btns { display:flex; gap:8px; justify-content:flex-end; }
+  #glitch-pop .gp-fake { min-width:70px; border:1px solid #444; background:#ececf0; cursor:pointer; padding:3px 8px; }
+  @keyframes gp-in { from { transform:scale(0.6) skewX(8deg); filter:hue-rotate(90deg); } to { transform:none; } }
   #toast { position:absolute; left:50%; top:76px; transform:translateX(-50%); background:#0a1020f0; border:1px solid var(--line); border-radius:10px; padding:8px 14px; z-index:30; font-weight:700; font-size:14px; max-width:90vw; text-align:center; }
   .overlay { position:absolute; inset:0; z-index:20; display:grid; place-items:center; background:#05070dcc; padding:16px; }
   #results-table { width:100%; border-collapse:collapse; margin:12px 0; font-size:13px; }
@@ -54872,13 +54883,16 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   "use strict";
   const GROUND = 590, CX = 640, CZ = 0, RADIUS = 600, CEIL = 150, GRAVITY = 2100, JUMP_V = 790;
   const CLASS_IDS = ["duelist", "gojo", "yuta", "hakari", "itadori", "megumi", "jogo", "mahito", "todo", "nanami", "choso", "higuruma"];
-  // the hidden fighter: only selectable after the secret code was verified (see room.js)
-  const SECRET_ID = "chaos";
-  const ALL_IDS = CLASS_IDS.concat(SECRET_ID);
+  // the two hidden gods: each one is only selectable after its own secret code was verified (see room.js)
+  const SECRET_IDS = ["chaos", "balance"];
+  const ALL_IDS = CLASS_IDS.concat(SECRET_IDS);
+  const isGodId = (c) => SECRET_IDS.includes(c);
+  // keys the game does not use: the chaos god's error window can be closed with the one it names
+  const POPUP_KEYS = ["J", "K", "L", "U", "I", "O", "P", "Y", "B", "N", "T"];
 
   const T = {
-    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 560 },
-    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345, chaos: 560 },
+    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 330, balance: 345 },
+    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345, chaos: 440, balance: 420 },
     combo: { dmg: [6, 6, 10], cd: [0.26, 0.28, 0.5], window: 0.8, knock: [150, 150, 560], up: [-60, -60, -320], reach: 72, yutaReach: 98, radius: 54, yutaMul: 1.2 },
     heavy: { windup: 0.17, dmg: 13, reach: 82, radius: 64, cd: 1.6, launch: -760, knock: 260, slamSpeed: 1500, slamDmg: 12, slamR: 165, slamKnock: 520 },
     blackFlash: { window: 0.32, mult: 2.5, chance: 0.04, awak: 25 },
@@ -54961,17 +54975,30 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     sword: { time: 10, reach: 150, radius: 90, dmg: 34, cd: 2.5 },
     objection: { r: 170, dmg: 8, knock: 650, cd: 7 },
     trial: { time: 5, verdictAt: 1.6, confiscate: 12, guilty: 0.5, death: 0.25 },
-    // the hidden god: super speed, teleport, flight, eye lasers, walking dead
-    chaos: { armor: 0.6, dmgMul: 1.25, regen: 3, fly: 430, glide: 0.28, maxFall: 260,
-      flash: { cd: 2.2, range: 950, dmg: 26, stagger: 0.45, iframes: 0.2 },
-      tele: { cd: 3, range: 1500, dmg: 18, stagger: 0.55, iframes: 0.35, missCd: 0.8 },
-      laser: { time: 1.6, every: 0.1, dmg: 5, len: 1300, width: 46, cd: 6 },
-      zombie: { hp: 110, speed: 330, range: 95, dmg: 8, every: 0.8, life: 15, n: 3, cd: 11 },
-      apoc: { time: 6, every: 0.35, dmg: 6, zombies: 2 } },
+    // the hidden gods: ordinary body (a bit more HP, faster), both fly; the power is in the techniques
+    god: { fly: 430, glide: 0.28, maxFall: 260, hover: 230 },
+    // God of Chaos: bugs the game — error windows, freezing lag, a laser he steers himself, walls; domain breaks the arena
+    chaos: {
+      glitch: { n: 3, spread: 0.22, dmg: 7, speed: 1500, radius: 26, life: 1.0, cd: 6, home: 2.2, popup: 4 },
+      popupClose: { easy: 1.7, normal: 1.05, hard: 0.6 },
+      freeze: { dmg: 5, speed: 1150, radius: 30, life: 1.1, cd: 10, home: 1.4, stun: 2.2, r: 170 },
+      laser: { time: 2.2, every: 0.1, dmg: 3.6, len: 1100, width: 44, cd: 8, turn: 2.6 },
+      wall: { len: 340, h: 235, life: 6, cd: 10, dist: 120, thick: 26 },
+      domain: { time: 7, every: 0.4, warn: 0.6, fire: 0.25, beamDmg: 12, beamW: 45, beamH: 320, aimed: 0.7,
+        bolt: { dmg: 6, speed: 1500, radius: 22, home: 1.6, cd: 0.28 }, orb: { dmg: 14, speed: 1200, radius: 40, home: 1.2, cd: 1.1, knock: 520 } } },
+    // God of Balance: eye lasers, a marked place to teleport back to, stone golems, healing; domain mends the arena
+    balance: {
+      eyes: { ticks: 3, every: 0.08, dmg: 6.5, len: 950, width: 34, cd: 2.1 },
+      mark: { near: 220, cd: 6, setCd: 0.6, domainCd: 0.6, iframes: 0.3 },
+      golem: { hp: 115, speed: 270, range: 110, dmg: 9, every: 1.2, life: 14, n: 2, cd: 17, rock: { dmg: 8, speed: 1100, radius: 26, every: 1.6, range: 650, home: 1.2 } },
+      heal: { amount: 55, cd: 21 }, ward: 0.5, wardDmg: 0.78,
+      domain: { time: 7, every: 0.4, regen: 7, orb: { dmg: 8, speed: 650, radius: 30, home: 1.4, life: 2.6 } } },
+    // the chaos domain breaks the arena into 4 pieces (gap = off·√2 ≈ 85 px, a normal jump clears it); balance puts them back
+    split: { off: 60, speed: 80, fallDmg: 14, fallDepth: 300 },
     // domains: any number of casters. Allies casting together fuse their domains; 3+ sides = big clash with an unstable space
     domain: { windup: 1.0, settle: 0.35, cd: 45, startCd: 12, clash: 5, clashWinScale: 0.6, perSide: 1.5, join: 1.5, fusion: 0.75, dominate: 1.3,
       chaosEvery: 1, chaosDmg: 3,
-      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15, todo: 6, nanami: 8, choso: 10, higuruma: 13, chaos: 22 } },
+      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15, todo: 6, nanami: 8, choso: 10, higuruma: 13, chaos: 20, balance: 20 } },
     simple: { time: 4, cd: 18, speedScale: 0.75 },
     burnout: 18,
     rct: { heal: 45, perfect: 65, cd: 18, failCd: 4, dur: 1.15, zoneW: 0.28, perfectW: 0.08 },
@@ -54981,19 +55008,19 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     buffer: 0.2,
   };
   const DOMAIN_TIME = { duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time,
-    todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: T.chaos.apoc.time };
-  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk, judge: T.judge, zombie: T.chaos.zombie };
+    todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: T.chaos.domain.time, balance: T.balance.domain.time };
+  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk, judge: T.judge, golem: T.balance.golem };
   const LEVELS = {
     easy:   { react: 0.34, aimErr: 0.16, dodge: 0.12, techRate: 0.35, rctOk: 0.5, punchRate: 0.5, lead: 0,   domainRate: 0.03, counter: 0.15, strafe: 0.3, heavy: 0.08, bf: 0.05 },
     normal: { react: 0.20, aimErr: 0.07, dodge: 0.40, techRate: 0.60, rctOk: 0.8, punchRate: 0.8, lead: 0.6, domainRate: 0.06, counter: 0.45, strafe: 0.55, heavy: 0.18, bf: 0.3 },
     hard:   { react: 0.11, aimErr: 0.025, dodge: 0.75, techRate: 0.85, rctOk: 0.93, punchRate: 1, lead: 1,  domainRate: 0.10, counter: 0.80, strafe: 0.75, heavy: 0.28, bf: 0.7 },
   };
-  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120, todo: 100, nanami: 95, choso: 330, higuruma: 110, chaos: 120 };
+  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120, todo: 100, nanami: 95, choso: 330, higuruma: 110, chaos: 300, balance: 280 };
   const BOOL_KEYS = ["jump", "dash", "punch", "heavy", "slash", "fire", "purple", "extra", "simple", "domain", "rct"];
   const CDS = ["dashCooldown", "punchCooldown", "heavyCooldown", "slashCooldown", "fireCooldown", "purpleCooldown", "extraCooldown", "simpleCooldown", "rctCooldown", "domainCooldown"];
   const TIMERS = ["dashTime", "rushTime", "attackTime", "cursedTime", "slashTime", "hurtTime", "stunTime", "staggerTime",
     "invincibleTime", "simpleTime", "copyTime", "jackpotTime", "loveHitCooldown", "blinkTime", "bfTime", "speechTime", "focusTime", "soulTime",
-    "clapTime", "ratioMark", "overtimeTime", "counterTime", "scaleTime", "swordTime", "confiscTime", "laserTime"];
+    "clapTime", "ratioMark", "overtimeTime", "counterTime", "scaleTime", "swordTime", "confiscTime", "laserTime", "popupTime", "eyesTime", "frozenTime"];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const fin = (v) => typeof v === "number" && Number.isFinite(v);
   const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
@@ -55004,7 +55031,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     const roster = (opts.fighters && opts.fighters.length >= 2 ? opts.fighters : [{ name: "P1", classId: "duelist", team: 0 }, { name: "BOT", classId: "gojo", team: 1, bot: "normal" }]).slice(0, 4);
     const N = roster.length;
     const G = { players: [], projectiles: [], rikas: [], domain: null, phase: "countdown", round: 1, roundTimer: 3, roundClock: 0, winner: null, matchWinner: null,
-      teamScore: [0, 0, 0, 0], teams: [], arena: { cx: CX, cz: CZ, radius: RADIUS }, roundTime: T.roundTime, roundsToWin: opts.roundsToWin || T.roundsToWin };
+      teamScore: [0, 0, 0, 0], teams: [], arena: { cx: CX, cz: CZ, radius: RADIUS }, roundTime: T.roundTime, roundsToWin: opts.roundsToWin || T.roundsToWin,
+      walls: [], hazards: [], split: { off: 0, target: 0 } };
     const stats = { dmg: roster.map(() => ({})), domains: roster.map(() => 0), jackpots: roster.map(() => 0), blackFlashes: roster.map(() => 0), clashes: 0,
       rctOk: roster.map(() => 0), rctFail: roster.map(() => 0), roundTimes: [], awakenings: roster.map(() => 0), kos: roster.map(() => 0) };
     let events = [];
@@ -55046,7 +55074,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         rctCooldown: 0, domainCooldown: T.domain.startCd, dashTime: 0, attackTime: 0, cursedTime: 0, slashTime: 0, hurtTime: 0, stunTime: 0, stunX: 0,
         stunY: 0, stunZ: 0, staggerTime: 0, invincibleTime: 0, heavyTime: 0, slamming: false, combo: 0, blinkTime: 0, bfTime: 0, speechTime: 0,
         awak: 0, awakTime: 0, focusTime: 0, soulTime: 0, soulBy: -1, shadowTime: 0, target: -1, dead: false,
-        clapTime: 0, ratioMark: 0, overtimeTime: 0, counterTime: 0, scaleTime: 0, swordTime: 0, confiscTime: 0, verdict: null, laserTime: 0 };
+        clapTime: 0, ratioMark: 0, overtimeTime: 0, counterTime: 0, scaleTime: 0, swordTime: 0, confiscTime: 0, verdict: null, laserTime: 0,
+        beamX: 1, beamY: 0, beamZ: 0, eyesTime: 0, frozenTime: 0, popupTime: 0, popupKey: null, popupSeed: 0, markOn: false, markX: 0, markY: 0, markZ: 0 };
     }
     for (let i = 0; i < N; i += 1) {
       const f = roster[i], s = spawnPos(i);
@@ -55149,7 +55178,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         t.copyTime = 0;
         emit({ type: "copyCaptured", player: ti, technique: o.technique, x: t.x, y: t.y - 60, z: t.z });
       }
-      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow", "ratio", "suplex", "gavel", "sword", "flash", "tele"].includes(o.technique);
+      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow", "ratio", "suplex", "gavel", "sword"].includes(o.technique);
       // Nanami's counter stance: a melee hit is parried and answered
       if (t.counterTime > 0 && melee && ai >= 0 && ai !== ti && alive(P[ai])) {
         t.counterTime = 0; t.extraCooldown = T.counter.hitCd;
@@ -55163,8 +55192,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (t.classId === "gojo" && melee && !ownsDomain(ai)) amount *= t.awakTime > 0 ? T.infinity.awakMelee : T.infinity.melee;
       // Mahito reshapes his soul: hard to hurt, except for Itadori who strikes the soul
       if (t.classId === "mahito" && ai >= 0 && ai !== ti) amount *= P[ai].classId === "itadori" ? T.mahito.soulMul : T.mahito.armor;
-      if (t.classId === "chaos" && ai !== ti) amount *= T.chaos.armor;
-      if (ai >= 0 && ai !== ti && P[ai].classId === "chaos") amount *= T.chaos.dmgMul;
+      // the God of Balance resists chaos: everything the God of Chaos does hurts him less
+      if (t.classId === "balance" && ai >= 0 && P[ai].classId === "chaos") amount *= T.balance.wardDmg;
       if (ai >= 0 && ai !== ti && P[ai].awakTime > 0) amount *= T.awak.dmg;
       if (ai >= 0 && ai !== ti && P[ai].overtimeTime > 0) amount *= T.overtime.dmg;
       amount = Math.round(amount * 10) / 10;
@@ -55582,38 +55611,66 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         p.attackTime = 0.3; p.slashTime = 0.3;
         meleeHit(i, T.sword.reach, T.sword.radius, T.sword.dmg, { technique: "sword", stagger: 0.5, power: 650, up: -260 }, "execSword");
       },
-      // ----- the hidden god -----
-      flash(i) {
-        const p = P[i], C = T.chaos.flash, ti = targetOf(i);
+      // ----- God of Chaos -----
+      glitch(i) { // a corrupted packet: on hit an error window pops up on the victim's screen and locks the techniques
+        const p = P[i], C = T.chaos.glitch;
+        p.slashTime = 0.2;
+        const yaw = Math.atan2(p.aimZ, p.aimX), h = Math.hypot(p.aimX, p.aimZ) || 1;
+        for (let k = 0; k < C.n; k += 1) {
+          const off = (k - (C.n - 1) / 2) * C.spread;
+          const pr = spawn(i, "glitch", { dirX: Math.cos(yaw + off) * h, dirY: p.aimY, dirZ: Math.sin(yaw + off) * h, speed: C.speed, radius: C.radius, dmg: C.dmg, life: C.life, technique: "glitch", home: off ? C.home * 0.5 : C.home, stagger: 0.15, target: off ? -1 : undefined });
+          pr.effect = "popup";
+        }
+        emit(ev("glitchShot", i, p.x + p.aimX * 60, p.y - 78, p.z + p.aimZ * 60));
+      },
+      freeze(i) { // lag: on hit the victim hangs in place
+        const p = P[i], C = T.chaos.freeze;
+        p.slashTime = 0.25;
+        const pr = spawn(i, "freeze", { speed: C.speed, radius: C.radius, dmg: C.dmg, life: C.life, technique: "freeze", home: C.home });
+        pr.effect = "freeze";
+        emit(ev("freezeShot", i, pr.x, pr.y, pr.z));
+      },
+      laser(i) {
+        const p = P[i];
+        p.laserTime = T.chaos.laser.time; aux[i].laserT = 0;
+        [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ];
+        emit(ev("chaosLaserStart", i, p.x, p.y - 100, p.z));
+      },
+      wall(i) { // a glitch wall across the aim line: stops enemies and their projectiles (not the god's own team)
+        const p = P[i], C = T.chaos.wall;
+        const h = Math.hypot(p.aimX, p.aimZ) || 1, fx = p.aimX / h, fz = p.aimZ / h;
+        const cx = p.x + fx * C.dist, cz = p.z + fz * C.dist, sx = -fz * C.len / 2, sz = fx * C.len / 2;
+        const w = { id: nextId++, owner: i, team: p.team, x1: cx - sx, z1: cz - sz, x2: cx + sx, z2: cz + sz, h: C.h, life: C.life };
+        G.walls = G.walls.filter((x) => x.owner !== i); // one wall per god
+        G.walls.push(w);
+        emit(ev("wallUp", i, cx, GROUND, cz));
+      },
+      // ----- God of Balance -----
+      eyes(i) {
+        const p = P[i];
+        p.eyesTime = T.balance.eyes.ticks * T.balance.eyes.every + 0.05; aux[i].eyesT = 0; aux[i].eyesN = T.balance.eyes.ticks;
+        [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ];
+        emit(ev("eyeLaser", i, p.x, p.y - 118, p.z));
+      },
+      mark(i) { // far from the mark: teleport to it; at the mark (or none yet): put the mark here
+        const p = P[i], C = T.balance.mark;
+        if (!p.markOn || Math.hypot(p.x - p.markX, p.z - p.markZ) < C.near) {
+          p.markOn = true; p.markX = p.x; p.markY = Math.min(GROUND, p.y); p.markZ = p.z;
+          emit(ev("markSet", i, p.x, GROUND, p.z));
+          return C.setCd;
+        }
         const fx = p.x, fy = p.y, fz = p.z;
-        if (ti < 0 || horiz(p, P[ti]) > C.range) { TECH.rush(i, 1.2); return; }
-        const t = P[ti], [dx, dz] = hdir(p, t);
-        p.x = t.x - dx * 60; p.z = t.z - dz * 60; p.y = Math.min(GROUND, t.y); p.vx = p.vz = 0; p.vy = 0;
-        p.aimX = dx; p.aimZ = dz; p.aimY = 0; p.attackTime = 0.25;
+        p.x = p.markX; p.y = p.markY; p.z = p.markZ; p.vx = p.vy = p.vz = 0;
         p.invincibleTime = Math.max(p.invincibleTime, C.iframes);
-        emit(ev("chaosFlash", i, fx, fy - 70, fz, { tx: p.x, ty: p.y - 70, tz: p.z, target: ti }));
-        hurt(ti, C.dmg, i, Object.assign({ technique: "flash", stagger: C.stagger }, knock(p, ti, 420, -260)));
+        p.rushTime = 0; p.dashTime = 0;
+        emit(ev("markTele", i, fx, fy - 70, fz, { tx: p.x, ty: p.y - 70, tz: p.z }));
+        return ownsDomain(i) ? C.domainCd : C.cd;
       },
-      tele(i) {
-        const p = P[i], C = T.chaos.tele, ti = targetOf(i);
-        if (ti < 0 || horiz(p, P[ti]) > C.range) return false;
-        const t = P[ti], [dx, dz] = hdir(p, t);
-        const fx = p.x, fy = p.y, fz = p.z;
-        let nx = t.x + dx * 75, nz = t.z + dz * 75;
-        const r = Math.hypot(nx - CX, nz - CZ);
-        if (r > RADIUS - 20) { nx = CX + (nx - CX) / r * (RADIUS - 20); nz = CZ + (nz - CZ) / r * (RADIUS - 20); }
-        p.x = nx; p.z = nz; p.y = t.y; p.vx = p.vz = p.vy = 0;
-        const [bx, bz] = hdir(p, t);
-        p.aimX = bx; p.aimZ = bz; p.aimY = 0; aux[i].input.aimX = bx; aux[i].input.aimZ = bz; aux[i].input.aimY = 0;
-        p.invincibleTime = Math.max(p.invincibleTime, C.iframes); p.attackTime = 0.22;
-        emit(ev("chaosTele", i, fx, fy - 70, fz, { tx: p.x, ty: p.y - 70, tz: p.z, target: ti }));
-        hurt(ti, C.dmg, i, Object.assign({ technique: "tele", stagger: C.stagger, unblockable: true }, knock(p, ti, 360, -200)));
-        aux[i].combo = 2; aux[i].comboT = 0; aux[i].lastHitT = 0;
-        return true;
-      },
-      zombies(i) {
-        const n = T.chaos.zombie.n;
-        for (let k = 0; k < n; k += 1) summonMinion(i, "zombie", k - (n - 1) / 2);
+      godHeal(i) {
+        const p = P[i];
+        const healed = Math.round(Math.min(T.balance.heal.amount, p.maxHealth - p.health));
+        p.health = Math.min(p.maxHealth, p.health + healed);
+        emit(ev("rctHealed", i, p.x, p.y - 60, p.z, { healed, perfect: false, god: true }));
       },
       objection(i) {
         const p = P[i];
@@ -55692,6 +55749,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       // Higuruma's verdict: techniques confiscated
       if (p.confiscTime > 0) {
         if (a.burnoutNag <= 0) { emit({ type: "confiscated", player: i, left: Math.ceil(p.confiscTime) }); a.burnoutNag = 2; }
+        return true;
+      }
+      // the chaos god's error window: techniques hang until it is closed
+      if (p.popupTime > 0) {
+        if (a.burnoutNag <= 0) { emit({ type: "popupBlock", player: i }); a.burnoutNag = 1; }
         return true;
       }
       const ownDomain = ownsDomain(i);
@@ -55791,10 +55853,19 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           if (key === "X" && p.extraCooldown <= 0) { p.scaleTime = T.scale.time; p.extraCooldown = T.scale.cd; emit(ev("redScale", i, p.x, p.y - 70, p.z)); return true; }
           break;
         case "chaos":
-          if (key === "E" && p.slashCooldown <= 0) { TECH.flash(i); p.slashCooldown = T.chaos.flash.cd; return true; }
-          if (key === "Q" && p.fireCooldown <= 0) { p.fireCooldown = TECH.tele(i) ? T.chaos.tele.cd : T.chaos.tele.missCd; return true; }
-          if (key === "R" && p.purpleCooldown <= 0) { p.laserTime = T.chaos.laser.time; a.laserT = 0; p.purpleCooldown = T.chaos.laser.cd; emit(ev("chaosLaserStart", i, p.x, p.y - 120, p.z)); return true; }
-          if (key === "X" && p.extraCooldown <= 0) { TECH.zombies(i); p.extraCooldown = T.chaos.zombie.cd; return true; }
+          if (key === "E" && p.slashCooldown <= 0) { TECH.glitch(i); p.slashCooldown = T.chaos.glitch.cd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.freeze(i); p.fireCooldown = T.chaos.freeze.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { TECH.laser(i); p.purpleCooldown = T.chaos.laser.cd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) { TECH.wall(i); p.extraCooldown = T.chaos.wall.cd; return true; }
+          break;
+        case "balance":
+          if (key === "E" && p.slashCooldown <= 0) { TECH.eyes(i); p.slashCooldown = T.balance.eyes.cd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { p.fireCooldown = TECH.mark(i); return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { for (let k = 0; k < T.balance.golem.n; k += 1) summonMinion(i, "golem", k ? -1 : 1); p.purpleCooldown = T.balance.golem.cd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) {
+            if (p.health >= p.maxHealth) { if (a.burnoutNag <= 0) { emit({ type: "rctFull", player: i }); a.burnoutNag = 1; } return true; }
+            TECH.godHeal(i); p.extraCooldown = T.balance.heal.cd; return true;
+          }
           break;
         case "higuruma":
           if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.gavel(i) ? T.gavel.cd : T.gavel.missCd; return true; }
@@ -56027,12 +56098,13 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         inp.moveX = msg.moveX * k; inp.moveZ = msg.moveZ * k;
       }
       if (fin(msg.target)) inp.target = msg.target | 0;
+      if (msg.closePopup === true) closePopup(i);
     }
 
     // ---------- round flow ----------
     function startRound() {
       for (let i = 0; i < N; i += 1) resetPlayer(i);
-      G.projectiles = []; G.rikas = []; G.domain = null;
+      G.projectiles = []; G.rikas = []; G.domain = null; G.walls = []; G.hazards = []; G.split = { off: 0, target: 0 };
       G.phase = "countdown"; G.roundTimer = 3; G.winner = null; G.roundClock = 0;
       emit({ type: "round", round: G.round });
     }
@@ -56051,7 +56123,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         emit({ type: "roundWin", team });
         if (G.teamScore[team] >= G.roundsToWin) { G.matchWinner = team; emit({ type: "matchWin", team }); }
       } else emit({ type: "roundDraw" });
-      G.domain = null; G.projectiles = []; G.rikas = [];
+      G.domain = null; G.projectiles = []; G.rikas = []; G.walls = []; G.hazards = [];
       for (const p of P) {
         p.grabbedBy = null; p.rct = null; p.loveStage = null; p.fireCharge = 0; p.purpleCharge = 0; p.cleaveTime = 0; p.heavyTime = 0;
         p.stunTime = 0; p.simpleTime = 0; p.rushTime = 0; p.dashTime = 0; p.copyTime = 0; p.staggerTime = 0; p.slamming = false;
@@ -56084,7 +56156,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       if (p.jackpotTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.gamble.regen * dt);
       a.calm += dt;
       if (p.scaleTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.scale.regen * dt);
-      if (p.classId === "chaos" && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.chaos.regen * dt);
+      if (p.classId === "balance" && alive(p) && ownsDomain(i)) p.health = Math.min(p.maxHealth, p.health + T.balance.domain.regen * dt);
       if (p.classId === "mahito" && alive(p) && a.calm > T.mahito.regenDelay && p.health < p.maxHealth) p.health = Math.min(p.maxHealth, p.health + T.mahito.regen * dt);
     }
     function setAim(p, inp) { p.aimX = inp.aimX; p.aimY = inp.aimY; p.aimZ = inp.aimZ; p.aim = Math.atan2(p.aimZ, p.aimX); }
@@ -56104,23 +56176,99 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       }
       if (p.shadowTime > 0) return; // hidden in the shadows: move only
       if (pressed(i, "dash") && p.dashCooldown <= 0) { used(i, "dash"); dash(i); return; }
+      // inside his own domain the chaos god throws lasers and bolts instead of punches
+      if (p.classId === "chaos" && ownsDomain(i)) {
+        const C = T.chaos.domain;
+        if (pressed(i, "heavy") && p.heavyCooldown <= 0) {
+          used(i, "heavy"); p.heavyCooldown = C.orb.cd; p.attackTime = 0.26;
+          spawn(i, "chaosOrb", { speed: C.orb.speed, radius: C.orb.radius, dmg: C.orb.dmg, life: 1.2, technique: "chaosOrb", home: C.orb.home, knock: C.orb.knock, stagger: 0.35 });
+          emit(ev("chaosBolt", i, p.x, p.y - 80, p.z, { big: true }));
+        }
+        if ((inp.punch || pressed(i, "punch")) && p.punchCooldown <= 0) {
+          used(i, "punch"); p.punchCooldown = C.bolt.cd; p.attackTime = 0.18;
+          spawn(i, "chaosBolt", { speed: C.bolt.speed, radius: C.bolt.radius, dmg: C.bolt.dmg, life: 0.9, technique: "chaosBolt", home: C.bolt.home, stagger: 0.12 });
+          emit(ev("chaosBolt", i, p.x, p.y - 80, p.z));
+        }
+      }
       if (pressed(i, "heavy") && startHeavy(i)) { used(i, "heavy"); return; }
       for (const [k, key] of [["slash", "E"], ["fire", "Q"], ["purple", "R"], ["extra", "X"]]) {
         if (pressed(i, k) && tech(i, key)) { used(i, k); if (isBusy(i) || G.phase !== "fighting") return; }
       }
       if ((inp.punch || pressed(i, "punch")) && p.punchCooldown <= 0) { used(i, "punch"); punch(i); }
     }
+    // ---------- broken arena (chaos domain): 4 pieces pushed apart along the diagonals ----------
+    function pieceOf(x, z) {
+      const off = G.split.off / Math.SQRT2;
+      const qx = x >= CX ? 1 : -1, qz = z >= CZ ? 1 : -1;
+      return { qx, qz, ox: CX + qx * off, oz: CZ + qz * off };
+    }
+    function onFloor(x, z) {
+      if (G.split.off < 1) return true;
+      const pc = pieceOf(x, z), lx = x - pc.ox, lz = z - pc.oz;
+      return lx * pc.qx >= 0 && lz * pc.qz >= 0 && Math.hypot(lx, lz) <= RADIUS;
+    }
+    function splitStep(dt) {
+      const s = G.split;
+      if (s.off === s.target) return;
+      const prev = s.off;
+      s.off = s.off < s.target ? Math.min(s.target, s.off + T.split.speed * dt) : Math.max(s.target, s.off - T.split.speed * dt);
+      const d = (s.off - prev) / Math.SQRT2;
+      // everything standing on a piece moves with it
+      const carry = (o) => { const qx = o.x >= CX ? 1 : -1, qz = o.z >= CZ ? 1 : -1; o.x += qx * d; o.z += qz * d; };
+      for (const p of P) if (alive(p) && p.grabbedBy === null) { carry(p); if (p.stunTime > 0) { p.stunX = p.x; p.stunZ = p.z; } }
+      for (const r of G.rikas) carry(r);
+      for (const w of G.walls) { const qx = (w.x1 + w.x2) / 2 >= CX ? 1 : -1, qz = (w.z1 + w.z2) / 2 >= CZ ? 1 : -1; w.x1 += qx * d; w.x2 += qx * d; w.z1 += qz * d; w.z2 += qz * d; }
+      if (s.off === 0 && prev > 0) emit({ type: "arenaMended" });
+    }
+    function fellIntoVoid(p) {
+      const pc = pieceOf(p.x, p.z), m = 70;
+      // back onto the nearest piece, a little in from the broken edge
+      let lx = p.x - pc.ox, lz = p.z - pc.oz;
+      if (lx * pc.qx < m) lx = pc.qx * m;
+      if (lz * pc.qz < m) lz = pc.qz * m;
+      const l = Math.hypot(lx, lz);
+      if (l > RADIUS - 40) { lx *= (RADIUS - 40) / l; lz *= (RADIUS - 40) / l; }
+      p.x = pc.ox + lx; p.z = pc.oz + lz; p.y = GROUND - 260; p.vx = p.vz = 0; p.vy = 0;
+      emit(ev("voidFall", p.index, p.x, p.y - 60, p.z));
+      hurt(p.index, T.split.fallDmg, -1, { unblockable: true, src: "void", stagger: 0.4 });
+    }
+    function wallPush(p, a) {
+      a.wallHit = 0;
+      for (const w of G.walls) {
+        if (w.team === p.team || GROUND - p.y > w.h) continue;
+        const vx = w.x2 - w.x1, vz = w.z2 - w.z1, L2 = vx * vx + vz * vz || 1;
+        const k = clamp(((p.x - w.x1) * vx + (p.z - w.z1) * vz) / L2, 0, 1);
+        const cx = w.x1 + vx * k, cz = w.z1 + vz * k, dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), min = T.chaos.wall.thick / 2 + 24;
+        if (d >= min) continue;
+        let nx, nz;
+        if (d > 0.01) { nx = dx / d; nz = dz / d; } else { const l = Math.sqrt(L2); nx = -vz / l; nz = vx / l; }
+        p.x = cx + nx * min; p.z = cz + nz * min;
+        const into = p.vx * nx + p.vz * nz;
+        if (into < 0) { p.vx -= into * nx; p.vz -= into * nz; }
+        a.wallHit = 1;
+      }
+    }
     function integrate(p, a, dt, gravity) {
       if (gravity) p.vy += GRAVITY * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      const dx = p.x - CX, dz = p.z - CZ, r = Math.hypot(dx, dz);
+      if (G.walls.length) wallPush(p, a);
+      const split = G.split.off >= 1;
+      const pc = split ? pieceOf(p.x, p.z) : { ox: CX, oz: CZ };
+      const dx = p.x - pc.ox, dz = p.z - pc.oz, r = Math.hypot(dx, dz);
       if (r > RADIUS) {
         const nx = dx / r, nz = dz / r;
-        p.x = CX + nx * RADIUS; p.z = CZ + nz * RADIUS;
+        p.x = pc.ox + nx * RADIUS; p.z = pc.oz + nz * RADIUS;
         const out = p.vx * nx + p.vz * nz;
         if (out > 0) { p.vx -= out * nx; p.vz -= out * nz; }
       }
       if (p.y < CEIL) { p.y = CEIL; p.vy = Math.max(0, p.vy); }
+      // over a gap between the pieces there is no floor: fall through
+      if (split && (p.y > GROUND + 20 || (p.y >= GROUND - 2 && !onFloor(p.x, p.z)))) {
+        p.onGround = false;
+        if (a.slam) { a.slam = false; p.slamming = false; }
+        if (p.y > GROUND + T.split.fallDepth) fellIntoVoid(p);
+        return;
+      }
       if (p.y >= GROUND) {
         if (!p.onGround && p.vy > 350) emit(ev("land", p.index, p.x, GROUND, p.z));
         p.y = GROUND; p.vy = 0; p.onGround = true; a.airJumps = 1;
@@ -56148,38 +56296,36 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const accel = Math.min(1, (!alive(p) ? 4 : p.hurtTime > 0 ? 5 : p.onGround ? 18 : 8) * dt);
       p.vx += (mx * speed - p.vx) * accel;
       p.vz += (mz * speed - p.vz) * accel;
-      // the god flies: hold jump to rise, otherwise glide down slowly
-      const fly = p.classId === "chaos" && alive(p) && !p.onGround && !isDisabled(i);
+      if (p.classId === "chaos" && p.onGround && ownsDomain(i) && !isDisabled(i)) { p.vy = -JUMP_V * 0.6; p.onGround = false; }
+      // the gods fly: hold jump to rise, otherwise glide down slowly; the chaos god hovers during his own domain
+      const fly = isGodId(p.classId) && alive(p) && !p.onGround && !isDisabled(i);
       if (fly) {
-        if (inp.jump && !isBusy(i)) p.vy += (-T.chaos.fly - p.vy) * Math.min(1, 6 * dt);
-        else p.vy = Math.min(T.chaos.maxFall, p.vy + GRAVITY * T.chaos.glide * dt);
+        const C = T.god;
+        if (inp.jump && !isBusy(i)) p.vy += (-C.fly - p.vy) * Math.min(1, 6 * dt);
+        else if (p.classId === "chaos" && ownsDomain(i) && p.y > GROUND - C.hover) p.vy += (-C.fly * 0.5 - p.vy) * Math.min(1, 4 * dt);
+        else if (p.classId === "chaos" && ownsDomain(i)) p.vy *= Math.max(0, 1 - 5 * dt);
+        else p.vy = Math.min(C.maxFall, p.vy + GRAVITY * C.glide * dt);
       }
       integrate(p, a, dt, !fly);
     }
     function specials(i, dt) {
       const p = P[i], a = aux[i];
       if (!alive(p)) return;
-      if (p.laserTime > 0 && !isDisabled(i)) {
+      // beams: the chaos god's laser (he steers it himself — it turns toward his aim at a limited speed) and the balance god's eye lasers
+      if (p.laserTime > 0 && isDisabled(i)) p.laserTime = 0;
+      if (p.eyesTime > 0 && isDisabled(i)) p.eyesTime = 0;
+      if (p.laserTime > 0) {
+        const C = T.chaos.laser;
+        const [bx, by, bz] = [p.beamX, p.beamY, p.beamZ], [ax, ay, az] = [p.aimX, p.aimY, p.aimZ];
+        const ang = Math.acos(clamp(bx * ax + by * ay + bz * az, -1, 1)), maxA = C.turn * dt;
+        if (ang > 1e-4) { const k = Math.min(1, maxA / ang); [p.beamX, p.beamY, p.beamZ] = norm3(bx + (ax - bx) * k, by + (ay - by) * k, bz + (az - bz) * k); }
         a.laserT = (a.laserT || 0) - dt;
-        if (a.laserT <= 0) {
-          a.laserT += T.chaos.laser.every;
-          const C = T.chaos.laser, sx = p.x + p.aimX * 20, sy = p.y - 122, sz = p.z + p.aimZ * 20;
-          // the beam tracks the target
-          let [dx, dy, dz] = [p.aimX, p.aimY, p.aimZ];
-          const ti = targetOf(i);
-          if (ti >= 0) [dx, dy, dz] = norm3(P[ti].x - sx, (P[ti].y - 62) - sy, P[ti].z - sz);
-          let len = C.len;
-          if (dy > 0.01) len = Math.min(len, (GROUND - sy) / dy);
-          const ex = sx + dx * len, ey = sy + dy * len, ez = sz + dz * len;
-          emit(ev("chaosLaser", i, sx, sy, sz, { tx: ex, ty: ey, tz: ez }));
-          for (const j of enemies(i)) {
-            const t = P[j];
-            if (segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 62, t.z) > C.width + 20) continue;
-            hurt(j, C.dmg, i, { technique: "laser", fx: "none", stagger: 0.12 });
-            if (G.phase !== "fighting") return;
-          }
-          for (const r of [...G.rikas]) if (P[r.owner].team !== p.team && segDist(sx, sy, sz, ex, ey, ez, r.x, r.y, r.z) < C.width + 30) hurtRika(r, C.dmg, i);
-        }
+        if (a.laserT <= 0) { a.laserT += C.every; if (!beamHit(i, C.len, C.width, C.dmg, "laser", 0.1)) return; }
+      }
+      if (p.eyesTime > 0 && a.eyesN > 0) {
+        const C = T.balance.eyes;
+        a.eyesT = (a.eyesT || 0) - dt;
+        if (a.eyesT <= 0) { a.eyesT += C.every; a.eyesN -= 1; [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ]; if (!beamHit(i, C.len, C.width, C.dmg, "eyes", 0.15)) return; }
       }
       if (p.fireCharge > 0) {
         if (isDisabled(i)) { p.fireCharge = 0; p.fireCooldown = 5; }
@@ -56319,6 +56465,56 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const k = clamp(((px - sx) * vx + (py - sy) * vy + (pz - sz) * vz) / (vx * vx + vy * vy + vz * vz || 1), 0, 1);
       return Math.hypot(px - (sx + vx * k), py - (sy + vy * k), pz - (sz + vz * k));
     }
+    // the chaos god's bugs: an error window on the victim's screen, or a freeze (lag) in place
+    function glitchEffect(ti, kind, by) {
+      const t = P[ti];
+      if (!alive(t)) return;
+      const ward = t.classId === "balance" ? T.balance.ward : 1; // balance keeps order: the chaos bugs last shorter on him
+      if (kind === "popup") {
+        t.popupTime = T.chaos.glitch.popup * ward; t.popupSeed = Math.floor(rand() * 1e6);
+        t.popupKey = POPUP_KEYS[Math.floor(rand() * POPUP_KEYS.length)];
+        t.fireCharge = 0; t.purpleCharge = 0;
+        emit(ev("popup", by, t.x, t.y - 60, t.z, { target: ti, key: t.popupKey }));
+      } else if (kind === "freeze") {
+        t.stunTime = Math.max(t.stunTime, T.chaos.freeze.stun * ward); t.stunX = t.x; t.stunY = t.y; t.stunZ = t.z; t.vx = t.vy = t.vz = 0;
+        t.heavyTime = 0; t.rushTime = 0; t.dashTime = 0; t.fireCharge = 0; t.purpleCharge = 0; t.rct = null;
+        aux[ti].strikeTime = 0; aux[ti].barrage = 0; aux[ti].slam = false; t.slamming = false;
+        if (t.loveStage && t.loveStage !== "beam") t.loveStage = null;
+        t.frozenTime = T.chaos.freeze.stun * ward;
+        emit(ev("freeze", by, t.x, t.y - 60, t.z, { target: ti }));
+      }
+    }
+    function closePopup(i) {
+      const p = P[i];
+      if (!p || p.popupTime <= 0) return;
+      p.popupTime = 0;
+      emit({ type: "popupClosed", player: i });
+    }
+    // one tick of a god's beam from the head along p.beam*: false if the round ended
+    function beamHit(i, len, width, dmg, technique, stagger) {
+      const p = P[i], sx = p.x + p.beamX * 20, sy = p.y - 118, sz = p.z + p.beamZ * 20;
+      if (p.beamY > 0.01) len = Math.min(len, (GROUND - sy) / p.beamY);
+      // stone golems stand in the way: the beam stops at the first one and burns it instead
+      let shield = null;
+      for (const r of G.rikas) {
+        if (r.kind !== "golem" || P[r.owner].team === p.team) continue;
+        const k = (r.x - sx) * p.beamX + (r.y - 30 - sy) * p.beamY + (r.z - sz) * p.beamZ;
+        if (k <= 0 || k >= len) continue;
+        if (Math.hypot(sx + p.beamX * k - r.x, sy + p.beamY * k - (r.y - 30), sz + p.beamZ * k - r.z) < width + 45) { len = k; shield = r; }
+      }
+      const ex = sx + p.beamX * len, ey = sy + p.beamY * len, ez = sz + p.beamZ * len;
+      if (shield) { hurtRika(shield, dmg * 0.5, i); emit(ev("beamBlocked", i, ex, ey, ez)); }
+      emit(ev(technique === "eyes" ? "eyeBeam" : "chaosLaser", i, sx, sy, sz, { tx: ex, ty: ey, tz: ez }));
+      for (const j of enemies(i)) {
+        const t = P[j];
+        const d = Math.min(segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 100, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 55, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 15, t.z));
+        if (d > width + 20) continue;
+        hurt(j, dmg, i, { technique, fx: technique === "eyes" ? "hit" : "none", stagger, x: t.x, y: t.y - 60, z: t.z });
+        if (G.phase !== "fighting") return false;
+      }
+      for (const r of [...G.rikas]) if (P[r.owner].team !== p.team && segDist(sx, sy, sz, ex, ey, ez, r.x, r.y, r.z) < width + 30) hurtRika(r, dmg, i);
+      return true;
+    }
     function loveStep(i, dt) {
       const p = P[i];
       const r = myRika(i);
@@ -56374,6 +56570,18 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         const dx = tx - r.x, dy = ty - r.y, dz = tz - r.z, d = Math.hypot(dx, dy, dz);
         if (d > 1) { const m = Math.min(d, sp * dt); r.x += dx / d * m; r.y += dy / d * m; r.z += dz / d * m; }
         r.attackCooldown = Math.max(0, r.attackCooldown - dt);
+        // stone golems throw rocks at enemies they cannot reach (flying gods, jumpers)
+        if (r.kind === "golem" && oi >= 0) {
+          const o = P[oi], C = st.rock;
+          r.rockCd = Math.max(0, (r.rockCd ?? 0.6) - dt);
+          r.high = o.y < GROUND - 120 ? (r.high || 0) + dt : 0; // only targets that stay up (fliers), not a normal jump
+          if (r.rockCd <= 0 && r.high > 0.9 && Math.hypot(o.x - r.x, o.z - r.z) < C.range) {
+            r.rockCd = C.every;
+            const [dx, dy, dz] = norm3(o.x - r.x, (o.y - 60) - (r.y - 40), o.z - r.z);
+            spawn(r.owner, "rock", { x: r.x, y: r.y - 40, z: r.z, dirX: dx, dirY: dy, dirZ: dz, speed: C.speed, radius: C.radius, dmg: C.dmg, life: 1, technique: "golemRock", home: C.home, target: oi, knock: 200, stagger: 0.3 });
+            emit(ev("rockThrow", r.owner, r.x, r.y - 40, r.z));
+          }
+        }
         if (!love && oi >= 0 && r.attackCooldown <= 0) {
           const o = P[oi];
           if (Math.hypot(o.x - r.x, (o.y - 60) - r.y, o.z - r.z) < st.range) {
@@ -56439,6 +56647,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         steer(pr, dt);
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
         if (Math.hypot(pr.x - CX, pr.z - CZ) > RADIUS + 400 || pr.y < -150) { remove(); continue; }
+        // the chaos god's walls stop enemy projectiles (Hollow Purple / Meteor smash the wall instead)
+        const wall = G.walls.find((w) => w.team !== pr.team && GROUND - pr.y < w.h + pr.radius && segDist(w.x1, 0, w.z1, w.x2, 0, w.z2, pr.x, 0, pr.z) < T.chaos.wall.thick / 2 + pr.radius);
+        if (wall) {
+          if (pr.type === "purple" || pr.type === "meteor") { wall.life = 0; emit(ev("wallBreak", wall.owner, pr.x, pr.y, pr.z)); }
+          else { emit(ev("wallBlock", wall.owner, pr.x, pr.y, pr.z)); remove(); continue; }
+        }
         if (pr.y > GROUND - 4) {
           if (pr.type === "fire" || pr.type === "meteor") {
             const sr = pr.splashR || T.fire.splashR;
@@ -56469,6 +56683,10 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           const res = hurt(ti, pr.damage, pr.owner, { technique: pr.technique, src: pr.type === "sword" ? "swords" : undefined, x: pr.x, y: pr.y, z: pr.z,
             kx: pr.vx / sp * pr.knock, kz: pr.vz / sp * pr.knock, ky: pr.knock ? -pr.knock * 0.3 : 0, stagger: pr.stagger || (pr.knock >= 200 ? 0.2 : 0.1) });
           if (G.phase !== "fighting") return;
+          if (res !== -1 && pr.effect) {
+            glitchEffect(ti, pr.effect, pr.owner);
+            if (pr.effect === "freeze") for (const j of enemies(pr.owner)) if (j !== ti && horiz(P[j], t) < T.chaos.freeze.r && Math.abs(P[j].y - t.y) < 200) glitchEffect(j, "freeze", pr.owner);
+          }
           if (res !== -1) {
             if (pr.type === "fire" || pr.type === "ember" || pr.type === "isomer") emit(ev("explode", pr.owner, pr.x, pr.y, pr.z, { small: pr.type !== "fire" }));
             if (pr.pierce) pr.hitIds.push(ti); else { remove(); gone = true; break; }
@@ -56484,7 +56702,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         }
       }
     }
-    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every, todo: T.boogie.every, nanami: T.office.every, choso: T.bloodDomain.every, higuruma: 0.25, chaos: T.chaos.apoc.every };
+    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every, todo: T.boogie.every, nanami: T.office.every, choso: T.bloodDomain.every, higuruma: 0.25, chaos: T.chaos.domain.every, balance: T.balance.domain.every };
     function makeActive(owners, time, visualTime) {
       const nd = makeDomain("active", owners[0]);
       nd.owners = owners.slice(); nd.time = time; nd.visualTime = visualTime;
@@ -56539,8 +56757,24 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       } else if (cls === "choso") {
         sureHitAll(ow, T.bloodDomain.dmg, "bloodStrike");
       } else if (cls === "chaos") {
-        if (!sureHitAll(ow, T.chaos.apoc.dmg, "chaosStrike", { stagger: 0.15 })) return;
-        if (!d.burst[ow] && d.ages[ow] >= 1) { d.burst[ow] = true; for (let k = 0; k < T.chaos.apoc.zombies; k += 1) summonMinion(ow, "zombie", k ? -1 : 1); }
+        // the world breaks: the arena splits into 4 pieces (they stay apart after the domain) and stray lasers cross it
+        if (!d.burst[ow]) { d.burst[ow] = true; G.split.target = T.split.off; emit(ev("arenaBreak", ow, CX, GROUND, CZ)); }
+        const C = T.chaos.domain;
+        let x0, z0;
+        const ang = rand() * Math.PI;
+        if (victims.length && rand() < C.aimed) { const t = P[victims[Math.floor(rand() * victims.length)]]; x0 = t.x; z0 = t.z; }
+        else { const a = rand() * Math.PI * 2, r = rand() * RADIUS * 0.8; x0 = CX + Math.cos(a) * r; z0 = CZ + Math.sin(a) * r; }
+        const L = RADIUS * 1.15, ux = Math.cos(ang), uz = Math.sin(ang);
+        G.hazards.push({ id: nextId++, owner: ow, team: P[ow].team, x1: x0 - ux * L, z1: z0 - uz * L, x2: x0 + ux * L, z2: z0 + uz * L, warn: C.warn, fire: C.fire, hit: [] });
+      } else if (cls === "balance") {
+        // balance returns: the arena pieces come back, balance orbs fly in from every side
+        if (!d.burst[ow]) { d.burst[ow] = true; if (G.split.target > 0 || G.split.off > 0) { G.split.target = 0; emit(ev("arenaMend", ow, CX, GROUND, CZ)); } }
+        if (victims.length) {
+          const C = T.balance.domain.orb, oi = victims[Math.floor(rand() * victims.length)], o = P[oi];
+          const a = rand() * Math.PI * 2, sx = CX + Math.cos(a) * (RADIUS + 60), sz = CZ + Math.sin(a) * (RADIUS + 60), sy = GROUND - 120 - rand() * 260;
+          const [dx, dy, dz] = norm3(o.x - sx, (o.y - 60) - sy, o.z - sz);
+          spawn(ow, "orb", { x: sx, y: sy, z: sz, dirX: dx, dirY: dy, dirZ: dz, speed: C.speed, radius: C.radius, dmg: C.dmg, life: C.life, technique: "orb", home: C.home, target: oi, stagger: 0.2 });
+        }
       } else if (cls === "higuruma") {
         if (d.ages[ow] < T.trial.verdictAt) return;
         // the verdict: no damage, but a sentence for every defendant outside a simple domain
@@ -56689,6 +56923,25 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       G.domain = nd;
       emit({ type: "clashStart", player: nd.owner, challenger: nd.challenger, sides: sides.length, n: d.casts.length });
     }
+    // walls fade, stray chaos lasers warn then fire, the arena pieces drift
+    function worldStep(dt) {
+      if (G.walls.length) { for (const w of G.walls) w.life -= dt; G.walls = G.walls.filter((w) => w.life > 0 && alive(P[w.owner])); }
+      for (const h of [...G.hazards]) {
+        if (h.warn > 0) { h.warn -= dt; if (h.warn <= 0) emit({ type: "hazardFire", x: (h.x1 + h.x2) / 2, z: (h.z1 + h.z2) / 2, player: h.owner }); continue; }
+        const C = T.chaos.domain;
+        for (let j = 0; j < N; j += 1) {
+          const t = P[j];
+          if (t.team === h.team || !alive(t) || h.hit.includes(j) || GROUND - t.y > C.beamH) continue;
+          if (segDist(h.x1, 0, h.z1, h.x2, 0, h.z2, t.x, 0, t.z) > C.beamW + 18) continue;
+          h.hit.push(j);
+          hurt(j, C.beamDmg, h.owner, { technique: "strayLaser", unblockable: true, stagger: 0.3, x: t.x, y: t.y - 60, z: t.z });
+          if (G.phase !== "fighting") return;
+        }
+        h.fire -= dt;
+        if (h.fire <= 0) G.hazards = G.hazards.filter((x) => x !== h);
+      }
+      splitStep(dt);
+    }
     function fightStep(dt) {
       if (G.domain && G.domain.type === "casting") { castingStep(dt); return; }
       G.roundClock += dt;
@@ -56700,6 +56953,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       for (let i = 0; i < N; i += 1) { specials(i, dt); if (G.phase !== "fighting") return; }
       updateRikas(dt); if (G.phase !== "fighting") return;
       updateProjectiles(dt); if (G.phase !== "fighting") return;
+      worldStep(dt); if (G.phase !== "fighting") return;
       domainStep(dt); if (G.phase !== "fighting") return;
       rctStep(dt);
       if (G.roundClock >= T.roundTime) timeUp();
@@ -56751,6 +57005,29 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       };
       applyMove();
       inp.punch = b.holdPunch;
+      // the chaos god's error window: a bot needs a moment to find the X
+      if (p.popupTime > 0) {
+        if (b.popupT == null) b.popupT = T.chaos.popupClose[levels[i]] * (0.75 + rand() * 0.5);
+        b.popupT -= dt;
+        if (b.popupT <= 0) { b.popupT = null; closePopup(i); }
+      } else b.popupT = null;
+      // gods: fly up for a while (hold jump up to the chosen height, then glide)
+      if (isGodId(p.classId)) {
+        if (b.fly > 0 && G.phase === "fighting") {
+          b.fly -= dt;
+          inp.jump = p.y > GROUND - b.flyH;
+          if (p.onGround) a.latch.jump = T.buffer;
+        } else inp.jump = false;
+      }
+      if (G.phase === "fighting" && !isDisabled(i)) {
+        // blocked by a wall: jump it (double jump clears it)
+        if (a.wallHit && (p.onGround || (p.vy > -150 && a.airJumps > 0))) a.latch.jump = T.buffer;
+        // broken arena: jump over the gaps, double-jump out of them
+        if (G.split.off >= 1 && !isGodId(p.classId)) {
+          if (p.onGround && !onFloor(p.x + p.vx * 0.14, p.z + p.vz * 0.14)) a.latch.jump = T.buffer;
+          else if (p.y > GROUND + 10 && a.airJumps > 0) a.latch.jump = T.buffer;
+        }
+      }
       if (a.lastHitT < 0.12 && p.heavyCooldown <= 0 && !b.bfTry) { b.bfTry = true; if (rand() < L.bf) a.latch.heavy = T.buffer; }
       if (a.lastHitT > 0.3) b.bfTry = false;
       const d = G.domain;
@@ -56784,6 +57061,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       applyMove();
       inp.punch = b.holdPunch;
     }
+    // is fighter p inside (or close to) the laser line of god j?
+    function beamOn(j, p) {
+      const g = P[j], sx = g.x, sy = g.y - 118, sz = g.z;
+      return segDist(sx, sy, sz, sx + g.beamX * 1100, sy + g.beamY * 1100, sz + g.beamZ * 1100, p.x, p.y - 60, p.z) < 110;
+    }
     function decide(b, L) {
       const i = b.i, p = P[i], o = P[b.target], a = aux[i];
       const press = (k) => { a.latch[k] = T.buffer; };
@@ -56805,9 +57087,24 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       }
       const blue = G.projectiles.find((pr) => pr.team !== p.team && pr.type === "blue" && Math.hypot(pr.x - p.x, pr.y - (p.y - 60), pr.z - p.z) < T.blue.pullR);
       const threat = G.projectiles.find((pr) => threatOf(pr, p));
-      const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam");
+      const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam" || (P[j].laserTime > 0 && beamOn(j, p)));
+      if (p.classId === "balance" && foes.some((j) => P[j].laserTime > 0 && beamOn(j, p)) && p.fireCooldown <= 0 && p.markOn && Math.hypot(p.x - p.markX, p.z - p.markZ) > T.balance.mark.near && rand() < L.dodge) { press("fire"); return; }
       const door = foes.some((j) => { const dp = aux[j].doorPending; return (dp && Math.hypot(dp.x - p.x, dp.z - p.z) < T.door.hitR + 40) || aux[j].areas.some((ar) => ar.r && Math.hypot(ar.x - p.x, ar.z - p.z) < ar.r + 40); });
       const heavyIncoming = foes.some((j) => P[j].heavyTime > 0 && horiz(p, P[j]) < 130);
+      const hazard = G.hazards.find((h) => h.team !== p.team && segDist(h.x1, 0, h.z1, h.x2, 0, h.z2, p.x, 0, p.z) < T.chaos.domain.beamW + 70);
+      if (hazard && rand() < L.dodge) {
+        // step out of a stray laser's line, perpendicular to it
+        const vx = hazard.x2 - hazard.x1, vz = hazard.z2 - hazard.z1, L2 = vx * vx + vz * vz || 1;
+        const k = ((p.x - hazard.x1) * vx + (p.z - hazard.z1) * vz) / L2;
+        const [ux, uz] = hdir({ x: hazard.x1 + vx * k, z: hazard.z1 + vz * k }, p), [fx, fz] = hdir(p, o);
+        b.mf = ux * fx + uz * fz; b.ms = ux * -fz + uz * fx;
+        if (p.dashCooldown <= 0 && rand() < 0.6) press("dash");
+        return;
+      }
+      if (isGodId(p.classId) && !(b.fly > 0)) {
+        const close = foes.filter((j) => horiz(p, P[j]) < 230).length;
+        if (close >= 2 || p.laserTime > 0 || (p.classId === "chaos" && ownsDomain(i)) || rand() < 0.02) { b.fly = 1.2 + rand() * 2; b.flyH = 140 + rand() * 140; }
+      }
       if (p.classId === "todo" && threat && p.extraCooldown <= 0 && !p.burnout && p.confiscTime <= 0 && rand() < L.dodge) { press("extra"); return; }
       const meleeIncoming = foes.some((j) => horiz(p, P[j]) < 140 && (P[j].heavyTime > 0 || P[j].attackTime > 0.1 || aux[j].barrage > 0 || aux[j].strikeTime > 0 || P[j].rushTime > 0));
       if (p.classId === "nanami" && meleeIncoming && p.extraCooldown <= 0 && !p.burnout && p.confiscTime <= 0 && rand() < L.dodge) { press("extra"); b.mf = b.ms = 0; return; }
@@ -56832,6 +57129,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       b.holdPunch = dist < 115 && Math.abs(dy) < 130 && rand() < L.punchRate;
       if (dist < 105 && p.heavyCooldown <= 0 && rand() < L.heavy) press("heavy");
       if (!p.onGround && dist < 140 && o.onGround && p.heavyCooldown <= 0 && rand() < L.heavy) press("heavy");
+      if (p.classId === "chaos" && ownsDomain(i)) { b.holdPunch = dist < 950; if (p.heavyCooldown <= 0 && dist < 900) press("heavy"); }
       if (!p.burnout && p.simpleTime <= 0 && p.fireCharge <= 0 && rand() < L.techRate) classTech(i, p, o, dist, dy, press);
       if (!d && p.domainCooldown <= 0 && !p.burnout && o.health > 60 && p.health > 40 && rand() < L.domainRate) press("domain");
       else if (d && d.type === "active" && !enemyDomain && !ownsDomain(i) && p.domainCooldown <= 0 && !p.burnout && rand() < L.domainRate * 0.6) press("domain");
@@ -56904,12 +57202,25 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           else if (p.fireCooldown <= 0 && dist < 800) press("fire");
           else if (p.extraCooldown <= 0 && (dist < 200 || p.health < p.maxHealth * 0.5)) press("extra");
           break;
-        case "chaos":
-          if (p.purpleCooldown <= 0 && dist < 1100) press("purple");
-          else if (p.extraCooldown <= 0 && dist < 1000) press("extra");
-          else if (p.fireCooldown <= 0 && dist < 1300 && rand() < 0.6) press("fire");
+        case "chaos": {
+          const near = enemies(i).filter((j) => horiz(p, P[j]) < 260).length;
+          const shot = G.projectiles.some((pr) => threatOf(pr, p));
+          if (p.extraCooldown <= 0 && (shot || near >= 2 || (dist < 170 && rand() < 0.4))) press("extra");
+          else if (p.fireCooldown <= 0 && dist < 750 && o.stunTime <= 0) press("fire");
+          else if (p.slashCooldown <= 0 && dist < 900 && o.popupTime <= 0) press("slash");
+          else if (p.purpleCooldown <= 0 && dist < 900 && p.laserTime <= 0) press("purple");
+          break;
+        }
+        case "balance": {
+          const near = enemies(i).filter((j) => horiz(p, P[j]) < 200).length;
+          const markFar = p.markOn && Math.hypot(p.x - p.markX, p.z - p.markZ) > T.balance.mark.near + 80;
+          if (p.extraCooldown <= 0 && (p.health < p.maxHealth * 0.55 || p.maxHealth - p.health > 90)) press("extra");
+          else if (p.fireCooldown <= 0 && !p.markOn && near === 0) press("fire");
+          else if (p.fireCooldown <= 0 && markFar && (near >= 2 || (near && p.health < p.maxHealth * 0.5) || ownsDomain(i) || G.projectiles.some((pr) => threatOf(pr, p)))) press("fire");
+          else if (p.purpleCooldown <= 0 && dist < 900) press("purple");
           else if (p.slashCooldown <= 0 && dist < 900) press("slash");
           break;
+        }
         case "higuruma":
           if (p.extraCooldown <= 0 && p.swordTime > 0 && dist < 165) press("extra");
           else if (p.purpleCooldown <= 0 && !myMinions(i, "judge").length && dist < 800) press("purple");
@@ -56948,7 +57259,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     return { state: G, step, input: setInput, stats, aux, levels, setBot, restart };
   }
 
-  const api = { createGame, TUNING: T, LEVELS, CLASS_IDS, SECRET_ID, ARENA: { cx: CX, cz: CZ, radius: RADIUS, ground: GROUND } };
+  const api = { createGame, TUNING: T, LEVELS, CLASS_IDS, SECRET_IDS, POPUP_KEYS, ARENA: { cx: CX, cz: CZ, radius: RADIUS, ground: GROUND } };
   root.StickSim = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -56967,7 +57278,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     brawler: "Czarownik-zabijaka",
     salaryman: "Czarownik w garniturze",
     painting: "Obraz Śmierci",
-    god: "Ukryty Bóg Klątw",
+    god: "Ukryty bóg",
   };
   const LORE = {
     duelist: { role: "king", title: "Najsilniejsza klątwa w historii", start: "Znaj swoje miejsce, głupcze.", domain: "Rozszerzenie domeny… Malevolent Shrine.", win: "Nudy. Następny." },
@@ -56982,7 +57293,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { role: "salaryman", title: "Czarownik pierwszej klasy", start: "Nie lubię nadgodzin.", domain: "Stosunek 7:3. Teraz.", win: "Koniec zmiany. Idę do domu." },
     choso: { role: "painting", title: "Najstarszy z braci", start: "Jestem starszym bratem!", domain: "Krew mojej krwi — Krwawa Rzeka.", win: "Starszy brat zawsze chroni młodszych." },
     higuruma: { role: "salaryman", title: "Adwokat, który został czarownikiem", start: "Sąd rozpoczyna obrady.", domain: "Deadly Sentencing. Proszę wstać.", win: "Sprawa zamknięta." },
-    chaos: { role: "god", title: "Bóg Klątw — starszy niż Heian", start: "Klęknij przed bogiem.", domain: "Apokalipsa. Niech umarli powstaną.", win: "Nikt nie dorównuje bogu." },
+    chaos: { role: "god", title: "Bóg Chaosu — błąd w kodzie świata", start: "Błąd krytyczny. Twoja rzeczywistość przestała odpowiadać.", domain: "Rozpad Świata. Niech wszystko się rozsypie.", win: "Nie da się naprawić. Nie da się wygrać." },
+    balance: { role: "god", title: "Bóg Równowagi — strażnik porządku", start: "Wszystko wróci na swoje miejsce.", domain: "Przywrócenie Równowagi.", win: "Równowaga została zachowana." },
   };
   root.StickLore = { LORE, ROLES, of: (id) => LORE[id] || LORE.duelist, roleName: (id) => ROLES[(LORE[id] || LORE.duelist).role] };
 })(typeof window !== "undefined" ? window : globalThis);
@@ -57191,17 +57503,29 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   }`;
   document.head.appendChild(css);
 
-  // the hidden fighter's chapter appears only after the secret code was entered
-  const C = T.chaos;
-  const SECRET = { id: "chaos", name: "BÓG KLĄTW", color: "#ff1a3a", role: "UKRYTY — najpotężniejszy wojownik w grze",
-    passive: `<b>Boskie ciało</b>: otrzymuje tylko ${pct(C.armor)} obrażeń, zadaje +${pct(C.dmgMul - 1)}, regeneruje ${n(C.regen)} HP/s. <b>Lot</b>: przytrzymaj ${k("Spacja")} w powietrzu, by się wznosić; puść — powoli szybuje w dół. <b>Superszybkość</b>: najszybszy w grze (${T.speed.chaos}).`,
-    skills: [
-      ["E", "Boska Prędkość", `W mgnieniu oka dopada celu (do ${C.flash.range}) i uderza: <b>${n(C.flash.dmg)}</b> obrażeń + odrzut, ${s(C.flash.iframes)} nietykalności. Bez celu: szarża do przodu. Odnowienie ${s(C.flash.cd)}.`],
-      ["Q", "Shunkan Idō (teleportacja)", `Znika i pojawia się za plecami celu (do ${C.tele.range}): <b>${n(C.tele.dmg)}</b> obrażeń nie do zablokowania, ${s(C.tele.iframes)} nietykalności, następny cios od razu kończy combo. Odnowienie ${s(C.tele.cd)} (pudło: ${s(C.tele.missCd)}).`],
-      ["R", "Oczy Zagłady (lasery z oczu)", `Przez ${s(C.laser.time)} z oczu strzelają lasery, które same śledzą cel: co ${s(C.laser.every)} <b>${n(C.laser.dmg)}</b> każdemu wrogowi na linii (zasięg ${C.laser.len}, przebijają wszystkich i przywołańce). Możesz się przy tym ruszać i latać. Odnowienie ${s(C.laser.cd)}.`],
-      ["X", "Armia Umarłych (zombie)", `Przywołuje ${C.zombie.n} chodzące zombie (po ${C.zombie.hp} HP, gryzą za <b>${n(C.zombie.dmg)}</b> co ${s(C.zombie.every)}, żyją ${s(C.zombie.life)}), które same gonią wrogów. Odnowienie ${s(C.zombie.cd)}.`],
-      ["F", "Apokalipsa", `Domena na ${s(C.apoc.time)}: co ${s(C.apoc.every)} każdy wróg poza Simple Domain dostaje <b>${n(C.apoc.dmg)}</b> (laser z nieba, pewne trafienie); po 1 s z ziemi wychodzą ${C.apoc.zombies} kolejne zombie. Wyrafinowanie ${T.domain.refine.chaos} — najwyższe w grze.`],
-    ] };
+  // the hidden gods' chapters appear only after their secret codes were entered
+  const CH = T.chaos, BA = T.balance, GD = T.god;
+  const fly = `<b>Lot</b>: przytrzymaj ${k("Spacja")} w powietrzu, by się wznosić; puść — powoli szybuje w dół.`;
+  const SECRETS = {
+    chaos: { id: "chaos", name: "BÓG CHAOSU", color: "#ff2bd6", role: "UKRYTY BÓG — psuje samą grę",
+      passive: `Zwykłe ciało (${T.hp.chaos} HP), ale szybszy od wszystkich (${T.speed.chaos}). ${fly} Jego siła to <b>błędy</b>: okienka, zawieszenia i laser, którym kieruje sam.`,
+      skills: [
+        ["E", "Błąd krytyczny (okienka)", `Wystrzeliwuje ${CH.glitch.n} uszkodzone pakiety wachlarzem (${n(CH.glitch.dmg)} obrażeń każdy). Trafionemu <b>wyskakuje okienko błędu</b> na ekranie i <b>blokuje mu techniki</b> (E/Q/R/X), dopóki go nie zamknie: kliknięciem <b>✕</b> w rogu okienka albo klawiszem podanym w okienku (to zawsze nieużywany klawisz). Okienko samo znika po ${s(CH.glitch.popup)}. Odnowienie ${s(CH.glitch.cd)}.`],
+        ["Q", "Zawieszenie (lag)", `Pocisk-zawiecha: trafiony <b>zamiera w miejscu na ${s(CH.freeze.stun)}</b> — nie rusza się i nic nie robi. Zawieszają się też jego sojusznicy w promieniu ${CH.freeze.r}. Odnowienie ${s(CH.freeze.cd)}.`],
+        ["R", "Laser chaosu (sterowany)", `Przez ${s(CH.laser.time)} z dłoni bije laser, którym <b>kierujesz sam</b> — idzie za twoim celownikiem (obraca się najwyżej ${n(CH.laser.turn)} rad/s, więc da się przed nim uciekać). Co ${s(CH.laser.every)} <b>${n(CH.laser.dmg)}</b> każdemu na linii (zasięg ${CH.laser.len}). Kamienne golemy Boga Równowagi zasłaniają przed nim. Odnowienie ${s(CH.laser.cd)}.`],
+        ["X", "Ściana", `Stawia przed sobą ścianę (${CH.wall.len} szerokości, ${CH.wall.h} wysokości) na ${s(CH.wall.life)}: zatrzymuje wrogów i ich pociski (twoja drużyna przechodzi). Przeskoczysz ją podwójnym skokiem; Hollow Purple i Meteor ją rozbijają. Odnowienie ${s(CH.wall.cd)}.`],
+        ["F", "Rozpad Świata", `Domena na ${s(CH.domain.time)}: <b>arena pęka na 4 kawałki</b>, które odsuwają się na ${Math.round(T.split.off * Math.SQRT2)} — tyle, że zwykła postać przeskoczy szczelinę. Spadnięcie w otchłań = ${T.split.fallDmg} obrażeń i powrót na kawałek. <b>Kawałki nie wracają po końcu domeny</b> (scala je dopiero domena Boga Równowagi albo nowa runda). Bóg Chaosu <b>lata</b> przez całą domenę, a zamiast ciosów rzuca pociski (LPM ${n(CH.domain.bolt.dmg)}, PPM kula ${n(CH.domain.orb.dmg)}). Co ${s(CH.domain.every)} arenę przecina <b>zabłąkany laser</b>: czerwona linia ostrzega przez ${s(CH.domain.warn)}, potem ${n(CH.domain.beamDmg)} obrażeń każdemu na linii — uciekaj w bok! Wyrafinowanie ${T.domain.refine.chaos}.`],
+      ] },
+    balance: { id: "balance", name: "BÓG RÓWNOWAGI", color: "#e8c25a", role: "UKRYTY BÓG — przywraca porządek",
+      passive: `Zwykłe ciało (${T.hp.balance} HP), szybszy od zwykłych (${T.speed.balance}). ${fly} <b>Odporność na chaos</b>: wszystko, co robi Bóg Chaosu, rani go tylko w ${pct(BA.wardDmg)}, a jego okienka i zawieszenia trwają ${pct(BA.ward)} czasu.`,
+      skills: [
+        ["E", "Oczy Równowagi", `Z oczu biją lasery: ${BA.eyes.ticks}× po <b>${n(BA.eyes.dmg)}</b> (zasięg ${BA.eyes.len}, przebijają wszystkich na linii). Odnowienie ${s(BA.eyes.cd)}.`],
+        ["Q", "Znacznik / Powrót", `Stoisz przy znaczniku (bliżej niż ${BA.mark.near}) albo nie masz go jeszcze — <b>stawiasz znacznik</b> w tym miejscu. Jesteś dalej — <b>teleportujesz się do znacznika</b> z ${s(BA.mark.iframes)} nietykalności. Odnowienie ${s(BA.mark.cd)} (w domenie tylko ${s(BA.mark.domainCd)}).`],
+        ["R", "Kamienne golemy", `Przywołuje ${BA.golem.n} kamienne potwory (po ${BA.golem.hp} HP, biją za <b>${n(BA.golem.dmg)}</b> co ${s(BA.golem.every)}, żyją ${s(BA.golem.life)}). Same gonią wrogów, w latających rzucają kamieniami (${n(BA.golem.rock.dmg)}), a lasery wroga zatrzymują się na nich. Odnowienie ${s(BA.golem.cd)}.`],
+        ["X", "Uleczenie", `Natychmiast leczy <b>${BA.heal.amount} HP</b>. Odnowienie ${s(BA.heal.cd)}.`],
+        ["F", "Przywrócenie Równowagi", `Domena na ${s(BA.domain.time)}: <b>kawałki rozbitej areny wracają na miejsce</b>, Bóg Równowagi leczy się ${n(BA.domain.regen)} HP/s i może <b>cały czas teleportować się do znacznika</b> (odnowienie ${s(BA.mark.domainCd)}). Co ${s(BA.domain.every)} z różnych stron areny wlatują <b>kule równowagi</b> (${n(BA.domain.orb.dmg)} obrażeń, lekko naprowadzane — da się ich unikać). Wyrafinowanie ${T.domain.refine.balance}.`],
+      ] },
+  };
   const pages = [
     { id: "intro", title: "Wstęp", group: "gen" },
     ...GENERAL.map((g, i) => ({ id: "g" + i, title: g.title, group: "gen", g })),
@@ -57219,13 +57543,14 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   function buildToc() {
     for (const grp of ["gen", "cls"]) {
       el.querySelector(`.bk-toc[data-g="${grp}"]`).innerHTML = pages.filter((p) => p.group === grp).map((p) =>
-        `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : p.c === SECRET ? "<small>UKRYTY</small>" : ""}</button>`).join("");
+        `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : Object.values(SECRETS).includes(p.c) ? "<small>UKRYTY</small>" : ""}</button>`).join("");
     }
   }
   buildToc();
-  function unlockSecret() {
-    if (pages.some((p) => p.id === SECRET.id)) return;
-    pages.push({ id: SECRET.id, title: SECRET.name, group: "cls", c: SECRET });
+  function unlockSecret(god) {
+    const G = SECRETS[god];
+    if (!G || pages.some((p) => p.id === G.id)) return;
+    pages.push({ id: G.id, title: G.name, group: "cls", c: G });
     buildToc();
     if (!el.classList.contains("hidden")) render();
   }
@@ -57246,7 +57571,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const c = p.c;
       pageEl.style.setProperty("--c", c.color);
       pageEl.innerHTML = `<h2>${c.name}</h2><div class="role">${c.role}</div>
-        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: C.apoc.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
+        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: CH.domain.time, balance: BA.domain.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
         ${(() => { const L = window.StickLore?.of(c.id); return L ? `<div class="bk-pass" style="font-style:italic">📺 <b>${L.title}</b> · ${window.StickLore.roleName(c.id)} — „${L.start}” · w domenie: „${L.domain}”</div>` : ""; })()}
         <div class="bk-pass"><b>Pasywka:</b> ${c.passive}</div>
         ${c.skills.map(([key, name, txt]) => `<div class="bk-skill"><div class="key">${key}</div><div><b class="t">${name}</b><p>${txt}</p></div></div>`).join("")}`;
@@ -57294,20 +57619,28 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   };
   const BOT_NAMES = ["Kaito", "Mei", "Riku", "Sora", "Haru", "Yuki", "Ren", "Aoi"];
   const cleanName = (n, d = "Gracz") => String(n || "").replace(/[<>]/g, "").trim().slice(0, 16) || d;
-  // The hidden fighter is unlocked by a 10-digit code. Only a slow PBKDF2 hash of it is stored here,
-  // so the code itself cannot be read from the game files.
-  const LOCK = { salt: "35c22d32d21bcdad43495cef38f03cbe", iter: 600000, hash: "26cf1789d980aa3b43a3862db02738f78835b2362e439a87467e2eefba5d4c07" };
+  // Each hidden god is unlocked by its own 10-digit code. Only slow PBKDF2 hashes are stored here,
+  // so the codes themselves cannot be read from the game files.
+  const LOCKS = {
+    chaos: { salt: "35c22d32d21bcdad43495cef38f03cbe", iter: 600000, hash: "26cf1789d980aa3b43a3862db02738f78835b2362e439a87467e2eefba5d4c07" },
+    balance: { salt: "4e57be86a61d4d6a2f1f4b780a659df9", iter: 600000, hash: "5d8917ca54fdc9db8fcc91d2a41d48982cdb93b4e4665a18c02078c2087e0e47" },
+  };
   const hexBytes = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+  // -> the id of the god this code unlocks, or null
   async function verifySecret(code) {
     code = String(code == null ? "" : code).replace(/\s+/g, "");
-    if (!/^\d{10}$/.test(code)) return false;
+    if (!/^\d{10}$/.test(code)) return null;
     try {
       const c = root.crypto && root.crypto.subtle ? root.crypto : require("crypto").webcrypto;
       const key = await c.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
-      const bits = new Uint8Array(await c.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexBytes(LOCK.salt), iterations: LOCK.iter }, key, 256));
-      return [...bits].map((b) => b.toString(16).padStart(2, "0")).join("") === LOCK.hash;
-    } catch { return false; }
+      for (const [id, L] of Object.entries(LOCKS)) {
+        const bits = new Uint8Array(await c.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexBytes(L.salt), iterations: L.iter }, key, 256));
+        if ([...bits].map((b) => b.toString(16).padStart(2, "0")).join("") === L.hash) return id;
+      }
+      return null;
+    } catch { return null; }
   }
+  const isSecret = (id) => Sim.SECRET_IDS.includes(id);
 
   function createRoom(opts = {}) {
     const send = opts.send || (() => {});
@@ -57327,15 +57660,16 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     let lobbyDirty = true;
     const botName = () => "Bot " + BOT_NAMES[Math.floor(rand() * BOT_NAMES.length)];
 
-    // the hidden fighter: the human slot of a client who entered the code, or a bot that such a client set up
+    // a hidden god: the human slot of a client who entered that god's code, or a bot that such a client set up
     // (it reverts as soon as that client leaves or someone without the code takes the slot)
+    const unlockedBy = (id, god) => !!clients.get(id)?.unlocked?.has(god);
     function secretOk(sl) {
-      if (sl.kind === "human") return !!clients.get(sl.client)?.unlocked;
-      if (sl.kind === "bot") return !!sl.secretBy && !!clients.get(sl.secretBy)?.unlocked;
+      if (sl.kind === "human") return unlockedBy(sl.client, sl.classId);
+      if (sl.kind === "bot") return !!sl.secretBy && unlockedBy(sl.secretBy, sl.classId);
       return false;
     }
     function sanitizeSecret() {
-      for (const sl of slots) if (sl.classId === Sim.SECRET_ID && !secretOk(sl)) { sl.classId = "duelist"; lobbyDirty = true; }
+      for (const sl of slots) if (isSecret(sl.classId) && !secretOk(sl)) { sl.classId = "duelist"; lobbyDirty = true; }
     }
     function info() {
       sanitizeSecret();
@@ -57454,21 +57788,20 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
           const s = m.slot | 0;
           if (game || !canEdit(c, s)) return;
           const sl = slots[s];
-          if (CLASS_IDS.includes(m.classId) || (m.classId === Sim.SECRET_ID && c.unlocked && ((sl.kind === "human" && sl.client === id) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
+          if (CLASS_IDS.includes(m.classId) || (isSecret(m.classId) && c.unlocked?.has(m.classId) && ((sl.kind === "human" && sl.client === id) || sl.kind === "bot"))) { sl.classId = m.classId; sl.secretBy = id; }
           if (Number.isInteger(m.team) && m.team >= 0 && m.team < 4) sl.team = m.team;
           if (LEVELS.includes(m.level) && sl.kind === "bot") sl.level = m.level;
           lobbyDirty = true;
           return;
         }
         case "unlock": {
-          if (c.unlocked) { send(id, { t: "unlock", ok: true, silent: !!m.silent }); return; }
           const now = Date.now();
-          if ((c.tries || 0) >= 10 || (c.lastTry && now - c.lastTry < 1500)) { send(id, { t: "unlock", ok: false, wait: true, silent: !!m.silent }); return; }
+          if ((c.tries || 0) >= 10 || (c.lastTry && now - c.lastTry < 1500 && !m.silent)) { send(id, { t: "unlock", ok: false, wait: true, silent: !!m.silent, code: m.code }); return; }
           c.lastTry = now; c.tries = (c.tries || 0) + 1;
-          verifySecret(m.code).then((ok) => {
+          verifySecret(m.code).then((god) => {
             if (clients.get(id) !== c) return;
-            if (ok) c.unlocked = true;
-            send(id, { t: "unlock", ok, silent: !!m.silent });
+            if (god) { (c.unlocked || (c.unlocked = new Set())).add(god); c.tries -= 1; }
+            send(id, { t: "unlock", ok: !!god, god, silent: !!m.silent, code: m.code });
           });
           return;
         }
@@ -57534,7 +57867,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   const TEAM_COL = TEAM_HEX.map((h) => new THREE.Color(h));
   const DOMAIN_NAMES = { duelist: "MALEVOLENT SHRINE", gojo: "UNLIMITED VOID", yuta: "AUTHENTIC MUTUAL LOVE", hakari: "IDLE DEATH GAMBLE",
     itadori: "DOMENA ITADORIEGO", megumi: "CHIMERA SHADOW GARDEN", jogo: "COFFIN OF THE IRON MOUNTAIN", mahito: "SELF-EMBODIMENT OF PERFECTION",
-    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING", chaos: "APOKALIPSA UMARŁYCH" };
+    todo: "BOOGIE WOOGIE: WIELKI KONCERT", nanami: "NADGODZINY: ZAWALENIE", choso: "KRWAWA RZEKA", higuruma: "DEADLY SENTENCING", chaos: "ROZPAD ŚWIATA", balance: "PRZYWRÓCENIE RÓWNOWAGI" };
   // owners of the active domain (several when teammates fused their domains)
   const domOwners = (d) => (d && d.type === "active" ? (d.owners || [d.owner]) : []);
   const voidOn = (state, p) => p.simpleTime <= 0 && domOwners(state?.domain).some((o) => state.players[o] && state.players[o].team !== p.team && state.players[o].classId === "gojo");
@@ -57894,7 +58227,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { hair: 0xe9cf7a, shirt: 0xd9cfae, eye: 0x203040 },
     choso: { hair: 0x161018, shirt: 0x5a3a2a, eye: 0x401018 },
     higuruma: { hair: 0x1c1a20, shirt: 0x26232e, eye: 0x241e14 },
-    chaos: { hair: 0xffffff, shirt: 0x1a0a2a, eye: 0xff1a1a },
+    chaos: { hair: 0x1a0624, shirt: 0x14081e, eye: 0xff2bd6 },
+    balance: { hair: 0xf5f0e0, shirt: 0xf2ead0, eye: 0x7fffe0 },
   };
   // per-class colours of the awakening ("przemiana") form
   const AWAKE = {
@@ -57910,7 +58244,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { aura: 0xffd75a, glow: 0xfff0b0 },
     choso: { aura: 0xd0102a, glow: 0xff5a6a },
     higuruma: { aura: 0xe8c25a, glow: 0xfff1c0 },
-    chaos: { aura: 0xff1a3a, glow: 0xffd0d8 },
+    chaos: { aura: 0xff2bd6, glow: 0x6ffcff },
+    balance: { aura: 0xe8c25a, glow: 0x7fffe0 },
   };
   // outfits by role (lore.js): uniforms for Jujutsu High students/teachers, kimono for the King of Curses and curses,
   // suits for the salarymen, a tank top for brawlers, robes for the Death Paintings, a cape and crown for the god.
@@ -57928,7 +58263,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { sleeve: 0xd9cfae, collar: 0xf4f4f0, tie: 0x8a6a2a, goggles: true, belt: 0x5a4a2a },
     choso: { sleeve: 0x2a1c18, collar: 0xe8e0d0, belt: 0x2a1c18, skirt: [0x3a2418, 0.26, 0.2], buns: true },
     higuruma: { sleeve: 0x26232e, collar: 0xf4f4f0, tie: 0x7a1a1a, badge: true, belt: 0x111016 },
-    chaos: { sleeve: 0x1a0a2a, collar: 0x1a0a2a, button: 0xffd75a, belt: 0xffd75a, cape: 0xb0102a, crown: true },
+    chaos: { sleeve: 0x14081e, collar: 0x14081e, button: 0xff2bd6, belt: 0x6ffcff, cape: 0x7a0a8a, crown: true },
+    balance: { sleeve: 0xf2ead0, collar: 0xe8c25a, button: 0xe8c25a, belt: 0xe8c25a, cape: 0xe8c25a, crown: true, skirt: [0xf2ead0, 0.34, 0.2] },
   };
   class Fighter {
     constructor(index) {
@@ -58143,7 +58479,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       this.eye2.visible = (cls === "duelist" && stage >= 2) || cls === "chaos";
       if (this.eye2.visible) { this.eye2.position.copy(J(0.12 + lean, hy - 0.05, 0.06)); this.eye2.scale.setScalar(0.05); }
       this.eyeMat.color.set(gojoEyes ? 0x9fe8ff : stage >= 1 && cls === "duelist" ? 0xff2b3d : stage === 3 && cls === "yuta" ? 0xc89cff : (CLASS_LOOK[cls] || CLASS_LOOK.duelist).eye);
-      const eyeGlowOn = gojoEyes || (cls === "duelist" && stage >= 1) || (cls === "yuta" && stage === 3) || cls === "chaos";
+      const eyeGlowOn = gojoEyes || (cls === "duelist" && stage >= 1) || (cls === "yuta" && stage === 3) || cls === "chaos" || cls === "balance";
       this.eyeGlow.visible = eyeGlowOn && this.ko === 0;
       if (this.eyeGlow.visible) { this.eyeGlow.position.copy(this.eye.position); this.eyeGlow.scale.setScalar(0.35 + Math.sin(time * 0.01) * 0.04); this.eyeGlow.material.color.set(look.glow); }
       // marks: Sukuna's tattoos, Itadori's awakened marks, Mahito's stitches (always)
@@ -58348,8 +58684,22 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         this.chargeGlow.material.color.set(bf || ctx.bfCharge?.has(this.index) ? 0xff0022 : look.aura);
       }
       const beam = p.loveStage === "beam";
-      this.beamOuter.visible = this.beamInner.visible = beam;
+      const godBeam = !beam && !p.dead && (p.laserTime > 0 || p.eyesTime > 0);
+      this.beamOuter.visible = this.beamInner.visible = beam || godBeam;
+      if (godBeam) {
+        const chaosB = p.laserTime > 0, lx = p.beamX, ly = -p.beamY, lz = p.beamZ || 0;
+        const a0 = v[vi++].set(X0 + lx * 0.2, Y0 + 1.18, Z0 + lz * 0.2);
+        let len = (chaosB ? 1100 : 950) * U;
+        if (ly < -0.01) len = Math.min(len, a0.y / -ly);
+        const a1 = v[vi++].set(a0.x + lx * len, a0.y + ly * len, a0.z + lz * len);
+        const wob = 1 + Math.sin(time * 0.07) * 0.15;
+        seg(this.beamOuter, a0, a1, (chaosB ? 0.34 : 0.2) * wob); seg(this.beamInner, a0, a1, (chaosB ? 0.1 : 0.06) * wob);
+        this.beamOuter.material.color.set(chaosB ? (Math.random() < 0.15 ? 0x6ffcff : 0xff2bd6) : 0x7fffe0);
+        ctx.lights.push({ x: a1.x, y: a1.y + 0.2, z: a1.z, color: chaosB ? 0xff2bd6 : 0x7fffe0, i: 6 });
+        if (!paused && Math.random() < 0.8) spawnP(a1.x, a1.y + 0.05, a1.z, rnd(-2, 2), rnd(0.5, 3), rnd(-2, 2), 0.3, chaosB ? 0xff2bd6 : 0xc8fff4, -4);
+      }
       if (beam) {
+        this.beamOuter.material.color.set(0xd39aff);
         const lx = p.loveAimX, ly = -p.loveAimY, lz = p.loveAimZ || 0;
         const a0 = v[vi++].set(X0 + lx * 0.55, Y0 + 0.58 + ly * 0.55, Z0 + lz * 0.55);
         const a1 = v[vi++].set(a0.x + lx * 8.5, a0.y + ly * 8.5, a0.z + lz * 8.5);
@@ -58369,7 +58719,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         spawnP(X0 - fx * 0.25, Y0 + 0.6, Z0 - fz * 0.25, -p.vx * U * 0.1 + rnd(-0.8, 0.8), rnd(-0.8, 0.8), -(p.vz || 0) * U * 0.1 + rnd(-0.8, 0.8), 0.18, p.rushTime > 0 ? 0x70ff99 : TEAM_COL[this.team % 4]);
       }
       if (p.slamming && !paused && Math.random() < 0.9) spawnP(X0 + rnd(-0.2, 0.2), Y0 + 0.4, Z0 + rnd(-0.2, 0.2), 0, 3, 0, 0.25, look.glow);
-      if (p.classId === "chaos" && !paused && Math.random() < (p.onGround ? 0.15 : 0.6)) spawnP(X0 + rnd(-0.25, 0.25), Y0 + rnd(0, 1.2), Z0 + rnd(-0.25, 0.25), 0, p.onGround ? 0.8 : -0.8, 0, 0.35, Math.random() < 0.5 ? 0xff1a3a : 0xffd0d8);
+      if (p.classId === "chaos" && !paused && Math.random() < (p.onGround ? 0.2 : 0.6)) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0, 1.3), Z0 + rnd(-0.3, 0.3), rnd(-1.5, 1.5), 0, rnd(-1.5, 1.5), 0.12, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, 0, 0.5);
+      if (p.classId === "balance" && !paused && Math.random() < (p.onGround ? 0.12 : 0.5)) spawnP(X0 + rnd(-0.25, 0.25), Y0 + rnd(0, 1.2), Z0 + rnd(-0.25, 0.25), 0, p.onGround ? 0.6 : -0.6, 0, 0.5, Math.random() < 0.5 ? 0xe8c25a : 0xffffff);
+      if (p.frozenTime > 0 && !paused && Math.random() < 0.6) spawnP(X0 + rnd(-0.35, 0.35), Y0 + rnd(0, 1.4), Z0 + rnd(-0.35, 0.35), 0, 0, 0, 0.1, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, 0, 0);
       if (p.scaleTime > 0 && !paused && Math.random() < 0.5) spawnP(X0 + rnd(-0.3, 0.3), Y0 + rnd(0.2, 1.3), Z0 + rnd(-0.3, 0.3), 0, 0.6, 0, 0.4, 0xd0102a);
       if (p.overtimeTime > 0 && !paused && Math.random() < 0.3) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0, 1.2), Z0 + rnd(-0.4, 0.4), 0, 1, 0, 0.5, 0xffd75a);
       if (p.counterTime > 0 && !paused && Math.random() < 0.7) spawnP(X0 + rnd(-0.4, 0.4), Y0 + rnd(0.3, 1.2), Z0 + rnd(-0.4, 0.4), 0, 0, 0, 0.2, 0xffffff);
@@ -58391,7 +58743,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const voidStun = voidOn(state, p);
       if (p.dead) status = "";
       else if (casting) { status = "DOMAIN EXPANSION"; color = "#ffb0ac"; }
+      else if (p.frozenTime > 0 && p.stunTime > 0) { status = "ZAWIESZONY ⌛"; color = "#ff7ae0"; }
       else if (p.grabbedBy != null || p.stunTime > 0 || voidStun) status = "OGŁUSZONY";
+      else if (p.popupTime > 0) { status = "BŁĄD ⚠ OKIENKO"; color = "#ff5ad8"; }
       else if (purple && cls === "jogo") { status = "MAXIMUM: METEOR"; color = "#ffb070"; bar = 1 - p.purpleCharge / 1.2; barColor = "#ff7a1a"; }
       else if (purple) { status = "HOLLOW PURPLE"; color = "#d9b8ff"; bar = 1 - p.purpleCharge / 1.3; barColor = "#bd7bff"; }
       else if (p.shadowTime > 0) { status = "W CIENIU"; color = "#9fb0ff"; }
@@ -58400,8 +58754,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       else if (p.confiscTime > 0) { status = "KONFISKATA " + p.confiscTime.toFixed(0) + "s"; color = "#9aa4b8"; }
       else if (p.overtimeTime > 0) { status = "NADGODZINY " + p.overtimeTime.toFixed(0) + "s"; color = "#ffd75a"; }
       else if (p.scaleTime > 0) { status = "CZERWONA ŁUSKA " + p.scaleTime.toFixed(1) + "s"; color = "#ff5a6a"; }
-      else if (p.laserTime > 0) { status = "OCZY ZAGŁADY"; color = "#ff4a5a"; }
-      else if (cls === "chaos" && !p.onGround) { status = "LOT"; color = "#ffd0d8"; }
+      else if (p.laserTime > 0) { status = "LASER CHAOSU"; color = "#ff5ad8"; }
+      else if ((cls === "chaos" || cls === "balance") && !p.onGround) { status = "LOT"; color = cls === "chaos" ? "#ff9af0" : "#fff1c0"; }
       else if (p.focusTime > 0) { status = `SKUPIENIE ${p.focusTime.toFixed(1)}s`; color = "#ff6a6a"; }
       else if (p.soulTime > 0) { status = "PRZEMIANA DUSZY"; color = "#8fe6ff"; }
       else if (fireC) { status = "FIRE ARROW"; color = "#ffbd6a"; bar = 1 - p.fireCharge / 2.3; }
@@ -58470,15 +58824,17 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const tail = add(coneGeo, black, 0.05, 0.28, 0.05, -0.38, 0.55, 0); tail.rotation.z = 1.1; body.add(tail);
       for (const [lx, lz] of [[0.2, 0.1], [0.2, -0.1], [-0.2, 0.1], [-0.2, -0.1]]) legs.push(add(cylGeo, black, 0.04, 0.32, 0.04, lx, 0.16, lz));
       const glow = glowSprite(0x3a4cff, 0.3); glow.scale.set(1.6, 1.2, 1); glow.position.y = 0.4; g.add(glow);
-    } else if (kind === "zombie") {
-      const skin = new THREE.MeshLambertMaterial({ color: 0x5f8a4a, emissive: 0x0c1a08 });
-      const rag = new THREE.MeshLambertMaterial({ color: 0x3a2e3a, emissive: 0x0a060a });
-      body.add(add(sphGeo, rag, 0.22, 0.34, 0.2, 0, 0.62, 0));
-      body.add(add(sphGeo, skin, 0.15, 0.16, 0.15, 0.04, 1.02, 0));
-      for (const sz of [-1, 1]) body.add(add(lowSph, new THREE.MeshBasicMaterial({ color: 0xff2a2a }), 0.03, 0.03, 0.03, 0.17, 1.05, sz * 0.06));
-      for (const sz of [-1, 1]) { const arm = add(cylGeo, skin, 0.045, 0.34, 0.045, 0.22, 0.8, sz * 0.15); arm.rotation.z = -Math.PI / 2; body.add(arm); }
-      legs.push(add(cylGeo, rag, 0.06, 0.36, 0.06, 0, 0.18, 0.1), add(cylGeo, rag, 0.06, 0.36, 0.06, 0, 0.18, -0.1));
-      const glow = glowSprite(0xff1a3a, 0.18); glow.scale.set(1.2, 1.6, 1); glow.position.y = 0.6; g.add(glow);
+    } else if (kind === "golem") {
+      const stone = new THREE.MeshLambertMaterial({ color: 0x8a8478, emissive: 0x1a1814, flatShading: true });
+      const rune = new THREE.MeshBasicMaterial({ color: 0x7fffe0 });
+      const dod = new THREE.DodecahedronGeometry(1, 0);
+      body.add(add(dod, stone, 0.36, 0.42, 0.32, 0, 0.82, 0));
+      body.add(add(dod, stone, 0.2, 0.18, 0.2, 0.06, 1.34, 0));
+      for (const sz of [-1, 1]) body.add(add(lowSph, rune, 0.035, 0.035, 0.035, 0.24, 1.36, sz * 0.08));
+      body.add(add(boxGeo, rune, 0.02, 0.3, 0.05, 0.33, 0.85, 0));
+      for (const sz of [-1, 1]) { body.add(add(dod, stone, 0.15, 0.34, 0.15, 0.08, 0.72, sz * 0.42)); body.add(add(dod, stone, 0.14, 0.12, 0.14, 0.12, 0.4, sz * 0.44)); }
+      legs.push(add(dod, stone, 0.13, 0.28, 0.13, 0, 0.24, 0.17), add(dod, stone, 0.13, 0.28, 0.13, 0, 0.24, -0.17));
+      const glow = glowSprite(0x7fffe0, 0.18); glow.scale.set(1.4, 2, 1); glow.position.y = 0.8; g.add(glow);
     } else if (kind === "judge") {
       const robe = new THREE.MeshLambertMaterial({ color: 0x14121a, emissive: 0x0a0810 });
       const gold = new THREE.MeshLambertMaterial({ color: 0xe8c25a, emissive: 0x403010 });
@@ -58517,11 +58873,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       m.g.position.set(x, 0, z);
       const enemy = state.players[r.target] || state.players.find((p) => p.team !== r.team && !p.dead);
       if (enemy) m.g.rotation.y = Math.atan2(WX(enemy.x) - x, WZ(enemy.z || 0) - z) - Math.PI / 2;
-      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : m.beast === "zombie" ? 0.8 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
+      const every = m.beast === "dog" ? 0.9 : m.beast === "judge" ? 1.2 : m.beast === "golem" ? 1.2 : 1.1, lunge = r.attackCooldown > every - 0.25 ? Math.sin((every - r.attackCooldown) / 0.25 * Math.PI) : 0;
       m.body.position.set(lunge * 0.25, Math.abs(Math.sin(time * 0.02)) * Math.min(0.08, sp * 2), 0);
-      m.body.rotation.z = m.beast === "husk" || m.beast === "zombie" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
+      m.body.rotation.z = m.beast === "husk" ? Math.sin(time * 0.005 + r.id) * 0.15 : -lunge * 0.3;
       m.legs.forEach((l, k) => { l.rotation.z = Math.sin(time * 0.025 + k * Math.PI) * Math.min(0.7, sp * 15); });
-      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : m.beast === "judge" ? 1.9 : 1.2), z);
+      const s = toScreen(x, y + (m.beast === "dog" ? 1.0 : m.beast === "judge" ? 1.9 : m.beast === "golem" ? 1.8 : 1.2), z);
       m.bar.style.display = s.ok ? "" : "none";
       m.bar.style.left = `${s.x}px`; m.bar.style.top = `${s.y}px`;
       m.bi.style.width = `${Math.max(0, r.health) / r.maxHealth * 100}%`;
@@ -58611,6 +58967,23 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       add(cylGeo, wood, 0.12, 0.34, 0.12).rotation.x = Math.PI / 2;
       const h = add(cylGeo, wood, 0.03, 0.4, 0.03); h.position.x = -0.2; h.rotation.z = Math.PI / 2;
       g.userData.spin = [g.children[0]]; glow(0xffe27a, 1, 0.4); light = { color: 0xffe27a, i: 2 };
+    } else if (type === "glitch" || type === "chaosBolt") {
+      const big = type === "glitch" ? 0.16 : 0.11;
+      g.userData.spin = [add(boxGeo, new THREE.MeshBasicMaterial({ color: 0xff2bd6 }), big), add(boxGeo, additive(0x6ffcff, 0.8), big * 1.4)];
+      glow(0xff2bd6, 1.2, 0.6); light = { color: 0xff2bd6, i: 2 }; g.userData.glitch = true;
+    } else if (type === "freeze") {
+      add(boxGeo, new THREE.MeshBasicMaterial({ color: 0x6ffcff }), 0.26);
+      g.userData.spin = [add(new THREE.TorusGeometry(0.34, 0.025, 4, 4), new THREE.MeshBasicMaterial({ color: 0xff2bd6 }), 1)];
+      glow(0x6ffcff, 1.8, 0.6); light = { color: 0x6ffcff, i: 4 }; g.userData.glitch = true;
+    } else if (type === "chaosOrb") {
+      add(sphGeo, new THREE.MeshBasicMaterial({ color: 0x14081e }), 0.32);
+      g.userData.spin = [add(new THREE.TorusGeometry(0.45, 0.04, 4, 6), new THREE.MeshBasicMaterial({ color: 0xff2bd6 }), 1), add(new THREE.TorusGeometry(0.4, 0.03, 4, 5), new THREE.MeshBasicMaterial({ color: 0x6ffcff }), 1)];
+      glow(0xff2bd6, 2.6, 0.7); light = { color: 0xff2bd6, i: 6 }; g.userData.glitch = true;
+    } else if (type === "orb") {
+      add(sphGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.16);
+      add(sphGeo, additive(0xe8c25a, 0.45), 0.28);
+      g.userData.spin = [add(new THREE.TorusGeometry(0.3, 0.015, 6, 32), new THREE.MeshBasicMaterial({ color: 0x7fffe0 }), 1)];
+      glow(0xe8c25a, 1.6, 0.6); light = { color: 0xe8c25a, i: 3 };
     } else if (type === "slash" || type === "web") {
       const s = type === "web" ? 0.6 : 1;
       const arc = add(new THREE.TorusGeometry(0.45 * s, 0.035 * s, 6, 24, Math.PI), new THREE.MeshBasicMaterial({ color: type === "web" ? 0xffd0d5 : 0xffffff }), 1); arc.rotation.z = -Math.PI / 2;
@@ -58635,7 +59008,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     const x = WX(pr.x + pr.vx * elapsed), y = WY(pr.y + pr.vy * elapsed), z = WZ((pr.z || 0) + (pr.vz || 0) * elapsed);
     g.position.set(x, y, z);
     pdir.set(pr.vx, -pr.vy, pr.vz || 0);
-    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pr.type !== "rock" && pr.type !== "disc" && pr.type !== "gavel" && pdir.lengthSq() > 1) {
+    if (pr.type !== "blue" && pr.type !== "ball" && pr.type !== "isomer" && pr.type !== "rock" && pr.type !== "disc" && pr.type !== "gavel" && pr.type !== "orb" && pr.type !== "freeze" && pr.type !== "chaosOrb" && pdir.lengthSq() > 1) {
       g.quaternion.setFromUnitVectors(XAX, pdir.normalize());
       if (g.userData.roll) g.rotateX(Math.PI / 2);
     }
@@ -58650,8 +59023,114 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     if (pr.type === "red" && Math.random() < 0.6) spawnP(x, y, z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), 0.25, 0xff5060);
     if ((pr.type === "meteor" || pr.type === "ember") && Math.random() < (pr.type === "meteor" ? 1 : 0.5)) spawnP(x + rnd(-0.3, 0.3), y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), rnd(-0.6, 0.6), rnd(0, 1.5), rnd(-0.6, 0.6), pr.type === "meteor" ? 0.7 : 0.3, Math.random() < 0.5 ? 0xff6a00 : 0x3a3030, 0);
     if ((pr.type === "blood" || pr.type === "disc") && Math.random() < 0.7) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.25, 0xb0001a, -3);
+    if (g.userData.glitch) { g.visible = Math.random() > 0.12; if (Math.random() < 0.6) spawnP(x + rnd(-0.15, 0.15), y + rnd(-0.15, 0.15), z + rnd(-0.15, 0.15), 0, 0, 0, 0.12, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, 0, 0); }
+    if (pr.type === "orb" && Math.random() < 0.6) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.35, Math.random() < 0.5 ? 0xe8c25a : 0xffffff);
     if (pr.type === "nue" && Math.random() < 0.5) spawnP(x, y, z, rnd(-0.8, 0.8), rnd(-0.8, 0.8), rnd(-0.8, 0.8), 0.15, 0xd8ecff);
     if ((pr.type === "slash" || pr.type === "web") && Math.random() < 0.4) spawnP(x, y, z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.2, 0xffffff);
+  }
+
+  // ---------- the gods' world changes ----------
+  const godFx = new THREE.Group(); scene.add(godFx);
+  const wallMeshes = new Map(), hazMeshes = new Map(), markMeshes = new Map();
+  function makeWall() {
+    const g = new THREE.Group();
+    const face = new THREE.Mesh(boxGeo, additive(0xff2bd6, 0.32)); g.add(face);
+    const core = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0x14081e, transparent: true, opacity: 0.55, depthWrite: false })); g.add(core);
+    const top = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0x6ffcff })); g.add(top);
+    godFx.add(g);
+    return { g, face, core, top };
+  }
+  function makeHazard() {
+    const g = new THREE.Group();
+    const warn = new THREE.Mesh(boxGeo, additive(0xff2b5a, 0.6)); g.add(warn);
+    const beam = new THREE.Mesh(boxGeo, additive(0xff2bd6, 0.18)); g.add(beam);
+    const core = new THREE.Mesh(cylGeo, additive(0xffd0f6, 0.95)); core.rotation.z = Math.PI / 2; g.add(core);
+    godFx.add(g);
+    return { g, warn, beam, core };
+  }
+  function makeMark() {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(ringGeo, additive(0xe8c25a, 0.8)); ring.rotation.x = -Math.PI / 2; ring.scale.setScalar(0.45); g.add(ring);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16, 1, true), additive(0x7fffe0, 0.25)); col.scale.set(0.3, 1.4, 0.3); col.position.y = 0.7; g.add(col);
+    godFx.add(g);
+    return { g, ring, col };
+  }
+  // the four arena pieces (shown while the chaos domain keeps the arena broken) and the abyss below them
+  const pieces = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([qx, qz]) => {
+    const g = new THREE.Group();
+    const thC = Math.atan2(qx, qz) - Math.PI / 4;      // CylinderGeometry: x = sin θ, z = cos θ
+    const thF = Math.atan2(-qz, qx) - Math.PI / 4;     // CircleGeometry rotated flat: x = cos θ, z = -sin θ
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(ARENA_R + 0.25, ARENA_R + 0.45, 0.34, 24, 1, false, thC, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x1b2a42 }));
+    side.position.y = -0.17; g.add(side);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 0.25, 24, thF, Math.PI / 2), new THREE.MeshLambertMaterial({ map: floorTex }));
+    top.rotation.x = -Math.PI / 2; top.position.y = 0.002; g.add(top);
+    const rimM = new THREE.MeshBasicMaterial({ color: 0xff2bd6 });
+    for (const [ax, az] of [[qx, 0], [0, qz]]) { // glowing broken edges along the two straight sides
+      const e = new THREE.Mesh(boxGeo, rimM);
+      e.scale.set(ax ? ARENA_R : 0.04, 0.05, az ? ARENA_R : 0.04);
+      e.position.set(ax * ARENA_R / 2, 0.01, az * ARENA_R / 2); g.add(e);
+    }
+    godFx.add(g);
+    return { g, qx, qz };
+  });
+  const abyss = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 1.5, 48), new THREE.MeshBasicMaterial({ color: 0x0a0214 }));
+  abyss.rotation.x = -Math.PI / 2; abyss.position.y = -3; godFx.add(abyss);
+  const abyssGlow = glowSprite(0xff2bd6, 0.35); abyssGlow.scale.set(10, 10, 1); abyssGlow.position.y = -2.8; godFx.add(abyssGlow);
+  let splitShown = false;
+  function updateGodFx(state, time, dt, paused) {
+    const fighting = state?.phase === "fighting" || state?.phase === "roundOver";
+    // broken arena
+    const off = fighting ? (state.split?.off || 0) : 0, split = off > 0.5;
+    splitShown = split;
+    floor.visible = platform.visible = edge.visible = !split;
+    abyss.visible = abyssGlow.visible = split;
+    for (const pc of pieces) {
+      pc.g.visible = split;
+      if (split) pc.g.position.set(pc.qx * off / Math.SQRT2 * U, 0, pc.qz * off / Math.SQRT2 * U);
+    }
+    if (split && !paused && Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(0, ARENA_R); spawnP(Math.cos(a) * r, -2.5, Math.sin(a) * r, 0, rnd(1, 3), 0, 1, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, -1, 0.99); }
+    // walls
+    for (const m of wallMeshes.values()) m.seen = false;
+    for (const w of (fighting && state.walls) || []) {
+      let m = wallMeshes.get(w.id);
+      if (!m) { m = makeWall(); wallMeshes.set(w.id, m); }
+      m.seen = true;
+      const x1 = WX(w.x1), z1 = WZ(w.z1), x2 = WX(w.x2), z2 = WZ(w.z2), len = Math.hypot(x2 - x1, z2 - z1), h = w.h * U;
+      m.g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+      m.g.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+      const fade = Math.min(1, w.life / 0.5), flick = Math.random() < 0.06 ? 0.3 : 1;
+      m.face.scale.set(len, h, 0.26); m.face.position.y = h / 2; m.face.material.opacity = 0.32 * fade * flick;
+      m.core.scale.set(len * 0.98, h * 0.98, 0.1); m.core.position.y = h / 2; m.core.material.opacity = 0.55 * fade;
+      m.top.scale.set(len, 0.04, 0.05); m.top.position.y = h;
+    }
+    for (const [id, m] of wallMeshes) if (!m.seen) { godFx.remove(m.g); wallMeshes.delete(id); burst(m.g.position.x, 1, m.g.position.z, 20, 0xff2bd6, 3, 0.4); }
+    // stray lasers of the chaos domain: a red warning line, then a burning sheet
+    for (const m of hazMeshes.values()) m.seen = false;
+    for (const h of (fighting && state.hazards) || []) {
+      let m = hazMeshes.get(h.id);
+      if (!m) { m = makeHazard(); hazMeshes.set(h.id, m); }
+      m.seen = true;
+      const x1 = WX(h.x1), z1 = WZ(h.z1), x2 = WX(h.x2), z2 = WZ(h.z2), len = Math.hypot(x2 - x1, z2 - z1);
+      m.g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+      m.g.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+      const firing = h.warn <= 0;
+      m.warn.visible = !firing; m.beam.visible = m.core.visible = firing;
+      if (!firing) { m.warn.scale.set(len, 0.02, 0.06 + (1 - h.warn / 0.6) * 0.5); m.warn.position.y = 0.03; m.warn.material.opacity = 0.35 + 0.35 * Math.abs(Math.sin(time * 0.03)); }
+      else { m.beam.scale.set(len, 3.2, 0.3); m.beam.position.y = 1.6; m.core.scale.set(0.09, len, 0.09); m.core.position.y = 0.9; }
+    }
+    for (const [id, m] of hazMeshes) if (!m.seen) { godFx.remove(m.g); hazMeshes.delete(id); }
+    // the balance god's marked place
+    for (const m of markMeshes.values()) m.seen = false;
+    (fighting ? state.players : []).forEach((p, i) => {
+      if (!p.markOn || p.dead) return;
+      let m = markMeshes.get(i);
+      if (!m) { m = makeMark(); markMeshes.set(i, m); }
+      m.seen = true;
+      m.g.position.set(WX(p.markX), Math.max(0, WY(p.markY)), WZ(p.markZ || 0));
+      m.ring.rotation.z = time * 0.002; m.col.material.opacity = 0.18 + Math.sin(time * 0.004) * 0.08;
+      m.ring.material.color.set(TEAM_COL[p.team % 4]);
+    });
+    for (const [id, m] of markMeshes) if (!m.seen) { godFx.remove(m.g); markMeshes.delete(id); }
   }
 
   // ---------- domains ----------
@@ -58669,7 +59148,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { wall: 0x14140e, edge: 0xffd75a, floor: 0x22221a },
     choso: { wall: 0x160206, edge: 0xd0102a, floor: 0x2a0008 },
     higuruma: { wall: 0x0a0a10, edge: 0xe8c25a, floor: 0x16141c },
-    chaos: { wall: 0x0c0204, edge: 0xff1a3a, floor: 0x1a0408 },
+    chaos: { wall: 0x06020c, edge: 0xff2bd6, floor: 0x10041a },
+    balance: { wall: 0x1a1a22, edge: 0xe8c25a, floor: 0x2a2a30 },
   };
   const DOME_R = 9.2;
   class DomainVis {
@@ -58689,7 +59169,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         lat.rotation.x = Math.PI / 2; lat.position.y = R * hh; g.add(lat);
       }
       const fl = new THREE.Mesh(new THREE.CircleGeometry(R, 48), M(new THREE.MeshBasicMaterial({ color: cfg.floor, transparent: true, opacity: 0.8 })));
-      fl.rotation.x = -Math.PI / 2; fl.position.y = 0.008; g.add(fl);
+      fl.rotation.x = -Math.PI / 2; fl.position.y = 0.008; g.add(fl); this.fl = fl;
       const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.06, 6, 96), M(new THREE.MeshBasicMaterial({ color: cfg.edge })));
       rim.rotation.x = Math.PI / 2; g.add(rim);
       this.cuts = [];
@@ -58789,6 +59269,28 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         const tex = labelTex("⚖", "#e8c25a");
         const sc = new THREE.Mesh(planeGeo, M(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
         sc.scale.set(4, 2, 1); sc.position.set(0, 4.2, -7.9); g.add(sc);
+      } else if (classId === "chaos") {
+        // a broken screen: floating glitch blocks in magenta and cyan
+        this.blocks = new THREE.InstancedMesh(boxGeo, M(new THREE.MeshBasicMaterial({ color: 0xffffff })), 50);
+        this.blockData = Array.from({ length: 50 }, (_, k) => ({ a: Math.random() * Math.PI * 2, r: rnd(ARENA_R + 0.8, R - 0.6), y: rnd(0.3, 6), s: rnd(0.3, 1.2), c: k % 2 ? 0xff2bd6 : 0x6ffcff }));
+        this.blockData.forEach((d, k) => this.blocks.setColorAt(k, new THREE.Color(d.c)));
+        g.add(this.blocks);
+        const tex = labelTex("ERR", "#ff2bd6");
+        for (let k = 0; k < 4; k += 1) {
+          const a = (k / 4) * Math.PI * 2 + 0.4;
+          const sp = new THREE.Mesh(planeGeo, M(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
+          sp.scale.set(3, 1.5, 1); sp.position.set(Math.cos(a) * 8, 4.5, Math.sin(a) * 8); sp.lookAt(0, 4.5, 0); g.add(sp);
+        }
+      } else if (classId === "balance") {
+        // a calm temple: stone pillars and the sign of balance above
+        const stoneM = M(new THREE.MeshLambertMaterial({ color: 0xb8b2a4, emissive: 0x2a2820 }));
+        for (let k = 0; k < 8; k += 1) {
+          const a = (k / 8) * Math.PI * 2, r = R - 1.2;
+          const c = new THREE.Mesh(cylGeo, stoneM); c.scale.set(0.45, 5.5, 0.45); c.position.set(Math.cos(a) * r, 2.75, Math.sin(a) * r); g.add(c);
+        }
+        const tex = labelTex("☯", "#e8c25a");
+        const sg = new THREE.Mesh(planeGeo, M(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
+        sg.scale.set(6, 3, 1); sg.position.set(0, 6.5, 0); sg.rotation.x = Math.PI / 2; g.add(sg); this.sign = sg;
       } else if (classId === "mahito") {
         // inside a giant palm: huge fingers arching over the arena
         const skin = M(new THREE.MeshLambertMaterial({ color: 0x6c7686, emissive: 0x141a24 }));
@@ -58863,6 +59365,20 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
         if (Math.random() < 0.3) { const a = Math.random() * Math.PI * 2, r = rnd(1, 7); spawnP(Math.cos(a) * r, rnd(0.2, 3), Math.sin(a) * r, 0, rnd(0.1, 0.4), 0, 1.5, 0xff9070, 0, 0.98); }
       } else if (this.classId === "mahito") {
         if (Math.random() < 0.4) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(0.2, 4), Math.sin(a) * r, 0, rnd(-0.2, 0.2), 0, 1.4, 0x9fd8ff, 0, 0.98); }
+      } else if (this.classId === "chaos") {
+        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+        const tick = Math.floor(vtime * 8);
+        this.blockData.forEach((d, k) => {
+          const jit = (tick + k) % 7 === 0 ? 0.4 : 0;
+          e.set(0, d.a + vtime * 0.2, 0); q.setFromEuler(e);
+          m.compose(tv.set(Math.cos(d.a + vtime * 0.05) * d.r + jit, d.y + Math.sin(vtime + k) * 0.2, Math.sin(d.a + vtime * 0.05) * d.r), q, new THREE.Vector3(d.s, d.s * 0.4, d.s * 0.1));
+          this.blocks.setMatrixAt(k, m);
+        });
+        this.blocks.instanceMatrix.needsUpdate = true;
+        if (Math.random() < 0.6) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(0.2, 4), Math.sin(a) * r, 0, 0, 0, 0.15, Math.random() < 0.5 ? 0xff2bd6 : 0x6ffcff, 0, 0); }
+      } else if (this.classId === "balance") {
+        this.sign.rotation.z = vtime * 0.4;
+        if (Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = rnd(1, 8); spawnP(Math.cos(a) * r, rnd(0.1, 0.5), Math.sin(a) * r, 0, rnd(0.3, 0.8), 0, 1.6, Math.random() < 0.5 ? 0xe8c25a : 0xffffff, 0, 0.99); }
       } else if (this.classId === "hakari") {
         this.sevens.forEach((sp, k) => { sp.position.y = 4.2 + Math.sin(vtime * 2 + k) * 0.15; });
         this.reels.forEach((r, k) => { r.rotation.x = vtime * (6 + k * 1.7); });
@@ -59213,23 +59729,29 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "bloodShot": spawnTrail(x, y, z, ...ad(), 0xd0102a, 3.2, 0.08, 0.2); burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
       case "discLaunch": burst(x, y, z, 8, 0xb0001a, 2, 0.3); break;
       case "redScale": spawnRing(x, y, z, 0xd0102a, 1.2, 0.5); burst(x, y, z, 30, 0xff3a4a, 3, 0.6, -2); floatText("CZERWONA ŁUSKA", x, y + 0.8, z, "word"); break;
-      case "chaosFlash": case "chaosTele": {
-        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
-        if (e.type === "chaosFlash") { spawnLine(a, b, 0xffd0d8, 0.12, 0.25); for (let k = 0; k < 5; k += 1) { const t = k / 4; spawnP(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 0, 0.5, 0, 0.3, 0xff1a3a); } floatText("BOSKA PRĘDKOŚĆ", b.x, b.y + 0.7, b.z, "word"); }
-        else { spawnRing(a.x, a.y, a.z, 0xff1a3a, 1.2, 0.35); burst(a.x, a.y, a.z, 18, 0x200008, 3, 0.4); floatText("SHUNKAN IDŌ", b.x, b.y + 0.7, b.z, "word"); }
-        spawnRing(b.x, b.y, b.z, 0xff1a3a, 1.4, 0.35); burst(b.x, b.y, b.z, 22, 0xffd0d8, 3.5, 0.4);
-        cam.shake = Math.max(cam.shake, 0.1);
+      case "chaosLaserStart": spawnRing(x, y, z, 0xff2bd6, 0.9, 0.3); floatText("LASER CHAOSU!", x, y + 0.6, z, "word"); break;
+      case "eyeLaser": spawnRing(x, y, z, 0x7fffe0, 0.6, 0.25); break;
+      case "eyeBeam": break;
+      case "beamBlocked": spawnRing(x, y, z, 0x7fffe0, 0.6, 0.2); burst(x, y, z, 8, 0xb8b2a4, 3, 0.3); break;
+      case "glitchShot": case "freezeShot": burst(x, y, z, 12, e.type === "freezeShot" ? 0x6ffcff : 0xff2bd6, 3, 0.25); break;
+      case "chaosBolt": burst(x, y, z, e.big ? 14 : 5, 0xff2bd6, 2.5, 0.2); break;
+      case "popup": floatText("BŁĄD!", x, y + 0.7, z, "word"); burst(x, y, z, 16, 0xff2bd6, 3, 0.3); break;
+      case "freeze": spawnRing(x, y, z, 0x6ffcff, 1.1, 0.4); floatText("ZAWIESZONY", x, y + 0.7, z, "word"); cam.shake = Math.max(cam.shake, 0.08); break;
+      case "wallUp": spawnRing(x, 0, z, 0xff2bd6, 1.5, 0.4, true); burst(x, 1, z, 30, 0xff2bd6, 4, 0.4, 0); break;
+      case "wallBlock": burst(x, y, z, 10, 0x6ffcff, 3, 0.25); break;
+      case "wallBreak": burst(x, y, z, 40, 0xff2bd6, 5, 0.5); cam.shake = Math.max(cam.shake, 0.15); break;
+      case "markSet": spawnRing(x, 0, z, 0xe8c25a, 1, 0.4, true); break;
+      case "markTele": {
+        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz || 0));
+        spawnLine(a, b, 0xe8c25a, 0.06, 0.3); burst(x, y, z, 20, 0xe8c25a, 3, 0.4); burst(b.x, b.y, b.z, 20, 0x7fffe0, 3, 0.4); spawnRing(b.x, 0, b.z, 0x7fffe0, 1.2, 0.4, true);
         break;
       }
-      case "chaosLaserStart": spawnRing(x, y, z, 0xff1a3a, 0.9, 0.3); floatText("OCZY ZAGŁADY!", x, y + 0.6, z, "word"); break;
-      case "chaosLaser": {
-        const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(WX(e.tx), WY(e.ty), WZ(e.tz));
-        spawnLine(a, b, 0xff1a3a, 0.16, 0.12); spawnLine(a, b, 0xffffff, 0.05, 0.12);
-        burst(b.x, b.y, b.z, 4, 0xff5a1a, 2.5, 0.25);
-        break;
-      }
-      case "zombieSummon": spawnRing(x, 0, z, 0xff1a3a, 1, 0.45, true); burst(x, 0.3, z, 20, 0x3a5a2a, 3, 0.5); break;
-      case "chaosStrike": spawnLine(new THREE.Vector3(x, 9, z), new THREE.Vector3(x, y, z), 0xff1a3a, 0.14, 0.18); burst(x, y, z, 6, 0xffd0d8, 2.5, 0.3); break;
+      case "golemSummon": spawnRing(x, 0, z, 0x7fffe0, 1.3, 0.5, true); burst(x, 0.4, z, 30, 0x8a8478, 4, 0.5, 6); cam.shake = Math.max(cam.shake, 0.1); break;
+      case "arenaBreak": cam.shake = 0.5; cam.flash = 0.3; cam.flashColor = "#ff2bd6"; break;
+      case "arenaMend": cam.flash = 0.3; cam.flashColor = "#fff1c0"; break;
+      case "voidFall": burst(x, y, z, 24, 0xff2bd6, 4, 0.5); spawnRing(x, y, z, 0xff2bd6, 1.2, 0.4); floatText("OTCHŁAŃ", x, y + 0.6, z, "word"); break;
+      case "hazardFire": cam.shake = Math.max(cam.shake, 0.06); break;
+      case "chaosLaser": if (Math.random() < 0.5) burst(WX(e.tx), WY(e.ty), WZ(e.tz || 0), 4, 0xff2bd6, 2.5, 0.2); break;
       case "bloodStrike": spawnCut(x, y, z, 0xd0102a, rnd(0.4, 0.8), 0.22); burst(x, y, z, 5, 0xb0001a, 2, 0.3); break;
       case "boogieStrike": spawnRing(x, y, z, 0xffb84a, 0.5, 0.2); burst(x, y, z, 5, 0xffe0a0, 2, 0.3); break;
       case "officeStrike": burst(x, y + 0.8, z, 10, 0x8a8478, 3, 0.4, 8); spawnCut(x, y, z, 0xffd75a, 0.7, 0.2); break;
@@ -59342,9 +59864,11 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const vi = players.findIndex((p) => p.team !== players[domain.owner].team && !p.dead);
       if (vi >= 0) victim = { x: WX(pos[vi].x), y: WY(pos[vi].y) + 0.7, z: WZ(pos[vi].z) };
     }
+    updateGodFx(state, time, dt, paused);
     for (const vis of domainVis.values()) {
       if (!vis.active) { vis.group.visible = false; vis.scale = 0; continue; }
       vis.group.visible = true;
+      if (vis.fl) vis.fl.visible = !splitShown;
       vis.update(paused ? dt * 0.4 : dt, time, domain.visualTime || 0, victim);
     }
     world.visible = !enclosed || [...domainVis.values()].every((v) => !v.active || v.scale < 0.95);
@@ -59387,6 +59911,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   }
   function clearFx() {
     parts.length = 0;
+    for (const m of [...wallMeshes.values(), ...hazMeshes.values(), ...markMeshes.values()]) godFx.remove(m.g);
+    wallMeshes.clear(); hazMeshes.clear(); markMeshes.clear();
     for (const f of floaters) f.el.remove();
     floaters.length = 0;
     cam.hurt = 0; cam.flash = 0; cam.shake = 0;
@@ -59406,7 +59932,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   const canvas = $("#arena");
   const TEAM_HEX = ["#28e3d2", "#ff4d85", "#ffc23d", "#8dff5a"];
   const TEAM_NAME = ["Turkusowi", "Różowi", "Złoci", "Zieloni"];
-  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA", chaos: "BÓG KLĄTW" };
+  const CLASS_NAME = { duelist: "SUKUNA", gojo: "GOJO", yuta: "YUTA", hakari: "HAKARI", itadori: "ITADORI", megumi: "MEGUMI", jogo: "JOGO", mahito: "MAHITO", todo: "TODO", nanami: "NANAMI", choso: "CHOSO", higuruma: "HIGURUMA", chaos: "BÓG CHAOSU", balance: "BÓG RÓWNOWAGI" };
   const CLASS_DESC = {
     duelist: "Cięcia na dystans, ognista strzała, chwyt Cleave",
     gojo: "Blue przyciąga, Red odpycha, Purple niszczy, teleport",
@@ -59420,7 +59946,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: "7:3: znacz i trafiaj krytykiem, zawalenie, kontra, nadgodziny po 20 s",
     choso: "Krew: przebijający strumień (kosztuje HP), dyski, Supernowa, Czerwona Łuska",
     higuruma: "Sędzia: młotek, Judgeman, Sprzeciw!; domena wydaje wyrok (konfiskata / miecz)",
-    chaos: "UKRYTY BÓG KLĄTW: boska prędkość, Shunkan Idō, lot, oczy zagłady, armia umarłych",
+    chaos: "UKRYTY BÓG CHAOSU: psuje grę — okienka błędów, zawieszenie, sterowany laser, ściany, lot; domena rozbija arenę",
+    balance: "UKRYTY BÓG RÓWNOWAGI: lasery z oczu, znacznik i teleport, kamienne golemy, leczenie, lot; domena scala arenę",
   };
   const KIT = {
     duelist: { E: "Dismantle", Q: "Fuga", R: "Cleave", X: "Pajęcza sieć", F: "Malevolent Shrine" },
@@ -59435,7 +59962,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     nanami: { E: "Ratio 7:3", Q: "Collapse", R: "Overtime", X: "Kontra", F: "Overtime: Collapse" },
     choso: { E: "Piercing Blood", Q: "Slicing Exorcism", R: "Supernova", X: "Flowing Red Scale", F: "Krwawa Rzeka" },
     higuruma: { E: "Młot sędziego", Q: "Rzut młotem", R: "Judgeman", X: "Sprzeciw!", F: "Deadly Sentencing" },
-    chaos: { E: "Boska Prędkość", Q: "Shunkan Idō", R: "Oczy Zagłady", X: "Armia Umarłych", F: "Apokalipsa" },
+    chaos: { E: "Błąd krytyczny", Q: "Zawieszenie", R: "Laser chaosu", X: "Ściana", F: "Rozpad Świata" },
+    balance: { E: "Oczy Równowagi", Q: "Znacznik / Powrót", R: "Kamienne golemy", X: "Uleczenie", F: "Przywrócenie Równowagi" },
   };
   const LEVEL_NAME = { easy: "Łatwy", normal: "Średni", hard: "Trudny" };
   const touch = matchMedia("(any-pointer: coarse)").matches;
@@ -59489,6 +60017,8 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       ui: () => tone(660, 880, 0.06, "triangle", 0.08),
       awaken: () => { tone(110, 440, 0.9, "sawtooth", 0.15); tone(220, 880, 0.9, "sine", 0.15); noise(0.8, 0.25, 2000, 0.5); },
       fight: () => { tone(330, 660, 0.25, "square", 0.1); tone(440, 880, 0.35, "square", 0.08, 0.12); },
+      glitch: () => { for (let k = 0; k < 5; k += 1) tone(200 + Math.random() * 1600, 100 + Math.random() * 900, 0.04, "square", 0.06, k * 0.035); },
+      error: () => { tone(880, 880, 0.09, "square", 0.08); tone(660, 660, 0.12, "square", 0.08, 0.1); },
     };
     return {
       play(name, arg) { if (ensure() && S[name]) { if (ac.state === "suspended") ac.resume(); S[name](arg); } },
@@ -59502,9 +60032,14 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
 
   // ---------- small UI helpers ----------
   const screens = ["menu", "online", "room", "howto", "settings"];
-  let secretOn = false, pendingCode = null;
+  // the hidden gods: every code unlocks one god; codes that worked are kept in localStorage
+  const GOD_NAME = { chaos: "BÓG CHAOSU", balance: "BÓG RÓWNOWAGI" };
+  const unlocked = new Set();
+  const savedCodes = () => { try { const a = JSON.parse(localStorage.getItem("sc-secrets") || "[]"); const old = localStorage.getItem("sc-secret"); if (old && !a.includes(old)) a.push(old); return a.filter((c) => /^\d{10}$/.test(c)); } catch { return []; } };
+  const storeCodes = (a) => { try { localStorage.setItem("sc-secrets", JSON.stringify([...new Set(a)])); localStorage.removeItem("sc-secret"); } catch { /* ignore */ } };
   const setSecretMsg = (t, c) => { const e = document.getElementById("set-secret-msg"); if (e) { e.textContent = t; e.style.color = c; } };
-  try { const sv = localStorage.getItem("sc-secret"); if (sv) window.StickRoom.verifySecret(sv).then((ok) => { if (ok) { secretOn = true; window.StickBook?.unlockSecret?.(); setSecretMsg("✔ BÓG KLĄTW odblokowany.", "#8dff5a"); } }); } catch { /* ignore */ }
+  const unlockedMsg = () => unlocked.size ? "✔ Odblokowani: " + [...unlocked].map((g) => GOD_NAME[g]).join(", ") + " — wybierz w pokoju." : "";
+  for (const code of savedCodes()) window.StickRoom.verifySecret(code).then((god) => { if (god) { unlocked.add(god); window.StickBook?.unlockSecret?.(god); setSecretMsg(unlockedMsg(), "#8dff5a"); } });
   const Book = window.StickBook;
   function show(id) {
     for (const s of screens) $("#" + s).classList.toggle("hidden", s !== id);
@@ -59607,19 +60142,18 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   function onMsg(m) {
     switch (m.t) {
       case "unlock":
-        if (m.ok) {
-          const first = !secretOn;
-          secretOn = true; Book?.unlockSecret?.();
-          if (!m.silent || first) { if (!m.silent) { Sound.play("domain"); announce("BÓG KLĄTW ODBLOKOWANY", "gold", 1800); } }
-          if (pendingCode) { try { localStorage.setItem("sc-secret", pendingCode); } catch { /* ignore */ } pendingCode = null; }
-          setSecretMsg("✔ Odblokowano: BÓG KLĄTW — wybierz go w pokoju.", "#8dff5a");
+        if (m.ok && m.god) {
+          unlocked.add(m.god); Book?.unlockSecret?.(m.god);
+          if (!m.silent) { Sound.play("domain"); announce(`${GOD_NAME[m.god]} ODBLOKOWANY`, "gold", 1800); }
+          if (m.code) storeCodes(savedCodes().concat(String(m.code)));
+          setSecretMsg(unlockedMsg(), "#8dff5a");
           if (lobby && !inMatch) renderRoom();
         } else if (!m.silent) setSecretMsg(m.wait ? "Za szybko — poczekaj chwilę i spróbuj ponownie." : "✖ Zły kod.", "#ff6a7a");
-        else if (!m.wait) { try { localStorage.removeItem("sc-secret"); } catch { /* ignore */ } }
+        else if (!m.wait && m.code) storeCodes(savedCodes().filter((c) => c !== String(m.code)));
         break;
       case "welcome":
         myId = m.id;
-        { let saved = null; try { saved = localStorage.getItem("sc-secret"); } catch { /* ignore */ } if (saved) queueMicrotask(() => net?.send({ t: "unlock", code: saved, silent: true })); }
+        { const saved = savedCodes(); if (saved.length) queueMicrotask(() => { for (const code of saved) net?.send({ t: "unlock", code, silent: true }); }); }
         if (net?.kind === "online") history.replaceState(null, "", `${location.pathname}?room=${m.code}${settings.server && location.protocol === "file:" ? "" : ""}`);
         break;
       case "lobby":
@@ -59671,7 +60205,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       const own = s.kind === "human" && s.client === myId;
       const head = s.kind === "empty" ? `<div class="slot-name muted">Wolne miejsce</div>`
         : `<div class="slot-name">${s.kind === "bot" ? "🤖 " : "🎮 "}${esc(s.name)}${own ? " <b class='you'>(TY)</b>" : ""}</div>`;
-      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => c !== "chaos" || (secretOn && (own || (s.kind === "bot" && host))) || s.classId === "chaos").map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
+      const classes = s.kind === "empty" ? "" : `<div class="class-row">${Object.keys(CLASS_NAME).filter((c) => !GOD_NAME[c] || (unlocked.has(c) && (own || (s.kind === "bot" && host))) || s.classId === c).map((c) => `<button class="cls ${c === s.classId ? "on" : ""}" data-act="class" data-slot="${s.i}" data-v="${c}" ${edit ? "" : "disabled"} title="${esc(CLASS_DESC[c])}">${CLASS_NAME[c]}</button>`).join("")}</div>`;
       const teams = s.kind === "empty" ? "" : `<div class="team-row"><span>Drużyna</span>${TEAM_HEX.map((h, t) => `<button class="team ${t === s.team ? "on" : ""}" style="--c:${h}" data-act="team" data-slot="${s.i}" data-v="${t}" ${edit ? "" : "disabled"} title="${TEAM_NAME[t]}">${"ABCD"[t]}</button>`).join("")}</div>`;
       const level = s.kind === "bot" ? `<div class="level-row"><span>Trudność</span>${["easy", "normal", "hard"].map((l) => `<button class="lvl ${l === s.level ? "on" : ""}" data-act="level" data-slot="${s.i}" data-v="${l}" ${host ? "" : "disabled"}>${LEVEL_NAME[l]}</button>`).join("")}</div>` : "";
       const actions = [];
@@ -59763,12 +60297,12 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     const code = $("#set-secret").value.replace(/\s+/g, "");
     if (!/^\d{10}$/.test(code)) { setSecretMsg("Kod ma 10 cyfr.", "#ff6a7a"); return; }
     setSecretMsg("Sprawdzam…", "#ffd75a");
-    const ok = await window.StickRoom.verifySecret(code);
-    if (!ok) { setSecretMsg("✖ Zły kod.", "#ff6a7a"); return; }
-    try { localStorage.setItem("sc-secret", code); } catch { /* ignore */ }
+    const god = await window.StickRoom.verifySecret(code);
+    if (!god) { setSecretMsg("✖ Zły kod.", "#ff6a7a"); return; }
+    storeCodes(savedCodes().concat(code));
     $("#set-secret").value = "";
-    if (net) { pendingCode = code; net.send({ t: "unlock", code }); }
-    else { secretOn = true; Book?.unlockSecret?.(); Sound.play("domain"); setSecretMsg("✔ Odblokowano: BÓG KLĄTW — wybierz go w pokoju.", "#8dff5a"); }
+    if (net) net.send({ t: "unlock", code });
+    else { unlocked.add(god); Book?.unlockSecret?.(god); Sound.play("domain"); setSecretMsg(unlockedMsg(), "#8dff5a"); }
   });
   $("#set-sens").value = settings.sens; $("#set-vol").value = settings.vol; $("#set-lock").checked = settings.lockOn;
   $("#set-sens").addEventListener("input", () => { settings.sens = Number($("#set-sens").value); R3.opts.sens = settings.sens; saveSettings(); });
@@ -59794,6 +60328,7 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     if (inMatch && e.code === "KeyV" && !e.repeat && camMode === "spectate") { focus = focus === -1 ? 0 : -1; return; }
     if (e.code === "KeyM" && !e.repeat) { toast(Sound.toggleMute() ? "Dźwięk wyłączony" : "Dźwięk włączony"); return; }
     if (Book?.isOpen) return;
+    if (inMatch && popupOpen && !e.repeat && e.code === "Key" + popupKey) { e.preventDefault(); sendClosePopup(); return; }
     if (e.code === "Escape" && inMatch) { togglePause(); return; }
     const k = KEYMAP[e.code];
     if (k && inMatch) { e.preventDefault(); if (!e.repeat) setKey(k, true); }
@@ -59935,7 +60470,38 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
   $("#results-quit").addEventListener("click", () => leaveToMenu());
 
   // ---------- HUD ----------
+  // ---------- the chaos god's error window ----------
+  let popupOpen = false, popupKey = "", popupSeed = -1;
+  const popEl = document.createElement("div");
+  popEl.id = "glitch-pop"; popEl.className = "hidden";
+  document.body.appendChild(popEl);
+  const POP_TEXTS = ["Wyjątek nieobsłużony w module RZECZYWISTOŚĆ.DLL", "Program „Twoja Technika” nie odpowiada.", "Błąd 0xC4405: przepełnienie przeklętej energii", "Plik duszy jest uszkodzony. Naprawić?", "Za dużo chaosu. Spróbuj ponownie później."];
+  function openPopup(pp) {
+    const p = pp || lastSnap?.s?.players?.[me];
+    if (!p || p.popupTime <= 0) return;
+    if (popupOpen && popupSeed === p.popupSeed) return;
+    popupOpen = true; popupKey = p.popupKey || "K"; popupSeed = p.popupSeed;
+    const r = (n) => { const v = Math.sin((p.popupSeed + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+    popEl.style.left = (8 + r(1) * 54) + "%"; popEl.style.top = (10 + r(2) * 48) + "%";
+    popEl.innerHTML = `<div class="gp-bar"><span>⚠ Błąd krytyczny</span><button class="gp-x" title="Zamknij">✕</button></div>
+      <div class="gp-body"><b>${esc(POP_TEXTS[Math.floor(r(3) * POP_TEXTS.length)])}</b><p>Techniki zawieszone. Zamknij okno: kliknij <b>✕</b> albo naciśnij <kbd>${esc(popupKey)}</kbd></p>
+      <div class="gp-btns"><button class="gp-fake">OK</button><button class="gp-fake">Anuluj</button></div></div>`;
+    popEl.classList.remove("hidden");
+    // the error steals the mouse: free the cursor so the X can be clicked
+    releaseMouse();
+  }
+  function closePopupUi() { popupOpen = false; popEl.classList.add("hidden"); }
+  function sendClosePopup() {
+    closePopupUi();
+    net?.send({ t: "in", closePopup: true });
+    if (!touch && camMode === "player") lockMouse();
+  }
+  popEl.addEventListener("click", (e) => {
+    if (e.target.closest(".gp-x")) { Sound.play("ui"); sendClosePopup(); }
+    else if (e.target.closest(".gp-fake")) { Sound.play("error"); popEl.style.transform = `translate(${Math.round((Math.random() - 0.5) * 60)}px, ${Math.round((Math.random() - 0.5) * 60)}px)`; }
+  });
   function setMatchUi(on) {
+    if (!on) closePopupUi();
     $("#hud").classList.toggle("hidden", !on);
     $("#touch").classList.toggle("hidden", !(on && touch && me >= 0));
     if (!on) { $("#rctbox").classList.add("hidden"); $("#spec").classList.add("hidden"); releaseMouse(); }
@@ -59980,6 +60546,9 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
     // fighter cards
     $("#cards").innerHTML = s.players.map((p, i) => `<div class="card ${p.dead ? "dead" : ""} ${i === me ? "me" : ""}" style="--c:${TEAM_HEX[p.team]}"><div class="card-n">${p.bot ? "🤖" : "🎮"} ${esc(p.name)} <small>${CLASS_NAME[p.classId]}</small></div><div class="bar"><i style="width:${Math.max(0, p.health / p.maxHealth * 100)}%"></i></div><div class="bar awak"><i style="width:${p.awakTime > 0 ? p.awakTime / T.awak.time * 100 : p.awak}%"></i></div></div>`).join("");
     const mp = s.players[me];
+    // keep the error window in sync with the server (it also closes itself after a few seconds)
+    if (mp && mp.popupTime > 0 && !mp.dead && (!popupOpen || popupSeed !== mp.popupSeed)) openPopup(mp);
+    else if (popupOpen && (!mp || mp.popupTime <= 0 || mp.dead)) closePopupUi();
     $("#mybar").classList.toggle("hidden", !mp || camMode !== "player");
     $("#abilities").classList.toggle("hidden", touch || !mp || camMode !== "player");
     if (mp) {
@@ -60099,8 +60668,18 @@ window.THREE = { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnima
       case "rctFull": if (mine) toast("Masz pełne HP — RCT leczy rany i wypalenie."); break;
       case "rctUnavailable": if (mine) toast(e.cd > 0 ? `RCT gotowe za ${e.cd} s` : "Nie możesz teraz użyć RCT"); break;
       case "burnout": if (mine) toast("WYPALENIE: techniki zablokowane. Ulecz się RCT (H)!", 2800); break;
-      case "chaosFlash": case "chaosTele": Sound.play("whoosh"); if (!e.miss) Sound.play("hit", true); break;
-      case "chaosLaserStart": case "zombieSummon": Sound.play("magic"); break;
+      case "glitchShot": case "freezeShot": Sound.play("glitch"); break;
+      case "popup": if (e.target === me) { Sound.play("error"); openPopup(); } break;
+      case "popupClosed": if (e.player === me) closePopupUi(); break;
+      case "popupBlock": if (mine) { Sound.play("error"); toast("BŁĄD: zamknij okienko (✕ albo klawisz z okienka), żeby użyć technik!", 1600); } break;
+      case "freeze": Sound.play("glitch"); if (e.target === me) announce("ZAWIESZENIE…", "red", 1200); break;
+      case "chaosLaserStart": case "eyeLaser": case "golemSummon": case "markSet": Sound.play("magic"); break;
+      case "wallUp": Sound.play("heavy"); break;
+      case "markTele": Sound.play("whoosh"); break;
+      case "arenaBreak": Sound.play("boom"); announce("ARENA SIĘ ROZPADA!", "red", 1600); break;
+      case "arenaMend": case "arenaMended": if (e.type === "arenaMend") { Sound.play("heal"); announce("RÓWNOWAGA PRZYWRÓCONA", "green", 1600); } break;
+      case "voidFall": if (mine) toast("Spadłeś w szczelinę! Skacz nad przerwami między kawałkami areny.", 2200); break;
+      case "hazardFire": Sound.play("slash"); break;
       case "clap": if (e.swap && (mine || e.target === me)) Sound.play("whoosh"); else if (mine) Sound.play("magic"); break;
       case "reflect": case "counterHit": Sound.play("hit", true); break;
       case "suplex": case "execSword": if (!e.miss) Sound.play("heavy"); break;

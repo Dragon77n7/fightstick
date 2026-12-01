@@ -5,13 +5,16 @@
   "use strict";
   const GROUND = 590, CX = 640, CZ = 0, RADIUS = 600, CEIL = 150, GRAVITY = 2100, JUMP_V = 790;
   const CLASS_IDS = ["duelist", "gojo", "yuta", "hakari", "itadori", "megumi", "jogo", "mahito", "todo", "nanami", "choso", "higuruma"];
-  // the hidden fighter: only selectable after the secret code was verified (see room.js)
-  const SECRET_ID = "chaos";
-  const ALL_IDS = CLASS_IDS.concat(SECRET_ID);
+  // the two hidden gods: each one is only selectable after its own secret code was verified (see room.js)
+  const SECRET_IDS = ["chaos", "balance"];
+  const ALL_IDS = CLASS_IDS.concat(SECRET_IDS);
+  const isGodId = (c) => SECRET_IDS.includes(c);
+  // keys the game does not use: the chaos god's error window can be closed with the one it names
+  const POPUP_KEYS = ["J", "K", "L", "U", "I", "O", "P", "Y", "B", "N", "T"];
 
   const T = {
-    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 560 },
-    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345, chaos: 560 },
+    hp: { duelist: 258, gojo: 270, yuta: 275, hakari: 258, itadori: 285, megumi: 262, jogo: 270, mahito: 258, todo: 300, nanami: 290, choso: 265, higuruma: 265, chaos: 330, balance: 345 },
+    speed: { duelist: 345, gojo: 335, yuta: 350, hakari: 365, itadori: 375, megumi: 345, jogo: 345, mahito: 350, todo: 370, nanami: 365, choso: 345, higuruma: 345, chaos: 440, balance: 420 },
     combo: { dmg: [6, 6, 10], cd: [0.26, 0.28, 0.5], window: 0.8, knock: [150, 150, 560], up: [-60, -60, -320], reach: 72, yutaReach: 98, radius: 54, yutaMul: 1.2 },
     heavy: { windup: 0.17, dmg: 13, reach: 82, radius: 64, cd: 1.6, launch: -760, knock: 260, slamSpeed: 1500, slamDmg: 12, slamR: 165, slamKnock: 520 },
     blackFlash: { window: 0.32, mult: 2.5, chance: 0.04, awak: 25 },
@@ -94,17 +97,30 @@
     sword: { time: 10, reach: 150, radius: 90, dmg: 34, cd: 2.5 },
     objection: { r: 170, dmg: 8, knock: 650, cd: 7 },
     trial: { time: 5, verdictAt: 1.6, confiscate: 12, guilty: 0.5, death: 0.25 },
-    // the hidden god: super speed, teleport, flight, eye lasers, walking dead
-    chaos: { armor: 0.6, dmgMul: 1.25, regen: 3, fly: 430, glide: 0.28, maxFall: 260,
-      flash: { cd: 2.2, range: 950, dmg: 26, stagger: 0.45, iframes: 0.2 },
-      tele: { cd: 3, range: 1500, dmg: 18, stagger: 0.55, iframes: 0.35, missCd: 0.8 },
-      laser: { time: 1.6, every: 0.1, dmg: 5, len: 1300, width: 46, cd: 6 },
-      zombie: { hp: 110, speed: 330, range: 95, dmg: 8, every: 0.8, life: 15, n: 3, cd: 11 },
-      apoc: { time: 6, every: 0.35, dmg: 6, zombies: 2 } },
+    // the hidden gods: ordinary body (a bit more HP, faster), both fly; the power is in the techniques
+    god: { fly: 430, glide: 0.28, maxFall: 260, hover: 230 },
+    // God of Chaos: bugs the game — error windows, freezing lag, a laser he steers himself, walls; domain breaks the arena
+    chaos: {
+      glitch: { n: 3, spread: 0.22, dmg: 7, speed: 1500, radius: 26, life: 1.0, cd: 6, home: 2.2, popup: 4 },
+      popupClose: { easy: 1.7, normal: 1.05, hard: 0.6 },
+      freeze: { dmg: 5, speed: 1150, radius: 30, life: 1.1, cd: 10, home: 1.4, stun: 2.2, r: 170 },
+      laser: { time: 2.2, every: 0.1, dmg: 3.6, len: 1100, width: 44, cd: 8, turn: 2.6 },
+      wall: { len: 340, h: 235, life: 6, cd: 10, dist: 120, thick: 26 },
+      domain: { time: 7, every: 0.4, warn: 0.6, fire: 0.25, beamDmg: 12, beamW: 45, beamH: 320, aimed: 0.7,
+        bolt: { dmg: 6, speed: 1500, radius: 22, home: 1.6, cd: 0.28 }, orb: { dmg: 14, speed: 1200, radius: 40, home: 1.2, cd: 1.1, knock: 520 } } },
+    // God of Balance: eye lasers, a marked place to teleport back to, stone golems, healing; domain mends the arena
+    balance: {
+      eyes: { ticks: 3, every: 0.08, dmg: 6.5, len: 950, width: 34, cd: 2.1 },
+      mark: { near: 220, cd: 6, setCd: 0.6, domainCd: 0.6, iframes: 0.3 },
+      golem: { hp: 115, speed: 270, range: 110, dmg: 9, every: 1.2, life: 14, n: 2, cd: 17, rock: { dmg: 8, speed: 1100, radius: 26, every: 1.6, range: 650, home: 1.2 } },
+      heal: { amount: 55, cd: 21 }, ward: 0.5, wardDmg: 0.78,
+      domain: { time: 7, every: 0.4, regen: 7, orb: { dmg: 8, speed: 650, radius: 30, home: 1.4, life: 2.6 } } },
+    // the chaos domain breaks the arena into 4 pieces (gap = off·√2 ≈ 85 px, a normal jump clears it); balance puts them back
+    split: { off: 60, speed: 80, fallDmg: 14, fallDepth: 300 },
     // domains: any number of casters. Allies casting together fuse their domains; 3+ sides = big clash with an unstable space
     domain: { windup: 1.0, settle: 0.35, cd: 45, startCd: 12, clash: 5, clashWinScale: 0.6, perSide: 1.5, join: 1.5, fusion: 0.75, dominate: 1.3,
       chaosEvery: 1, chaosDmg: 3,
-      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15, todo: 6, nanami: 8, choso: 10, higuruma: 13, chaos: 22 } },
+      refine: { duelist: 16, gojo: 16, yuta: 10, hakari: 0, itadori: 10, megumi: 8, jogo: 14, mahito: 15, todo: 6, nanami: 8, choso: 10, higuruma: 13, chaos: 20, balance: 20 } },
     simple: { time: 4, cd: 18, speedScale: 0.75 },
     burnout: 18,
     rct: { heal: 45, perfect: 65, cd: 18, failCd: 4, dur: 1.15, zoneW: 0.28, perfectW: 0.08 },
@@ -114,19 +130,19 @@
     buffer: 0.2,
   };
   const DOMAIN_TIME = { duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time,
-    todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: T.chaos.apoc.time };
-  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk, judge: T.judge, zombie: T.chaos.zombie };
+    todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: T.chaos.domain.time, balance: T.balance.domain.time };
+  const MINION = { rika: T.rika, dog: T.dog, husk: T.husk, judge: T.judge, golem: T.balance.golem };
   const LEVELS = {
     easy:   { react: 0.34, aimErr: 0.16, dodge: 0.12, techRate: 0.35, rctOk: 0.5, punchRate: 0.5, lead: 0,   domainRate: 0.03, counter: 0.15, strafe: 0.3, heavy: 0.08, bf: 0.05 },
     normal: { react: 0.20, aimErr: 0.07, dodge: 0.40, techRate: 0.60, rctOk: 0.8, punchRate: 0.8, lead: 0.6, domainRate: 0.06, counter: 0.45, strafe: 0.55, heavy: 0.18, bf: 0.3 },
     hard:   { react: 0.11, aimErr: 0.025, dodge: 0.75, techRate: 0.85, rctOk: 0.93, punchRate: 1, lead: 1,  domainRate: 0.10, counter: 0.80, strafe: 0.75, heavy: 0.28, bf: 0.7 },
   };
-  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120, todo: 100, nanami: 95, choso: 330, higuruma: 110, chaos: 120 };
+  const PREF = { duelist: 300, gojo: 360, yuta: 110, hakari: 170, itadori: 90, megumi: 260, jogo: 380, mahito: 120, todo: 100, nanami: 95, choso: 330, higuruma: 110, chaos: 300, balance: 280 };
   const BOOL_KEYS = ["jump", "dash", "punch", "heavy", "slash", "fire", "purple", "extra", "simple", "domain", "rct"];
   const CDS = ["dashCooldown", "punchCooldown", "heavyCooldown", "slashCooldown", "fireCooldown", "purpleCooldown", "extraCooldown", "simpleCooldown", "rctCooldown", "domainCooldown"];
   const TIMERS = ["dashTime", "rushTime", "attackTime", "cursedTime", "slashTime", "hurtTime", "stunTime", "staggerTime",
     "invincibleTime", "simpleTime", "copyTime", "jackpotTime", "loveHitCooldown", "blinkTime", "bfTime", "speechTime", "focusTime", "soulTime",
-    "clapTime", "ratioMark", "overtimeTime", "counterTime", "scaleTime", "swordTime", "confiscTime", "laserTime"];
+    "clapTime", "ratioMark", "overtimeTime", "counterTime", "scaleTime", "swordTime", "confiscTime", "laserTime", "popupTime", "eyesTime", "frozenTime"];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const fin = (v) => typeof v === "number" && Number.isFinite(v);
   const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
@@ -137,7 +153,8 @@
     const roster = (opts.fighters && opts.fighters.length >= 2 ? opts.fighters : [{ name: "P1", classId: "duelist", team: 0 }, { name: "BOT", classId: "gojo", team: 1, bot: "normal" }]).slice(0, 4);
     const N = roster.length;
     const G = { players: [], projectiles: [], rikas: [], domain: null, phase: "countdown", round: 1, roundTimer: 3, roundClock: 0, winner: null, matchWinner: null,
-      teamScore: [0, 0, 0, 0], teams: [], arena: { cx: CX, cz: CZ, radius: RADIUS }, roundTime: T.roundTime, roundsToWin: opts.roundsToWin || T.roundsToWin };
+      teamScore: [0, 0, 0, 0], teams: [], arena: { cx: CX, cz: CZ, radius: RADIUS }, roundTime: T.roundTime, roundsToWin: opts.roundsToWin || T.roundsToWin,
+      walls: [], hazards: [], split: { off: 0, target: 0 } };
     const stats = { dmg: roster.map(() => ({})), domains: roster.map(() => 0), jackpots: roster.map(() => 0), blackFlashes: roster.map(() => 0), clashes: 0,
       rctOk: roster.map(() => 0), rctFail: roster.map(() => 0), roundTimes: [], awakenings: roster.map(() => 0), kos: roster.map(() => 0) };
     let events = [];
@@ -179,7 +196,8 @@
         rctCooldown: 0, domainCooldown: T.domain.startCd, dashTime: 0, attackTime: 0, cursedTime: 0, slashTime: 0, hurtTime: 0, stunTime: 0, stunX: 0,
         stunY: 0, stunZ: 0, staggerTime: 0, invincibleTime: 0, heavyTime: 0, slamming: false, combo: 0, blinkTime: 0, bfTime: 0, speechTime: 0,
         awak: 0, awakTime: 0, focusTime: 0, soulTime: 0, soulBy: -1, shadowTime: 0, target: -1, dead: false,
-        clapTime: 0, ratioMark: 0, overtimeTime: 0, counterTime: 0, scaleTime: 0, swordTime: 0, confiscTime: 0, verdict: null, laserTime: 0 };
+        clapTime: 0, ratioMark: 0, overtimeTime: 0, counterTime: 0, scaleTime: 0, swordTime: 0, confiscTime: 0, verdict: null, laserTime: 0,
+        beamX: 1, beamY: 0, beamZ: 0, eyesTime: 0, frozenTime: 0, popupTime: 0, popupKey: null, popupSeed: 0, markOn: false, markX: 0, markY: 0, markZ: 0 };
     }
     for (let i = 0; i < N; i += 1) {
       const f = roster[i], s = spawnPos(i);
@@ -282,7 +300,7 @@
         t.copyTime = 0;
         emit({ type: "copyCaptured", player: ti, technique: o.technique, x: t.x, y: t.y - 60, z: t.z });
       }
-      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow", "ratio", "suplex", "gavel", "sword", "flash", "tele"].includes(o.technique);
+      const melee = o.src === "punch" || o.src === "heavy" || ["strike", "rush", "energy", "barrage", "divergent", "touch", "blade", "shadow", "ratio", "suplex", "gavel", "sword"].includes(o.technique);
       // Nanami's counter stance: a melee hit is parried and answered
       if (t.counterTime > 0 && melee && ai >= 0 && ai !== ti && alive(P[ai])) {
         t.counterTime = 0; t.extraCooldown = T.counter.hitCd;
@@ -296,8 +314,8 @@
       if (t.classId === "gojo" && melee && !ownsDomain(ai)) amount *= t.awakTime > 0 ? T.infinity.awakMelee : T.infinity.melee;
       // Mahito reshapes his soul: hard to hurt, except for Itadori who strikes the soul
       if (t.classId === "mahito" && ai >= 0 && ai !== ti) amount *= P[ai].classId === "itadori" ? T.mahito.soulMul : T.mahito.armor;
-      if (t.classId === "chaos" && ai !== ti) amount *= T.chaos.armor;
-      if (ai >= 0 && ai !== ti && P[ai].classId === "chaos") amount *= T.chaos.dmgMul;
+      // the God of Balance resists chaos: everything the God of Chaos does hurts him less
+      if (t.classId === "balance" && ai >= 0 && P[ai].classId === "chaos") amount *= T.balance.wardDmg;
       if (ai >= 0 && ai !== ti && P[ai].awakTime > 0) amount *= T.awak.dmg;
       if (ai >= 0 && ai !== ti && P[ai].overtimeTime > 0) amount *= T.overtime.dmg;
       amount = Math.round(amount * 10) / 10;
@@ -715,38 +733,66 @@
         p.attackTime = 0.3; p.slashTime = 0.3;
         meleeHit(i, T.sword.reach, T.sword.radius, T.sword.dmg, { technique: "sword", stagger: 0.5, power: 650, up: -260 }, "execSword");
       },
-      // ----- the hidden god -----
-      flash(i) {
-        const p = P[i], C = T.chaos.flash, ti = targetOf(i);
+      // ----- God of Chaos -----
+      glitch(i) { // a corrupted packet: on hit an error window pops up on the victim's screen and locks the techniques
+        const p = P[i], C = T.chaos.glitch;
+        p.slashTime = 0.2;
+        const yaw = Math.atan2(p.aimZ, p.aimX), h = Math.hypot(p.aimX, p.aimZ) || 1;
+        for (let k = 0; k < C.n; k += 1) {
+          const off = (k - (C.n - 1) / 2) * C.spread;
+          const pr = spawn(i, "glitch", { dirX: Math.cos(yaw + off) * h, dirY: p.aimY, dirZ: Math.sin(yaw + off) * h, speed: C.speed, radius: C.radius, dmg: C.dmg, life: C.life, technique: "glitch", home: off ? C.home * 0.5 : C.home, stagger: 0.15, target: off ? -1 : undefined });
+          pr.effect = "popup";
+        }
+        emit(ev("glitchShot", i, p.x + p.aimX * 60, p.y - 78, p.z + p.aimZ * 60));
+      },
+      freeze(i) { // lag: on hit the victim hangs in place
+        const p = P[i], C = T.chaos.freeze;
+        p.slashTime = 0.25;
+        const pr = spawn(i, "freeze", { speed: C.speed, radius: C.radius, dmg: C.dmg, life: C.life, technique: "freeze", home: C.home });
+        pr.effect = "freeze";
+        emit(ev("freezeShot", i, pr.x, pr.y, pr.z));
+      },
+      laser(i) {
+        const p = P[i];
+        p.laserTime = T.chaos.laser.time; aux[i].laserT = 0;
+        [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ];
+        emit(ev("chaosLaserStart", i, p.x, p.y - 100, p.z));
+      },
+      wall(i) { // a glitch wall across the aim line: stops enemies and their projectiles (not the god's own team)
+        const p = P[i], C = T.chaos.wall;
+        const h = Math.hypot(p.aimX, p.aimZ) || 1, fx = p.aimX / h, fz = p.aimZ / h;
+        const cx = p.x + fx * C.dist, cz = p.z + fz * C.dist, sx = -fz * C.len / 2, sz = fx * C.len / 2;
+        const w = { id: nextId++, owner: i, team: p.team, x1: cx - sx, z1: cz - sz, x2: cx + sx, z2: cz + sz, h: C.h, life: C.life };
+        G.walls = G.walls.filter((x) => x.owner !== i); // one wall per god
+        G.walls.push(w);
+        emit(ev("wallUp", i, cx, GROUND, cz));
+      },
+      // ----- God of Balance -----
+      eyes(i) {
+        const p = P[i];
+        p.eyesTime = T.balance.eyes.ticks * T.balance.eyes.every + 0.05; aux[i].eyesT = 0; aux[i].eyesN = T.balance.eyes.ticks;
+        [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ];
+        emit(ev("eyeLaser", i, p.x, p.y - 118, p.z));
+      },
+      mark(i) { // far from the mark: teleport to it; at the mark (or none yet): put the mark here
+        const p = P[i], C = T.balance.mark;
+        if (!p.markOn || Math.hypot(p.x - p.markX, p.z - p.markZ) < C.near) {
+          p.markOn = true; p.markX = p.x; p.markY = Math.min(GROUND, p.y); p.markZ = p.z;
+          emit(ev("markSet", i, p.x, GROUND, p.z));
+          return C.setCd;
+        }
         const fx = p.x, fy = p.y, fz = p.z;
-        if (ti < 0 || horiz(p, P[ti]) > C.range) { TECH.rush(i, 1.2); return; }
-        const t = P[ti], [dx, dz] = hdir(p, t);
-        p.x = t.x - dx * 60; p.z = t.z - dz * 60; p.y = Math.min(GROUND, t.y); p.vx = p.vz = 0; p.vy = 0;
-        p.aimX = dx; p.aimZ = dz; p.aimY = 0; p.attackTime = 0.25;
+        p.x = p.markX; p.y = p.markY; p.z = p.markZ; p.vx = p.vy = p.vz = 0;
         p.invincibleTime = Math.max(p.invincibleTime, C.iframes);
-        emit(ev("chaosFlash", i, fx, fy - 70, fz, { tx: p.x, ty: p.y - 70, tz: p.z, target: ti }));
-        hurt(ti, C.dmg, i, Object.assign({ technique: "flash", stagger: C.stagger }, knock(p, ti, 420, -260)));
+        p.rushTime = 0; p.dashTime = 0;
+        emit(ev("markTele", i, fx, fy - 70, fz, { tx: p.x, ty: p.y - 70, tz: p.z }));
+        return ownsDomain(i) ? C.domainCd : C.cd;
       },
-      tele(i) {
-        const p = P[i], C = T.chaos.tele, ti = targetOf(i);
-        if (ti < 0 || horiz(p, P[ti]) > C.range) return false;
-        const t = P[ti], [dx, dz] = hdir(p, t);
-        const fx = p.x, fy = p.y, fz = p.z;
-        let nx = t.x + dx * 75, nz = t.z + dz * 75;
-        const r = Math.hypot(nx - CX, nz - CZ);
-        if (r > RADIUS - 20) { nx = CX + (nx - CX) / r * (RADIUS - 20); nz = CZ + (nz - CZ) / r * (RADIUS - 20); }
-        p.x = nx; p.z = nz; p.y = t.y; p.vx = p.vz = p.vy = 0;
-        const [bx, bz] = hdir(p, t);
-        p.aimX = bx; p.aimZ = bz; p.aimY = 0; aux[i].input.aimX = bx; aux[i].input.aimZ = bz; aux[i].input.aimY = 0;
-        p.invincibleTime = Math.max(p.invincibleTime, C.iframes); p.attackTime = 0.22;
-        emit(ev("chaosTele", i, fx, fy - 70, fz, { tx: p.x, ty: p.y - 70, tz: p.z, target: ti }));
-        hurt(ti, C.dmg, i, Object.assign({ technique: "tele", stagger: C.stagger, unblockable: true }, knock(p, ti, 360, -200)));
-        aux[i].combo = 2; aux[i].comboT = 0; aux[i].lastHitT = 0;
-        return true;
-      },
-      zombies(i) {
-        const n = T.chaos.zombie.n;
-        for (let k = 0; k < n; k += 1) summonMinion(i, "zombie", k - (n - 1) / 2);
+      godHeal(i) {
+        const p = P[i];
+        const healed = Math.round(Math.min(T.balance.heal.amount, p.maxHealth - p.health));
+        p.health = Math.min(p.maxHealth, p.health + healed);
+        emit(ev("rctHealed", i, p.x, p.y - 60, p.z, { healed, perfect: false, god: true }));
       },
       objection(i) {
         const p = P[i];
@@ -825,6 +871,11 @@
       // Higuruma's verdict: techniques confiscated
       if (p.confiscTime > 0) {
         if (a.burnoutNag <= 0) { emit({ type: "confiscated", player: i, left: Math.ceil(p.confiscTime) }); a.burnoutNag = 2; }
+        return true;
+      }
+      // the chaos god's error window: techniques hang until it is closed
+      if (p.popupTime > 0) {
+        if (a.burnoutNag <= 0) { emit({ type: "popupBlock", player: i }); a.burnoutNag = 1; }
         return true;
       }
       const ownDomain = ownsDomain(i);
@@ -924,10 +975,19 @@
           if (key === "X" && p.extraCooldown <= 0) { p.scaleTime = T.scale.time; p.extraCooldown = T.scale.cd; emit(ev("redScale", i, p.x, p.y - 70, p.z)); return true; }
           break;
         case "chaos":
-          if (key === "E" && p.slashCooldown <= 0) { TECH.flash(i); p.slashCooldown = T.chaos.flash.cd; return true; }
-          if (key === "Q" && p.fireCooldown <= 0) { p.fireCooldown = TECH.tele(i) ? T.chaos.tele.cd : T.chaos.tele.missCd; return true; }
-          if (key === "R" && p.purpleCooldown <= 0) { p.laserTime = T.chaos.laser.time; a.laserT = 0; p.purpleCooldown = T.chaos.laser.cd; emit(ev("chaosLaserStart", i, p.x, p.y - 120, p.z)); return true; }
-          if (key === "X" && p.extraCooldown <= 0) { TECH.zombies(i); p.extraCooldown = T.chaos.zombie.cd; return true; }
+          if (key === "E" && p.slashCooldown <= 0) { TECH.glitch(i); p.slashCooldown = T.chaos.glitch.cd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { TECH.freeze(i); p.fireCooldown = T.chaos.freeze.cd; return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { TECH.laser(i); p.purpleCooldown = T.chaos.laser.cd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) { TECH.wall(i); p.extraCooldown = T.chaos.wall.cd; return true; }
+          break;
+        case "balance":
+          if (key === "E" && p.slashCooldown <= 0) { TECH.eyes(i); p.slashCooldown = T.balance.eyes.cd; return true; }
+          if (key === "Q" && p.fireCooldown <= 0) { p.fireCooldown = TECH.mark(i); return true; }
+          if (key === "R" && p.purpleCooldown <= 0) { for (let k = 0; k < T.balance.golem.n; k += 1) summonMinion(i, "golem", k ? -1 : 1); p.purpleCooldown = T.balance.golem.cd; return true; }
+          if (key === "X" && p.extraCooldown <= 0) {
+            if (p.health >= p.maxHealth) { if (a.burnoutNag <= 0) { emit({ type: "rctFull", player: i }); a.burnoutNag = 1; } return true; }
+            TECH.godHeal(i); p.extraCooldown = T.balance.heal.cd; return true;
+          }
           break;
         case "higuruma":
           if (key === "E" && p.slashCooldown <= 0) { p.slashCooldown = TECH.gavel(i) ? T.gavel.cd : T.gavel.missCd; return true; }
@@ -1160,12 +1220,13 @@
         inp.moveX = msg.moveX * k; inp.moveZ = msg.moveZ * k;
       }
       if (fin(msg.target)) inp.target = msg.target | 0;
+      if (msg.closePopup === true) closePopup(i);
     }
 
     // ---------- round flow ----------
     function startRound() {
       for (let i = 0; i < N; i += 1) resetPlayer(i);
-      G.projectiles = []; G.rikas = []; G.domain = null;
+      G.projectiles = []; G.rikas = []; G.domain = null; G.walls = []; G.hazards = []; G.split = { off: 0, target: 0 };
       G.phase = "countdown"; G.roundTimer = 3; G.winner = null; G.roundClock = 0;
       emit({ type: "round", round: G.round });
     }
@@ -1184,7 +1245,7 @@
         emit({ type: "roundWin", team });
         if (G.teamScore[team] >= G.roundsToWin) { G.matchWinner = team; emit({ type: "matchWin", team }); }
       } else emit({ type: "roundDraw" });
-      G.domain = null; G.projectiles = []; G.rikas = [];
+      G.domain = null; G.projectiles = []; G.rikas = []; G.walls = []; G.hazards = [];
       for (const p of P) {
         p.grabbedBy = null; p.rct = null; p.loveStage = null; p.fireCharge = 0; p.purpleCharge = 0; p.cleaveTime = 0; p.heavyTime = 0;
         p.stunTime = 0; p.simpleTime = 0; p.rushTime = 0; p.dashTime = 0; p.copyTime = 0; p.staggerTime = 0; p.slamming = false;
@@ -1217,7 +1278,7 @@
       if (p.jackpotTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.gamble.regen * dt);
       a.calm += dt;
       if (p.scaleTime > 0 && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.scale.regen * dt);
-      if (p.classId === "chaos" && alive(p)) p.health = Math.min(p.maxHealth, p.health + T.chaos.regen * dt);
+      if (p.classId === "balance" && alive(p) && ownsDomain(i)) p.health = Math.min(p.maxHealth, p.health + T.balance.domain.regen * dt);
       if (p.classId === "mahito" && alive(p) && a.calm > T.mahito.regenDelay && p.health < p.maxHealth) p.health = Math.min(p.maxHealth, p.health + T.mahito.regen * dt);
     }
     function setAim(p, inp) { p.aimX = inp.aimX; p.aimY = inp.aimY; p.aimZ = inp.aimZ; p.aim = Math.atan2(p.aimZ, p.aimX); }
@@ -1237,23 +1298,99 @@
       }
       if (p.shadowTime > 0) return; // hidden in the shadows: move only
       if (pressed(i, "dash") && p.dashCooldown <= 0) { used(i, "dash"); dash(i); return; }
+      // inside his own domain the chaos god throws lasers and bolts instead of punches
+      if (p.classId === "chaos" && ownsDomain(i)) {
+        const C = T.chaos.domain;
+        if (pressed(i, "heavy") && p.heavyCooldown <= 0) {
+          used(i, "heavy"); p.heavyCooldown = C.orb.cd; p.attackTime = 0.26;
+          spawn(i, "chaosOrb", { speed: C.orb.speed, radius: C.orb.radius, dmg: C.orb.dmg, life: 1.2, technique: "chaosOrb", home: C.orb.home, knock: C.orb.knock, stagger: 0.35 });
+          emit(ev("chaosBolt", i, p.x, p.y - 80, p.z, { big: true }));
+        }
+        if ((inp.punch || pressed(i, "punch")) && p.punchCooldown <= 0) {
+          used(i, "punch"); p.punchCooldown = C.bolt.cd; p.attackTime = 0.18;
+          spawn(i, "chaosBolt", { speed: C.bolt.speed, radius: C.bolt.radius, dmg: C.bolt.dmg, life: 0.9, technique: "chaosBolt", home: C.bolt.home, stagger: 0.12 });
+          emit(ev("chaosBolt", i, p.x, p.y - 80, p.z));
+        }
+      }
       if (pressed(i, "heavy") && startHeavy(i)) { used(i, "heavy"); return; }
       for (const [k, key] of [["slash", "E"], ["fire", "Q"], ["purple", "R"], ["extra", "X"]]) {
         if (pressed(i, k) && tech(i, key)) { used(i, k); if (isBusy(i) || G.phase !== "fighting") return; }
       }
       if ((inp.punch || pressed(i, "punch")) && p.punchCooldown <= 0) { used(i, "punch"); punch(i); }
     }
+    // ---------- broken arena (chaos domain): 4 pieces pushed apart along the diagonals ----------
+    function pieceOf(x, z) {
+      const off = G.split.off / Math.SQRT2;
+      const qx = x >= CX ? 1 : -1, qz = z >= CZ ? 1 : -1;
+      return { qx, qz, ox: CX + qx * off, oz: CZ + qz * off };
+    }
+    function onFloor(x, z) {
+      if (G.split.off < 1) return true;
+      const pc = pieceOf(x, z), lx = x - pc.ox, lz = z - pc.oz;
+      return lx * pc.qx >= 0 && lz * pc.qz >= 0 && Math.hypot(lx, lz) <= RADIUS;
+    }
+    function splitStep(dt) {
+      const s = G.split;
+      if (s.off === s.target) return;
+      const prev = s.off;
+      s.off = s.off < s.target ? Math.min(s.target, s.off + T.split.speed * dt) : Math.max(s.target, s.off - T.split.speed * dt);
+      const d = (s.off - prev) / Math.SQRT2;
+      // everything standing on a piece moves with it
+      const carry = (o) => { const qx = o.x >= CX ? 1 : -1, qz = o.z >= CZ ? 1 : -1; o.x += qx * d; o.z += qz * d; };
+      for (const p of P) if (alive(p) && p.grabbedBy === null) { carry(p); if (p.stunTime > 0) { p.stunX = p.x; p.stunZ = p.z; } }
+      for (const r of G.rikas) carry(r);
+      for (const w of G.walls) { const qx = (w.x1 + w.x2) / 2 >= CX ? 1 : -1, qz = (w.z1 + w.z2) / 2 >= CZ ? 1 : -1; w.x1 += qx * d; w.x2 += qx * d; w.z1 += qz * d; w.z2 += qz * d; }
+      if (s.off === 0 && prev > 0) emit({ type: "arenaMended" });
+    }
+    function fellIntoVoid(p) {
+      const pc = pieceOf(p.x, p.z), m = 70;
+      // back onto the nearest piece, a little in from the broken edge
+      let lx = p.x - pc.ox, lz = p.z - pc.oz;
+      if (lx * pc.qx < m) lx = pc.qx * m;
+      if (lz * pc.qz < m) lz = pc.qz * m;
+      const l = Math.hypot(lx, lz);
+      if (l > RADIUS - 40) { lx *= (RADIUS - 40) / l; lz *= (RADIUS - 40) / l; }
+      p.x = pc.ox + lx; p.z = pc.oz + lz; p.y = GROUND - 260; p.vx = p.vz = 0; p.vy = 0;
+      emit(ev("voidFall", p.index, p.x, p.y - 60, p.z));
+      hurt(p.index, T.split.fallDmg, -1, { unblockable: true, src: "void", stagger: 0.4 });
+    }
+    function wallPush(p, a) {
+      a.wallHit = 0;
+      for (const w of G.walls) {
+        if (w.team === p.team || GROUND - p.y > w.h) continue;
+        const vx = w.x2 - w.x1, vz = w.z2 - w.z1, L2 = vx * vx + vz * vz || 1;
+        const k = clamp(((p.x - w.x1) * vx + (p.z - w.z1) * vz) / L2, 0, 1);
+        const cx = w.x1 + vx * k, cz = w.z1 + vz * k, dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), min = T.chaos.wall.thick / 2 + 24;
+        if (d >= min) continue;
+        let nx, nz;
+        if (d > 0.01) { nx = dx / d; nz = dz / d; } else { const l = Math.sqrt(L2); nx = -vz / l; nz = vx / l; }
+        p.x = cx + nx * min; p.z = cz + nz * min;
+        const into = p.vx * nx + p.vz * nz;
+        if (into < 0) { p.vx -= into * nx; p.vz -= into * nz; }
+        a.wallHit = 1;
+      }
+    }
     function integrate(p, a, dt, gravity) {
       if (gravity) p.vy += GRAVITY * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      const dx = p.x - CX, dz = p.z - CZ, r = Math.hypot(dx, dz);
+      if (G.walls.length) wallPush(p, a);
+      const split = G.split.off >= 1;
+      const pc = split ? pieceOf(p.x, p.z) : { ox: CX, oz: CZ };
+      const dx = p.x - pc.ox, dz = p.z - pc.oz, r = Math.hypot(dx, dz);
       if (r > RADIUS) {
         const nx = dx / r, nz = dz / r;
-        p.x = CX + nx * RADIUS; p.z = CZ + nz * RADIUS;
+        p.x = pc.ox + nx * RADIUS; p.z = pc.oz + nz * RADIUS;
         const out = p.vx * nx + p.vz * nz;
         if (out > 0) { p.vx -= out * nx; p.vz -= out * nz; }
       }
       if (p.y < CEIL) { p.y = CEIL; p.vy = Math.max(0, p.vy); }
+      // over a gap between the pieces there is no floor: fall through
+      if (split && (p.y > GROUND + 20 || (p.y >= GROUND - 2 && !onFloor(p.x, p.z)))) {
+        p.onGround = false;
+        if (a.slam) { a.slam = false; p.slamming = false; }
+        if (p.y > GROUND + T.split.fallDepth) fellIntoVoid(p);
+        return;
+      }
       if (p.y >= GROUND) {
         if (!p.onGround && p.vy > 350) emit(ev("land", p.index, p.x, GROUND, p.z));
         p.y = GROUND; p.vy = 0; p.onGround = true; a.airJumps = 1;
@@ -1281,38 +1418,36 @@
       const accel = Math.min(1, (!alive(p) ? 4 : p.hurtTime > 0 ? 5 : p.onGround ? 18 : 8) * dt);
       p.vx += (mx * speed - p.vx) * accel;
       p.vz += (mz * speed - p.vz) * accel;
-      // the god flies: hold jump to rise, otherwise glide down slowly
-      const fly = p.classId === "chaos" && alive(p) && !p.onGround && !isDisabled(i);
+      if (p.classId === "chaos" && p.onGround && ownsDomain(i) && !isDisabled(i)) { p.vy = -JUMP_V * 0.6; p.onGround = false; }
+      // the gods fly: hold jump to rise, otherwise glide down slowly; the chaos god hovers during his own domain
+      const fly = isGodId(p.classId) && alive(p) && !p.onGround && !isDisabled(i);
       if (fly) {
-        if (inp.jump && !isBusy(i)) p.vy += (-T.chaos.fly - p.vy) * Math.min(1, 6 * dt);
-        else p.vy = Math.min(T.chaos.maxFall, p.vy + GRAVITY * T.chaos.glide * dt);
+        const C = T.god;
+        if (inp.jump && !isBusy(i)) p.vy += (-C.fly - p.vy) * Math.min(1, 6 * dt);
+        else if (p.classId === "chaos" && ownsDomain(i) && p.y > GROUND - C.hover) p.vy += (-C.fly * 0.5 - p.vy) * Math.min(1, 4 * dt);
+        else if (p.classId === "chaos" && ownsDomain(i)) p.vy *= Math.max(0, 1 - 5 * dt);
+        else p.vy = Math.min(C.maxFall, p.vy + GRAVITY * C.glide * dt);
       }
       integrate(p, a, dt, !fly);
     }
     function specials(i, dt) {
       const p = P[i], a = aux[i];
       if (!alive(p)) return;
-      if (p.laserTime > 0 && !isDisabled(i)) {
+      // beams: the chaos god's laser (he steers it himself — it turns toward his aim at a limited speed) and the balance god's eye lasers
+      if (p.laserTime > 0 && isDisabled(i)) p.laserTime = 0;
+      if (p.eyesTime > 0 && isDisabled(i)) p.eyesTime = 0;
+      if (p.laserTime > 0) {
+        const C = T.chaos.laser;
+        const [bx, by, bz] = [p.beamX, p.beamY, p.beamZ], [ax, ay, az] = [p.aimX, p.aimY, p.aimZ];
+        const ang = Math.acos(clamp(bx * ax + by * ay + bz * az, -1, 1)), maxA = C.turn * dt;
+        if (ang > 1e-4) { const k = Math.min(1, maxA / ang); [p.beamX, p.beamY, p.beamZ] = norm3(bx + (ax - bx) * k, by + (ay - by) * k, bz + (az - bz) * k); }
         a.laserT = (a.laserT || 0) - dt;
-        if (a.laserT <= 0) {
-          a.laserT += T.chaos.laser.every;
-          const C = T.chaos.laser, sx = p.x + p.aimX * 20, sy = p.y - 122, sz = p.z + p.aimZ * 20;
-          // the beam tracks the target
-          let [dx, dy, dz] = [p.aimX, p.aimY, p.aimZ];
-          const ti = targetOf(i);
-          if (ti >= 0) [dx, dy, dz] = norm3(P[ti].x - sx, (P[ti].y - 62) - sy, P[ti].z - sz);
-          let len = C.len;
-          if (dy > 0.01) len = Math.min(len, (GROUND - sy) / dy);
-          const ex = sx + dx * len, ey = sy + dy * len, ez = sz + dz * len;
-          emit(ev("chaosLaser", i, sx, sy, sz, { tx: ex, ty: ey, tz: ez }));
-          for (const j of enemies(i)) {
-            const t = P[j];
-            if (segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 62, t.z) > C.width + 20) continue;
-            hurt(j, C.dmg, i, { technique: "laser", fx: "none", stagger: 0.12 });
-            if (G.phase !== "fighting") return;
-          }
-          for (const r of [...G.rikas]) if (P[r.owner].team !== p.team && segDist(sx, sy, sz, ex, ey, ez, r.x, r.y, r.z) < C.width + 30) hurtRika(r, C.dmg, i);
-        }
+        if (a.laserT <= 0) { a.laserT += C.every; if (!beamHit(i, C.len, C.width, C.dmg, "laser", 0.1)) return; }
+      }
+      if (p.eyesTime > 0 && a.eyesN > 0) {
+        const C = T.balance.eyes;
+        a.eyesT = (a.eyesT || 0) - dt;
+        if (a.eyesT <= 0) { a.eyesT += C.every; a.eyesN -= 1; [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ]; if (!beamHit(i, C.len, C.width, C.dmg, "eyes", 0.15)) return; }
       }
       if (p.fireCharge > 0) {
         if (isDisabled(i)) { p.fireCharge = 0; p.fireCooldown = 5; }
@@ -1452,6 +1587,56 @@
       const k = clamp(((px - sx) * vx + (py - sy) * vy + (pz - sz) * vz) / (vx * vx + vy * vy + vz * vz || 1), 0, 1);
       return Math.hypot(px - (sx + vx * k), py - (sy + vy * k), pz - (sz + vz * k));
     }
+    // the chaos god's bugs: an error window on the victim's screen, or a freeze (lag) in place
+    function glitchEffect(ti, kind, by) {
+      const t = P[ti];
+      if (!alive(t)) return;
+      const ward = t.classId === "balance" ? T.balance.ward : 1; // balance keeps order: the chaos bugs last shorter on him
+      if (kind === "popup") {
+        t.popupTime = T.chaos.glitch.popup * ward; t.popupSeed = Math.floor(rand() * 1e6);
+        t.popupKey = POPUP_KEYS[Math.floor(rand() * POPUP_KEYS.length)];
+        t.fireCharge = 0; t.purpleCharge = 0;
+        emit(ev("popup", by, t.x, t.y - 60, t.z, { target: ti, key: t.popupKey }));
+      } else if (kind === "freeze") {
+        t.stunTime = Math.max(t.stunTime, T.chaos.freeze.stun * ward); t.stunX = t.x; t.stunY = t.y; t.stunZ = t.z; t.vx = t.vy = t.vz = 0;
+        t.heavyTime = 0; t.rushTime = 0; t.dashTime = 0; t.fireCharge = 0; t.purpleCharge = 0; t.rct = null;
+        aux[ti].strikeTime = 0; aux[ti].barrage = 0; aux[ti].slam = false; t.slamming = false;
+        if (t.loveStage && t.loveStage !== "beam") t.loveStage = null;
+        t.frozenTime = T.chaos.freeze.stun * ward;
+        emit(ev("freeze", by, t.x, t.y - 60, t.z, { target: ti }));
+      }
+    }
+    function closePopup(i) {
+      const p = P[i];
+      if (!p || p.popupTime <= 0) return;
+      p.popupTime = 0;
+      emit({ type: "popupClosed", player: i });
+    }
+    // one tick of a god's beam from the head along p.beam*: false if the round ended
+    function beamHit(i, len, width, dmg, technique, stagger) {
+      const p = P[i], sx = p.x + p.beamX * 20, sy = p.y - 118, sz = p.z + p.beamZ * 20;
+      if (p.beamY > 0.01) len = Math.min(len, (GROUND - sy) / p.beamY);
+      // stone golems stand in the way: the beam stops at the first one and burns it instead
+      let shield = null;
+      for (const r of G.rikas) {
+        if (r.kind !== "golem" || P[r.owner].team === p.team) continue;
+        const k = (r.x - sx) * p.beamX + (r.y - 30 - sy) * p.beamY + (r.z - sz) * p.beamZ;
+        if (k <= 0 || k >= len) continue;
+        if (Math.hypot(sx + p.beamX * k - r.x, sy + p.beamY * k - (r.y - 30), sz + p.beamZ * k - r.z) < width + 45) { len = k; shield = r; }
+      }
+      const ex = sx + p.beamX * len, ey = sy + p.beamY * len, ez = sz + p.beamZ * len;
+      if (shield) { hurtRika(shield, dmg * 0.5, i); emit(ev("beamBlocked", i, ex, ey, ez)); }
+      emit(ev(technique === "eyes" ? "eyeBeam" : "chaosLaser", i, sx, sy, sz, { tx: ex, ty: ey, tz: ez }));
+      for (const j of enemies(i)) {
+        const t = P[j];
+        const d = Math.min(segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 100, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 55, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 15, t.z));
+        if (d > width + 20) continue;
+        hurt(j, dmg, i, { technique, fx: technique === "eyes" ? "hit" : "none", stagger, x: t.x, y: t.y - 60, z: t.z });
+        if (G.phase !== "fighting") return false;
+      }
+      for (const r of [...G.rikas]) if (P[r.owner].team !== p.team && segDist(sx, sy, sz, ex, ey, ez, r.x, r.y, r.z) < width + 30) hurtRika(r, dmg, i);
+      return true;
+    }
     function loveStep(i, dt) {
       const p = P[i];
       const r = myRika(i);
@@ -1507,6 +1692,18 @@
         const dx = tx - r.x, dy = ty - r.y, dz = tz - r.z, d = Math.hypot(dx, dy, dz);
         if (d > 1) { const m = Math.min(d, sp * dt); r.x += dx / d * m; r.y += dy / d * m; r.z += dz / d * m; }
         r.attackCooldown = Math.max(0, r.attackCooldown - dt);
+        // stone golems throw rocks at enemies they cannot reach (flying gods, jumpers)
+        if (r.kind === "golem" && oi >= 0) {
+          const o = P[oi], C = st.rock;
+          r.rockCd = Math.max(0, (r.rockCd ?? 0.6) - dt);
+          r.high = o.y < GROUND - 120 ? (r.high || 0) + dt : 0; // only targets that stay up (fliers), not a normal jump
+          if (r.rockCd <= 0 && r.high > 0.9 && Math.hypot(o.x - r.x, o.z - r.z) < C.range) {
+            r.rockCd = C.every;
+            const [dx, dy, dz] = norm3(o.x - r.x, (o.y - 60) - (r.y - 40), o.z - r.z);
+            spawn(r.owner, "rock", { x: r.x, y: r.y - 40, z: r.z, dirX: dx, dirY: dy, dirZ: dz, speed: C.speed, radius: C.radius, dmg: C.dmg, life: 1, technique: "golemRock", home: C.home, target: oi, knock: 200, stagger: 0.3 });
+            emit(ev("rockThrow", r.owner, r.x, r.y - 40, r.z));
+          }
+        }
         if (!love && oi >= 0 && r.attackCooldown <= 0) {
           const o = P[oi];
           if (Math.hypot(o.x - r.x, (o.y - 60) - r.y, o.z - r.z) < st.range) {
@@ -1572,6 +1769,12 @@
         steer(pr, dt);
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
         if (Math.hypot(pr.x - CX, pr.z - CZ) > RADIUS + 400 || pr.y < -150) { remove(); continue; }
+        // the chaos god's walls stop enemy projectiles (Hollow Purple / Meteor smash the wall instead)
+        const wall = G.walls.find((w) => w.team !== pr.team && GROUND - pr.y < w.h + pr.radius && segDist(w.x1, 0, w.z1, w.x2, 0, w.z2, pr.x, 0, pr.z) < T.chaos.wall.thick / 2 + pr.radius);
+        if (wall) {
+          if (pr.type === "purple" || pr.type === "meteor") { wall.life = 0; emit(ev("wallBreak", wall.owner, pr.x, pr.y, pr.z)); }
+          else { emit(ev("wallBlock", wall.owner, pr.x, pr.y, pr.z)); remove(); continue; }
+        }
         if (pr.y > GROUND - 4) {
           if (pr.type === "fire" || pr.type === "meteor") {
             const sr = pr.splashR || T.fire.splashR;
@@ -1602,6 +1805,10 @@
           const res = hurt(ti, pr.damage, pr.owner, { technique: pr.technique, src: pr.type === "sword" ? "swords" : undefined, x: pr.x, y: pr.y, z: pr.z,
             kx: pr.vx / sp * pr.knock, kz: pr.vz / sp * pr.knock, ky: pr.knock ? -pr.knock * 0.3 : 0, stagger: pr.stagger || (pr.knock >= 200 ? 0.2 : 0.1) });
           if (G.phase !== "fighting") return;
+          if (res !== -1 && pr.effect) {
+            glitchEffect(ti, pr.effect, pr.owner);
+            if (pr.effect === "freeze") for (const j of enemies(pr.owner)) if (j !== ti && horiz(P[j], t) < T.chaos.freeze.r && Math.abs(P[j].y - t.y) < 200) glitchEffect(j, "freeze", pr.owner);
+          }
           if (res !== -1) {
             if (pr.type === "fire" || pr.type === "ember" || pr.type === "isomer") emit(ev("explode", pr.owner, pr.x, pr.y, pr.z, { small: pr.type !== "fire" }));
             if (pr.pierce) pr.hitIds.push(ti); else { remove(); gone = true; break; }
@@ -1617,7 +1824,7 @@
         }
       }
     }
-    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every, todo: T.boogie.every, nanami: T.office.every, choso: T.bloodDomain.every, higuruma: 0.25, chaos: T.chaos.apoc.every };
+    const DOMAIN_EVERY = { duelist: T.shrine.every, yuta: T.swords.every, hakari: T.gamble.every, itadori: T.soulDomain.every, megumi: T.garden.every, jogo: T.coffin.every, mahito: T.perfection.every, todo: T.boogie.every, nanami: T.office.every, choso: T.bloodDomain.every, higuruma: 0.25, chaos: T.chaos.domain.every, balance: T.balance.domain.every };
     function makeActive(owners, time, visualTime) {
       const nd = makeDomain("active", owners[0]);
       nd.owners = owners.slice(); nd.time = time; nd.visualTime = visualTime;
@@ -1672,8 +1879,24 @@
       } else if (cls === "choso") {
         sureHitAll(ow, T.bloodDomain.dmg, "bloodStrike");
       } else if (cls === "chaos") {
-        if (!sureHitAll(ow, T.chaos.apoc.dmg, "chaosStrike", { stagger: 0.15 })) return;
-        if (!d.burst[ow] && d.ages[ow] >= 1) { d.burst[ow] = true; for (let k = 0; k < T.chaos.apoc.zombies; k += 1) summonMinion(ow, "zombie", k ? -1 : 1); }
+        // the world breaks: the arena splits into 4 pieces (they stay apart after the domain) and stray lasers cross it
+        if (!d.burst[ow]) { d.burst[ow] = true; G.split.target = T.split.off; emit(ev("arenaBreak", ow, CX, GROUND, CZ)); }
+        const C = T.chaos.domain;
+        let x0, z0;
+        const ang = rand() * Math.PI;
+        if (victims.length && rand() < C.aimed) { const t = P[victims[Math.floor(rand() * victims.length)]]; x0 = t.x; z0 = t.z; }
+        else { const a = rand() * Math.PI * 2, r = rand() * RADIUS * 0.8; x0 = CX + Math.cos(a) * r; z0 = CZ + Math.sin(a) * r; }
+        const L = RADIUS * 1.15, ux = Math.cos(ang), uz = Math.sin(ang);
+        G.hazards.push({ id: nextId++, owner: ow, team: P[ow].team, x1: x0 - ux * L, z1: z0 - uz * L, x2: x0 + ux * L, z2: z0 + uz * L, warn: C.warn, fire: C.fire, hit: [] });
+      } else if (cls === "balance") {
+        // balance returns: the arena pieces come back, balance orbs fly in from every side
+        if (!d.burst[ow]) { d.burst[ow] = true; if (G.split.target > 0 || G.split.off > 0) { G.split.target = 0; emit(ev("arenaMend", ow, CX, GROUND, CZ)); } }
+        if (victims.length) {
+          const C = T.balance.domain.orb, oi = victims[Math.floor(rand() * victims.length)], o = P[oi];
+          const a = rand() * Math.PI * 2, sx = CX + Math.cos(a) * (RADIUS + 60), sz = CZ + Math.sin(a) * (RADIUS + 60), sy = GROUND - 120 - rand() * 260;
+          const [dx, dy, dz] = norm3(o.x - sx, (o.y - 60) - sy, o.z - sz);
+          spawn(ow, "orb", { x: sx, y: sy, z: sz, dirX: dx, dirY: dy, dirZ: dz, speed: C.speed, radius: C.radius, dmg: C.dmg, life: C.life, technique: "orb", home: C.home, target: oi, stagger: 0.2 });
+        }
       } else if (cls === "higuruma") {
         if (d.ages[ow] < T.trial.verdictAt) return;
         // the verdict: no damage, but a sentence for every defendant outside a simple domain
@@ -1822,6 +2045,25 @@
       G.domain = nd;
       emit({ type: "clashStart", player: nd.owner, challenger: nd.challenger, sides: sides.length, n: d.casts.length });
     }
+    // walls fade, stray chaos lasers warn then fire, the arena pieces drift
+    function worldStep(dt) {
+      if (G.walls.length) { for (const w of G.walls) w.life -= dt; G.walls = G.walls.filter((w) => w.life > 0 && alive(P[w.owner])); }
+      for (const h of [...G.hazards]) {
+        if (h.warn > 0) { h.warn -= dt; if (h.warn <= 0) emit({ type: "hazardFire", x: (h.x1 + h.x2) / 2, z: (h.z1 + h.z2) / 2, player: h.owner }); continue; }
+        const C = T.chaos.domain;
+        for (let j = 0; j < N; j += 1) {
+          const t = P[j];
+          if (t.team === h.team || !alive(t) || h.hit.includes(j) || GROUND - t.y > C.beamH) continue;
+          if (segDist(h.x1, 0, h.z1, h.x2, 0, h.z2, t.x, 0, t.z) > C.beamW + 18) continue;
+          h.hit.push(j);
+          hurt(j, C.beamDmg, h.owner, { technique: "strayLaser", unblockable: true, stagger: 0.3, x: t.x, y: t.y - 60, z: t.z });
+          if (G.phase !== "fighting") return;
+        }
+        h.fire -= dt;
+        if (h.fire <= 0) G.hazards = G.hazards.filter((x) => x !== h);
+      }
+      splitStep(dt);
+    }
     function fightStep(dt) {
       if (G.domain && G.domain.type === "casting") { castingStep(dt); return; }
       G.roundClock += dt;
@@ -1833,6 +2075,7 @@
       for (let i = 0; i < N; i += 1) { specials(i, dt); if (G.phase !== "fighting") return; }
       updateRikas(dt); if (G.phase !== "fighting") return;
       updateProjectiles(dt); if (G.phase !== "fighting") return;
+      worldStep(dt); if (G.phase !== "fighting") return;
       domainStep(dt); if (G.phase !== "fighting") return;
       rctStep(dt);
       if (G.roundClock >= T.roundTime) timeUp();
@@ -1884,6 +2127,29 @@
       };
       applyMove();
       inp.punch = b.holdPunch;
+      // the chaos god's error window: a bot needs a moment to find the X
+      if (p.popupTime > 0) {
+        if (b.popupT == null) b.popupT = T.chaos.popupClose[levels[i]] * (0.75 + rand() * 0.5);
+        b.popupT -= dt;
+        if (b.popupT <= 0) { b.popupT = null; closePopup(i); }
+      } else b.popupT = null;
+      // gods: fly up for a while (hold jump up to the chosen height, then glide)
+      if (isGodId(p.classId)) {
+        if (b.fly > 0 && G.phase === "fighting") {
+          b.fly -= dt;
+          inp.jump = p.y > GROUND - b.flyH;
+          if (p.onGround) a.latch.jump = T.buffer;
+        } else inp.jump = false;
+      }
+      if (G.phase === "fighting" && !isDisabled(i)) {
+        // blocked by a wall: jump it (double jump clears it)
+        if (a.wallHit && (p.onGround || (p.vy > -150 && a.airJumps > 0))) a.latch.jump = T.buffer;
+        // broken arena: jump over the gaps, double-jump out of them
+        if (G.split.off >= 1 && !isGodId(p.classId)) {
+          if (p.onGround && !onFloor(p.x + p.vx * 0.14, p.z + p.vz * 0.14)) a.latch.jump = T.buffer;
+          else if (p.y > GROUND + 10 && a.airJumps > 0) a.latch.jump = T.buffer;
+        }
+      }
       if (a.lastHitT < 0.12 && p.heavyCooldown <= 0 && !b.bfTry) { b.bfTry = true; if (rand() < L.bf) a.latch.heavy = T.buffer; }
       if (a.lastHitT > 0.3) b.bfTry = false;
       const d = G.domain;
@@ -1917,6 +2183,11 @@
       applyMove();
       inp.punch = b.holdPunch;
     }
+    // is fighter p inside (or close to) the laser line of god j?
+    function beamOn(j, p) {
+      const g = P[j], sx = g.x, sy = g.y - 118, sz = g.z;
+      return segDist(sx, sy, sz, sx + g.beamX * 1100, sy + g.beamY * 1100, sz + g.beamZ * 1100, p.x, p.y - 60, p.z) < 110;
+    }
     function decide(b, L) {
       const i = b.i, p = P[i], o = P[b.target], a = aux[i];
       const press = (k) => { a.latch[k] = T.buffer; };
@@ -1938,9 +2209,24 @@
       }
       const blue = G.projectiles.find((pr) => pr.team !== p.team && pr.type === "blue" && Math.hypot(pr.x - p.x, pr.y - (p.y - 60), pr.z - p.z) < T.blue.pullR);
       const threat = G.projectiles.find((pr) => threatOf(pr, p));
-      const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam");
+      const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam" || (P[j].laserTime > 0 && beamOn(j, p)));
+      if (p.classId === "balance" && foes.some((j) => P[j].laserTime > 0 && beamOn(j, p)) && p.fireCooldown <= 0 && p.markOn && Math.hypot(p.x - p.markX, p.z - p.markZ) > T.balance.mark.near && rand() < L.dodge) { press("fire"); return; }
       const door = foes.some((j) => { const dp = aux[j].doorPending; return (dp && Math.hypot(dp.x - p.x, dp.z - p.z) < T.door.hitR + 40) || aux[j].areas.some((ar) => ar.r && Math.hypot(ar.x - p.x, ar.z - p.z) < ar.r + 40); });
       const heavyIncoming = foes.some((j) => P[j].heavyTime > 0 && horiz(p, P[j]) < 130);
+      const hazard = G.hazards.find((h) => h.team !== p.team && segDist(h.x1, 0, h.z1, h.x2, 0, h.z2, p.x, 0, p.z) < T.chaos.domain.beamW + 70);
+      if (hazard && rand() < L.dodge) {
+        // step out of a stray laser's line, perpendicular to it
+        const vx = hazard.x2 - hazard.x1, vz = hazard.z2 - hazard.z1, L2 = vx * vx + vz * vz || 1;
+        const k = ((p.x - hazard.x1) * vx + (p.z - hazard.z1) * vz) / L2;
+        const [ux, uz] = hdir({ x: hazard.x1 + vx * k, z: hazard.z1 + vz * k }, p), [fx, fz] = hdir(p, o);
+        b.mf = ux * fx + uz * fz; b.ms = ux * -fz + uz * fx;
+        if (p.dashCooldown <= 0 && rand() < 0.6) press("dash");
+        return;
+      }
+      if (isGodId(p.classId) && !(b.fly > 0)) {
+        const close = foes.filter((j) => horiz(p, P[j]) < 230).length;
+        if (close >= 2 || p.laserTime > 0 || (p.classId === "chaos" && ownsDomain(i)) || rand() < 0.02) { b.fly = 1.2 + rand() * 2; b.flyH = 140 + rand() * 140; }
+      }
       if (p.classId === "todo" && threat && p.extraCooldown <= 0 && !p.burnout && p.confiscTime <= 0 && rand() < L.dodge) { press("extra"); return; }
       const meleeIncoming = foes.some((j) => horiz(p, P[j]) < 140 && (P[j].heavyTime > 0 || P[j].attackTime > 0.1 || aux[j].barrage > 0 || aux[j].strikeTime > 0 || P[j].rushTime > 0));
       if (p.classId === "nanami" && meleeIncoming && p.extraCooldown <= 0 && !p.burnout && p.confiscTime <= 0 && rand() < L.dodge) { press("extra"); b.mf = b.ms = 0; return; }
@@ -1965,6 +2251,7 @@
       b.holdPunch = dist < 115 && Math.abs(dy) < 130 && rand() < L.punchRate;
       if (dist < 105 && p.heavyCooldown <= 0 && rand() < L.heavy) press("heavy");
       if (!p.onGround && dist < 140 && o.onGround && p.heavyCooldown <= 0 && rand() < L.heavy) press("heavy");
+      if (p.classId === "chaos" && ownsDomain(i)) { b.holdPunch = dist < 950; if (p.heavyCooldown <= 0 && dist < 900) press("heavy"); }
       if (!p.burnout && p.simpleTime <= 0 && p.fireCharge <= 0 && rand() < L.techRate) classTech(i, p, o, dist, dy, press);
       if (!d && p.domainCooldown <= 0 && !p.burnout && o.health > 60 && p.health > 40 && rand() < L.domainRate) press("domain");
       else if (d && d.type === "active" && !enemyDomain && !ownsDomain(i) && p.domainCooldown <= 0 && !p.burnout && rand() < L.domainRate * 0.6) press("domain");
@@ -2037,12 +2324,25 @@
           else if (p.fireCooldown <= 0 && dist < 800) press("fire");
           else if (p.extraCooldown <= 0 && (dist < 200 || p.health < p.maxHealth * 0.5)) press("extra");
           break;
-        case "chaos":
-          if (p.purpleCooldown <= 0 && dist < 1100) press("purple");
-          else if (p.extraCooldown <= 0 && dist < 1000) press("extra");
-          else if (p.fireCooldown <= 0 && dist < 1300 && rand() < 0.6) press("fire");
+        case "chaos": {
+          const near = enemies(i).filter((j) => horiz(p, P[j]) < 260).length;
+          const shot = G.projectiles.some((pr) => threatOf(pr, p));
+          if (p.extraCooldown <= 0 && (shot || near >= 2 || (dist < 170 && rand() < 0.4))) press("extra");
+          else if (p.fireCooldown <= 0 && dist < 750 && o.stunTime <= 0) press("fire");
+          else if (p.slashCooldown <= 0 && dist < 900 && o.popupTime <= 0) press("slash");
+          else if (p.purpleCooldown <= 0 && dist < 900 && p.laserTime <= 0) press("purple");
+          break;
+        }
+        case "balance": {
+          const near = enemies(i).filter((j) => horiz(p, P[j]) < 200).length;
+          const markFar = p.markOn && Math.hypot(p.x - p.markX, p.z - p.markZ) > T.balance.mark.near + 80;
+          if (p.extraCooldown <= 0 && (p.health < p.maxHealth * 0.55 || p.maxHealth - p.health > 90)) press("extra");
+          else if (p.fireCooldown <= 0 && !p.markOn && near === 0) press("fire");
+          else if (p.fireCooldown <= 0 && markFar && (near >= 2 || (near && p.health < p.maxHealth * 0.5) || ownsDomain(i) || G.projectiles.some((pr) => threatOf(pr, p)))) press("fire");
+          else if (p.purpleCooldown <= 0 && dist < 900) press("purple");
           else if (p.slashCooldown <= 0 && dist < 900) press("slash");
           break;
+        }
         case "higuruma":
           if (p.extraCooldown <= 0 && p.swordTime > 0 && dist < 165) press("extra");
           else if (p.purpleCooldown <= 0 && !myMinions(i, "judge").length && dist < 800) press("purple");
@@ -2081,7 +2381,7 @@
     return { state: G, step, input: setInput, stats, aux, levels, setBot, restart };
   }
 
-  const api = { createGame, TUNING: T, LEVELS, CLASS_IDS, SECRET_ID, ARENA: { cx: CX, cz: CZ, radius: RADIUS, ground: GROUND } };
+  const api = { createGame, TUNING: T, LEVELS, CLASS_IDS, SECRET_IDS, POPUP_KEYS, ARENA: { cx: CX, cz: CZ, radius: RADIUS, ground: GROUND } };
   root.StickSim = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

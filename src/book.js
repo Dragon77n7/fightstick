@@ -200,17 +200,29 @@
   }`;
   document.head.appendChild(css);
 
-  // the hidden fighter's chapter appears only after the secret code was entered
-  const C = T.chaos;
-  const SECRET = { id: "chaos", name: "BÓG KLĄTW", color: "#ff1a3a", role: "UKRYTY — najpotężniejszy wojownik w grze",
-    passive: `<b>Boskie ciało</b>: otrzymuje tylko ${pct(C.armor)} obrażeń, zadaje +${pct(C.dmgMul - 1)}, regeneruje ${n(C.regen)} HP/s. <b>Lot</b>: przytrzymaj ${k("Spacja")} w powietrzu, by się wznosić; puść — powoli szybuje w dół. <b>Superszybkość</b>: najszybszy w grze (${T.speed.chaos}).`,
-    skills: [
-      ["E", "Boska Prędkość", `W mgnieniu oka dopada celu (do ${C.flash.range}) i uderza: <b>${n(C.flash.dmg)}</b> obrażeń + odrzut, ${s(C.flash.iframes)} nietykalności. Bez celu: szarża do przodu. Odnowienie ${s(C.flash.cd)}.`],
-      ["Q", "Shunkan Idō (teleportacja)", `Znika i pojawia się za plecami celu (do ${C.tele.range}): <b>${n(C.tele.dmg)}</b> obrażeń nie do zablokowania, ${s(C.tele.iframes)} nietykalności, następny cios od razu kończy combo. Odnowienie ${s(C.tele.cd)} (pudło: ${s(C.tele.missCd)}).`],
-      ["R", "Oczy Zagłady (lasery z oczu)", `Przez ${s(C.laser.time)} z oczu strzelają lasery, które same śledzą cel: co ${s(C.laser.every)} <b>${n(C.laser.dmg)}</b> każdemu wrogowi na linii (zasięg ${C.laser.len}, przebijają wszystkich i przywołańce). Możesz się przy tym ruszać i latać. Odnowienie ${s(C.laser.cd)}.`],
-      ["X", "Armia Umarłych (zombie)", `Przywołuje ${C.zombie.n} chodzące zombie (po ${C.zombie.hp} HP, gryzą za <b>${n(C.zombie.dmg)}</b> co ${s(C.zombie.every)}, żyją ${s(C.zombie.life)}), które same gonią wrogów. Odnowienie ${s(C.zombie.cd)}.`],
-      ["F", "Apokalipsa", `Domena na ${s(C.apoc.time)}: co ${s(C.apoc.every)} każdy wróg poza Simple Domain dostaje <b>${n(C.apoc.dmg)}</b> (laser z nieba, pewne trafienie); po 1 s z ziemi wychodzą ${C.apoc.zombies} kolejne zombie. Wyrafinowanie ${T.domain.refine.chaos} — najwyższe w grze.`],
-    ] };
+  // the hidden gods' chapters appear only after their secret codes were entered
+  const CH = T.chaos, BA = T.balance, GD = T.god;
+  const fly = `<b>Lot</b>: przytrzymaj ${k("Spacja")} w powietrzu, by się wznosić; puść — powoli szybuje w dół.`;
+  const SECRETS = {
+    chaos: { id: "chaos", name: "BÓG CHAOSU", color: "#ff2bd6", role: "UKRYTY BÓG — psuje samą grę",
+      passive: `Zwykłe ciało (${T.hp.chaos} HP), ale szybszy od wszystkich (${T.speed.chaos}). ${fly} Jego siła to <b>błędy</b>: okienka, zawieszenia i laser, którym kieruje sam.`,
+      skills: [
+        ["E", "Błąd krytyczny (okienka)", `Wystrzeliwuje ${CH.glitch.n} uszkodzone pakiety wachlarzem (${n(CH.glitch.dmg)} obrażeń każdy). Trafionemu <b>wyskakuje okienko błędu</b> na ekranie i <b>blokuje mu techniki</b> (E/Q/R/X), dopóki go nie zamknie: kliknięciem <b>✕</b> w rogu okienka albo klawiszem podanym w okienku (to zawsze nieużywany klawisz). Okienko samo znika po ${s(CH.glitch.popup)}. Odnowienie ${s(CH.glitch.cd)}.`],
+        ["Q", "Zawieszenie (lag)", `Pocisk-zawiecha: trafiony <b>zamiera w miejscu na ${s(CH.freeze.stun)}</b> — nie rusza się i nic nie robi. Zawieszają się też jego sojusznicy w promieniu ${CH.freeze.r}. Odnowienie ${s(CH.freeze.cd)}.`],
+        ["R", "Laser chaosu (sterowany)", `Przez ${s(CH.laser.time)} z dłoni bije laser, którym <b>kierujesz sam</b> — idzie za twoim celownikiem (obraca się najwyżej ${n(CH.laser.turn)} rad/s, więc da się przed nim uciekać). Co ${s(CH.laser.every)} <b>${n(CH.laser.dmg)}</b> każdemu na linii (zasięg ${CH.laser.len}). Kamienne golemy Boga Równowagi zasłaniają przed nim. Odnowienie ${s(CH.laser.cd)}.`],
+        ["X", "Ściana", `Stawia przed sobą ścianę (${CH.wall.len} szerokości, ${CH.wall.h} wysokości) na ${s(CH.wall.life)}: zatrzymuje wrogów i ich pociski (twoja drużyna przechodzi). Przeskoczysz ją podwójnym skokiem; Hollow Purple i Meteor ją rozbijają. Odnowienie ${s(CH.wall.cd)}.`],
+        ["F", "Rozpad Świata", `Domena na ${s(CH.domain.time)}: <b>arena pęka na 4 kawałki</b>, które odsuwają się na ${Math.round(T.split.off * Math.SQRT2)} — tyle, że zwykła postać przeskoczy szczelinę. Spadnięcie w otchłań = ${T.split.fallDmg} obrażeń i powrót na kawałek. <b>Kawałki nie wracają po końcu domeny</b> (scala je dopiero domena Boga Równowagi albo nowa runda). Bóg Chaosu <b>lata</b> przez całą domenę, a zamiast ciosów rzuca pociski (LPM ${n(CH.domain.bolt.dmg)}, PPM kula ${n(CH.domain.orb.dmg)}). Co ${s(CH.domain.every)} arenę przecina <b>zabłąkany laser</b>: czerwona linia ostrzega przez ${s(CH.domain.warn)}, potem ${n(CH.domain.beamDmg)} obrażeń każdemu na linii — uciekaj w bok! Wyrafinowanie ${T.domain.refine.chaos}.`],
+      ] },
+    balance: { id: "balance", name: "BÓG RÓWNOWAGI", color: "#e8c25a", role: "UKRYTY BÓG — przywraca porządek",
+      passive: `Zwykłe ciało (${T.hp.balance} HP), szybszy od zwykłych (${T.speed.balance}). ${fly} <b>Odporność na chaos</b>: wszystko, co robi Bóg Chaosu, rani go tylko w ${pct(BA.wardDmg)}, a jego okienka i zawieszenia trwają ${pct(BA.ward)} czasu.`,
+      skills: [
+        ["E", "Oczy Równowagi", `Z oczu biją lasery: ${BA.eyes.ticks}× po <b>${n(BA.eyes.dmg)}</b> (zasięg ${BA.eyes.len}, przebijają wszystkich na linii). Odnowienie ${s(BA.eyes.cd)}.`],
+        ["Q", "Znacznik / Powrót", `Stoisz przy znaczniku (bliżej niż ${BA.mark.near}) albo nie masz go jeszcze — <b>stawiasz znacznik</b> w tym miejscu. Jesteś dalej — <b>teleportujesz się do znacznika</b> z ${s(BA.mark.iframes)} nietykalności. Odnowienie ${s(BA.mark.cd)} (w domenie tylko ${s(BA.mark.domainCd)}).`],
+        ["R", "Kamienne golemy", `Przywołuje ${BA.golem.n} kamienne potwory (po ${BA.golem.hp} HP, biją za <b>${n(BA.golem.dmg)}</b> co ${s(BA.golem.every)}, żyją ${s(BA.golem.life)}). Same gonią wrogów, w latających rzucają kamieniami (${n(BA.golem.rock.dmg)}), a lasery wroga zatrzymują się na nich. Odnowienie ${s(BA.golem.cd)}.`],
+        ["X", "Uleczenie", `Natychmiast leczy <b>${BA.heal.amount} HP</b>. Odnowienie ${s(BA.heal.cd)}.`],
+        ["F", "Przywrócenie Równowagi", `Domena na ${s(BA.domain.time)}: <b>kawałki rozbitej areny wracają na miejsce</b>, Bóg Równowagi leczy się ${n(BA.domain.regen)} HP/s i może <b>cały czas teleportować się do znacznika</b> (odnowienie ${s(BA.mark.domainCd)}). Co ${s(BA.domain.every)} z różnych stron areny wlatują <b>kule równowagi</b> (${n(BA.domain.orb.dmg)} obrażeń, lekko naprowadzane — da się ich unikać). Wyrafinowanie ${T.domain.refine.balance}.`],
+      ] },
+  };
   const pages = [
     { id: "intro", title: "Wstęp", group: "gen" },
     ...GENERAL.map((g, i) => ({ id: "g" + i, title: g.title, group: "gen", g })),
@@ -228,13 +240,14 @@
   function buildToc() {
     for (const grp of ["gen", "cls"]) {
       el.querySelector(`.bk-toc[data-g="${grp}"]`).innerHTML = pages.filter((p) => p.group === grp).map((p) =>
-        `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : p.c === SECRET ? "<small>UKRYTY</small>" : ""}</button>`).join("");
+        `<button data-p="${p.id}" style="--c:${p.c ? p.c.color : "#8a6a40"}"><i></i>${p.title}${p.c && /^NOWY/.test(p.c.role) ? "<small>NOWY</small>" : Object.values(SECRETS).includes(p.c) ? "<small>UKRYTY</small>" : ""}</button>`).join("");
     }
   }
   buildToc();
-  function unlockSecret() {
-    if (pages.some((p) => p.id === SECRET.id)) return;
-    pages.push({ id: SECRET.id, title: SECRET.name, group: "cls", c: SECRET });
+  function unlockSecret(god) {
+    const G = SECRETS[god];
+    if (!G || pages.some((p) => p.id === G.id)) return;
+    pages.push({ id: G.id, title: G.name, group: "cls", c: G });
     buildToc();
     if (!el.classList.contains("hidden")) render();
   }
@@ -255,7 +268,7 @@
       const c = p.c;
       pageEl.style.setProperty("--c", c.color);
       pageEl.innerHTML = `<h2>${c.name}</h2><div class="role">${c.role}</div>
-        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: C.apoc.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
+        <div class="bk-stats"><span>❤ HP ${T.hp[c.id]}</span><span>👟 Szybkość ${T.speed[c.id]}</span><span>⛩ Domena ${s({ duelist: T.shrine.time, gojo: T.void.time, yuta: T.swords.time, hakari: T.gamble.time, itadori: T.soulDomain.time, megumi: T.garden.time, jogo: T.coffin.time, mahito: T.perfection.time, todo: T.boogie.time, nanami: T.office.time, choso: T.bloodDomain.time, higuruma: T.trial.time, chaos: CH.domain.time, balance: BA.domain.time }[c.id])}</span><span>✦ Wyrafinowanie ${T.domain.refine[c.id]}</span></div>
         ${(() => { const L = window.StickLore?.of(c.id); return L ? `<div class="bk-pass" style="font-style:italic">📺 <b>${L.title}</b> · ${window.StickLore.roleName(c.id)} — „${L.start}” · w domenie: „${L.domain}”</div>` : ""; })()}
         <div class="bk-pass"><b>Pasywka:</b> ${c.passive}</div>
         ${c.skills.map(([key, name, txt]) => `<div class="bk-skill"><div class="key">${key}</div><div><b class="t">${name}</b><p>${txt}</p></div></div>`).join("")}`;
