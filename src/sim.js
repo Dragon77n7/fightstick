@@ -104,13 +104,13 @@
       glitch: { n: 3, spread: 0.22, dmg: 8, speed: 1500, radius: 26, life: 1.0, cd: 6, home: 2.2, popup: 4 },
       popupClose: { easy: 1.7, normal: 1.05, hard: 0.6 },
       freeze: { dmg: 5, speed: 1150, radius: 30, life: 1.1, cd: 8.5, home: 1.4, stun: 2.2, r: 170 },
-      laser: { time: 2.2, every: 0.1, dmg: 4.3, len: 1100, width: 44, cd: 8, turn: 2.6 },
+      laser: { time: 2.2, every: 0.1, dmg: 5.6, len: 1100, width: 50, cd: 7, turn: 2.6 },
       wall: { len: 340, h: 235, life: 6, cd: 10, dist: 120, thick: 26 },
       domain: { time: 7, every: 0.4, warn: 0.6, fire: 0.25, beamDmg: 12, beamW: 45, beamH: 320, aimed: 0.7,
         bolt: { dmg: 6, speed: 1500, radius: 22, home: 1.6, cd: 0.28 }, orb: { dmg: 14, speed: 1200, radius: 40, home: 1.2, cd: 1.1, knock: 520 } } },
     // God of Balance: eye lasers, a marked place to teleport back to, stone golems, healing; domain mends the arena
     balance: {
-      eyes: { ticks: 3, every: 0.08, dmg: 6.5, len: 950, width: 34, cd: 2.1 },
+      eyes: { time: 2.2, every: 0.1, dmg: 3.8, len: 1050, width: 40, cd: 7, turn: 2.6 },
       mark: { near: 220, cd: 6, setCd: 0.6, domainCd: 0.6, iframes: 0.3 },
       golem: { hp: 115, speed: 270, range: 110, dmg: 9, every: 1.2, life: 14, n: 2, cd: 17, rock: { dmg: 8, speed: 1100, radius: 26, every: 1.6, range: 650, home: 1.2 } },
       heal: { amount: 55, cd: 21 }, ward: 0.5, wardDmg: 0.76,
@@ -775,7 +775,7 @@
       // ----- God of Balance -----
       eyes(i) {
         const p = P[i];
-        p.eyesTime = T.balance.eyes.ticks * T.balance.eyes.every + 0.05; aux[i].eyesT = 0; aux[i].eyesN = T.balance.eyes.ticks;
+        p.eyesTime = T.balance.eyes.time; aux[i].eyesT = 0;
         [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ];
         emit(ev("eyeLaser", i, p.x, p.y - 118, p.z));
       },
@@ -1469,18 +1469,16 @@
       if (p.laserTime > 0 && isDisabled(i)) p.laserTime = 0;
       if (p.eyesTime > 0 && isDisabled(i)) p.eyesTime = 0;
       const inWar = G.beamWar && (G.beamWar.c === i || G.beamWar.b === i);
-      if (p.laserTime > 0 && !inWar) {
-        const C = T.chaos.laser;
+      // both god beams are steered by the caster (they turn toward the aim at a limited speed) and only cost HP — no stagger,
+      // so a god under fire can still move and answer with his own beam
+      const beamOnNow = p.laserTime > 0 ? T.chaos.laser : p.eyesTime > 0 ? T.balance.eyes : null;
+      if (beamOnNow && !inWar) {
+        const C = beamOnNow;
         const [bx, by, bz] = [p.beamX, p.beamY, p.beamZ], [ax, ay, az] = [p.aimX, p.aimY, p.aimZ];
         const ang = Math.acos(clamp(bx * ax + by * ay + bz * az, -1, 1)), maxA = C.turn * dt;
         if (ang > 1e-4) { const k = Math.min(1, maxA / ang); [p.beamX, p.beamY, p.beamZ] = norm3(bx + (ax - bx) * k, by + (ay - by) * k, bz + (az - bz) * k); }
         a.laserT = (a.laserT || 0) - dt;
-        if (a.laserT <= 0) { a.laserT += C.every; if (!beamHit(i, C.len, C.width, C.dmg, "laser", 0.1)) return; }
-      }
-      if (p.eyesTime > 0 && a.eyesN > 0 && !inWar) {
-        const C = T.balance.eyes;
-        a.eyesT = (a.eyesT || 0) - dt;
-        if (a.eyesT <= 0) { a.eyesT += C.every; a.eyesN -= 1; [p.beamX, p.beamY, p.beamZ] = [p.aimX, p.aimY, p.aimZ]; if (!beamHit(i, C.len, C.width, C.dmg, "eyes", 0.15)) return; }
+        if (a.laserT <= 0) { a.laserT += C.every; if (!beamHit(i, C.len, C.width, C.dmg, p.laserTime > 0 ? "laser" : "eyes", 0)) return; }
       }
       if (p.fireCharge > 0) {
         if (isDisabled(i)) { p.fireCharge = 0; p.fireCooldown = 5; }
@@ -1665,7 +1663,7 @@
         const t = P[j];
         const d = Math.min(segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 100, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 55, t.z), segDist(sx, sy, sz, ex, ey, ez, t.x, t.y - 15, t.z));
         if (d > width + 20) continue;
-        hurt(j, dmg, i, { technique, fx: technique === "eyes" ? "hit" : "none", stagger, x: t.x, y: t.y - 60, z: t.z });
+        hurt(j, dmg, i, { technique, fx: (aux[i].beamN = (aux[i].beamN || 0) + 1) % 4 ? "none" : "hit", stagger, x: t.x, y: t.y - 60, z: t.z });
         if (G.phase !== "fighting") return false;
       }
       for (const r of [...G.rikas]) if (P[r.owner].team !== p.team && segDist(sx, sy, sz, ex, ey, ez, r.x, r.y, r.z) < width + 30) hurtRika(r, dmg, i);
@@ -2082,16 +2080,18 @@
       const p = P[i], q = P[j], [dx, dy, dz] = norm3(q.x - p.x, q.y - p.y, q.z - p.z);
       return Math.hypot(q.x - p.x, q.z - p.z) < T.beamWar.range && p.beamX * dx + p.beamY * dy + p.beamZ * dz > T.beamWar.align;
     };
+    const beaming = (p) => p.laserTime > 0 || p.eyesTime > 0;
+    const keepBeam = (p, t) => { if (p.classId === "chaos") p.laserTime = Math.max(p.laserTime, t); else p.eyesTime = Math.max(p.eyesTime, t); };
     function beamWarStep(dt) {
       const C = T.beamWar;
       let W = G.beamWar;
       if (!W) {
         for (let c = 0; c < N; c += 1) {
           const pc = P[c];
-          if (pc.classId !== "chaos" || pc.laserTime <= 0 || isDisabled(c)) continue;
-          for (let b = 0; b < N; b += 1) {
+          if (!beaming(pc) || isDisabled(c)) continue;
+          for (let b = c + 1; b < N; b += 1) {
             const pb = P[b];
-            if (pb.classId !== "balance" || pb.team === pc.team || pb.eyesTime <= 0 || isDisabled(b)) continue;
+            if (pb.team === pc.team || !beaming(pb) || isDisabled(b)) continue;
             if (!faces(c, b) || !faces(b, c)) continue;
             W = G.beamWar = { c, b, pos: 0.5, t: 0, clicks: [0, 0] };
             emit(ev("beamWarStart", c, (pc.x + pb.x) / 2, (pc.y + pb.y) / 2 - 118, (pc.z + pb.z) / 2, { target: b }));
@@ -2107,14 +2107,14 @@
       // the beams stay locked on each other (both gods may still move)
       const [dx, dy, dz] = norm3(pb.x - pc.x, pb.y - pc.y, pb.z - pc.z);
       [pc.beamX, pc.beamY, pc.beamZ] = [dx, dy, dz]; [pb.beamX, pb.beamY, pb.beamZ] = [-dx, -dy, -dz];
-      pc.laserTime = Math.max(pc.laserTime, 0.2); pb.eyesTime = Math.max(pb.eyesTime, 0.2);
+      keepBeam(pc, 0.2); keepBeam(pb, 0.2);
       if (W.pos > 0.02 && W.pos < 0.98 && W.t < C.time) return;
       G.beamWar = null;
-      pc.laserTime = 0; pb.eyesTime = 0; aux[W.b].eyesN = 0;
+      pc.laserTime = pc.eyesTime = 0; pb.laserTime = pb.eyesTime = 0;
       if (Math.abs(W.pos - 0.5) < 0.001) { emit(ev("beamWarEnd", W.c, pc.x, pc.y - 118, pc.z, { winner: -1, loser: -1 })); return; }
       const win = W.pos > 0.5 ? W.c : W.b, lose = win === W.c ? W.b : W.c, t = P[lose];
       emit(ev("beamWarEnd", win, t.x, t.y - 60, t.z, { winner: win, loser: lose }));
-      hurt(lose, C.dmg, win, { technique: win === W.c ? "laser" : "eyes", unblockable: true, x: t.x, y: t.y - 60, z: t.z });
+      hurt(lose, C.dmg, win, { technique: P[win].classId === "chaos" ? "laser" : "eyes", unblockable: true, x: t.x, y: t.y - 60, z: t.z });
       if (G.phase !== "fighting" || !alive(t)) return;
       t.stunTime = Math.max(t.stunTime, C.stun); t.stunX = t.x; t.stunY = t.y; t.stunZ = t.z; t.vx = t.vy = t.vz = 0;
       t.laserTime = 0; t.eyesTime = 0;
@@ -2289,9 +2289,14 @@
       }
       const blue = G.projectiles.find((pr) => pr.team !== p.team && pr.type === "blue" && Math.hypot(pr.x - p.x, pr.y - (p.y - 60), pr.z - p.z) < T.blue.pullR);
       const threat = G.projectiles.find((pr) => threatOf(pr, p));
-      const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam" || (P[j].laserTime > 0 && beamOn(j, p)));
-      if (p.classId === "balance" && p.slashCooldown <= 0 && p.popupTime <= 0 && foes.some((j) => P[j].classId === "chaos" && P[j].laserTime > 0 && beamOn(j, p)) && rand() < L.counter) { press("slash"); return; }
-      if (p.classId === "balance" && foes.some((j) => P[j].laserTime > 0 && beamOn(j, p)) && p.fireCooldown <= 0 && p.markOn && Math.hypot(p.x - p.markX, p.z - p.markZ) > T.balance.mark.near && rand() < L.dodge) { press("fire"); return; }
+      const godBeamOnMe = foes.some((j) => beaming(P[j]) && beamOn(j, p));
+      const lovebeam = foes.some((j) => P[j].loveStage === "charge" || P[j].loveStage === "beam") || godBeamOnMe;
+      // a god under an enemy god beam answers with his own beam (-> beam struggle)
+      if (godBeamOnMe && p.popupTime <= 0 && !beaming(p) && rand() < L.counter) {
+        if (p.classId === "balance" && p.slashCooldown <= 0) { press("slash"); return; }
+        if (p.classId === "chaos" && p.purpleCooldown <= 0) { press("purple"); return; }
+      }
+      if (p.classId === "balance" && godBeamOnMe && p.fireCooldown <= 0 && p.markOn && Math.hypot(p.x - p.markX, p.z - p.markZ) > T.balance.mark.near && rand() < L.dodge) { press("fire"); return; }
       const door = foes.some((j) => { const dp = aux[j].doorPending; return (dp && Math.hypot(dp.x - p.x, dp.z - p.z) < T.door.hitR + 40) || aux[j].areas.some((ar) => ar.r && Math.hypot(ar.x - p.x, ar.z - p.z) < ar.r + 40); });
       const heavyIncoming = foes.some((j) => P[j].heavyTime > 0 && horiz(p, P[j]) < 130);
       const hazard = G.hazards.find((h) => h.team !== p.team && segDist(h.x1, 0, h.z1, h.x2, 0, h.z2, p.x, 0, p.z) < T.chaos.domain.beamW + 70);

@@ -632,6 +632,8 @@
     if (W) {
       const mine = W.c === me || W.b === me;
       bwEl.querySelector(".bw-t").textContent = mine ? "STARCIE LASERÓW — KLIKAJ LPM JAK NAJSZYBCIEJ!" : "STARCIE LASERÓW";
+      const colOf = (i) => (s.players[i]?.classId === "chaos" ? "#ff2bd6" : "#e8c25a");
+      bwEl.querySelector(".bw-c").style.background = colOf(W.c); bwEl.querySelector(".bw-bar").style.background = colOf(W.b);
       bwEl.querySelector(".bw-c").style.width = (W.pos * 100) + "%";
       bwEl.querySelector(".bw-m").style.left = (W.pos * 100) + "%";
     }

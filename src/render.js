@@ -863,9 +863,9 @@
       const godBeam = !beam && !p.dead && (p.laserTime > 0 || p.eyesTime > 0);
       this.beamOuter.visible = this.beamInner.visible = beam || godBeam;
       if (godBeam) {
-        const chaosB = p.laserTime > 0, lx = p.beamX, ly = -p.beamY, lz = p.beamZ || 0;
+        const chaosB = p.classId === "chaos", lx = p.beamX, ly = -p.beamY, lz = p.beamZ || 0;
         const a0 = v[vi++].set(X0 + lx * 0.2, Y0 + 1.18, Z0 + lz * 0.2);
-        let len = (chaosB ? 1100 : 950) * U;
+        let len = (chaosB ? 1100 : 1050) * U;
         if (ly < -0.01) len = Math.min(len, a0.y / -ly);
         const a1 = v[vi++].set(a0.x + lx * len, a0.y + ly * len, a0.z + lz * len);
         const BW = state?.beamWar;
@@ -879,7 +879,7 @@
           }
         }
         const wob = 1 + Math.sin(time * 0.07) * 0.15;
-        seg(this.beamOuter, a0, a1, (chaosB ? 0.34 : 0.2) * wob); seg(this.beamInner, a0, a1, (chaosB ? 0.1 : 0.06) * wob);
+        seg(this.beamOuter, a0, a1, (chaosB ? 0.34 : 0.26) * wob); seg(this.beamInner, a0, a1, (chaosB ? 0.1 : 0.08) * wob);
         this.beamOuter.material.color.set(chaosB ? (Math.random() < 0.15 ? 0x6ffcff : 0xff2bd6) : 0x7fffe0);
         ctx.lights.push({ x: a1.x, y: a1.y + 0.2, z: a1.z, color: chaosB ? 0xff2bd6 : 0x7fffe0, i: 6 });
         if (!paused && Math.random() < 0.8) spawnP(a1.x, a1.y + 0.05, a1.z, rnd(-2, 2), rnd(0.5, 3), rnd(-2, 2), 0.3, chaosB ? 0xff2bd6 : 0xc8fff4, -4);
